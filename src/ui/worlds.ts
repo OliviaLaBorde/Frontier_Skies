@@ -8,13 +8,15 @@ export function worldSettings(current: WorldLink) {
   const seed = panel.querySelector('input')!
   const copy = panel.querySelector<HTMLButtonElement>('#share-world')!
   const feedback = panel.querySelector('output')!
-  const active = current.recipe ? 'aether-v2' : current.floating ? 'aether' : 'kestrel'
+  const named = String(current.saveKey).startsWith('slot:')
+  if (named) world.add(new Option('Current save', 'slot'), 0)
+  const active = named ? 'slot' : current.recipe ? 'aether-v2' : current.floating ? 'aether' : 'kestrel'
   world.value = active
-  panel.hidden = !current.recipe
+  panel.hidden = named || !current.recipe
   for (const t of types) type.add(new Option(t, t))
   type.value = current.recipe?.type ?? types[0]
   seed.value = current.recipe?.seed ?? String(current.seed)
-  const address = () => link(new URL(location.href), recipe(type.value, seed.value))
+  const address = () => link(new URL(location.href), recipe(type.value, seed.value, current.recipe?.tuning))
   panel.onkeydown = (e) => {
     if (e.key !== 'Escape') e.stopPropagation()
   }
@@ -33,8 +35,10 @@ export function worldSettings(current: WorldLink) {
     }
     if (world.value === active) return
     const dest = new URL(location.href)
+    dest.searchParams.delete('slot')
+    dest.searchParams.delete('tune')
     dest.searchParams.set('world', world.value)
-    if (current.recipe) {
+    if (current.recipe || named) {
       dest.searchParams.delete('type')
       dest.searchParams.set('seed', String(DEFAULT_SEED))
     }
@@ -50,6 +54,7 @@ export function worldSettings(current: WorldLink) {
       world: 'aether-v2',
       type: url.searchParams.get('type')!,
       seed: url.searchParams.get('seed')!,
+      ...(url.searchParams.has('tune') ? { tune: url.searchParams.get('tune')! } : {}),
     }).toString()
     url.hash = ''
     try {

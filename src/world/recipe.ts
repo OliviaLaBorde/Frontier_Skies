@@ -11,7 +11,31 @@ export const types = [
   'Mineral',
 ] as const
 export type WorldType = (typeof types)[number]
-export type Recipe = { version: 2; type: WorldType; seed: string }
+export const controls = [
+  'Fragmentation',
+  'Ruggedness',
+  'Vegetation',
+  'Biome diversity',
+  'Water coverage',
+] as const
+export type Tuning = [number, number, number, number, number]
+export const defaults: Tuning = [50, 50, 50, 50, 50]
+export type Recipe = { version: 2; type: WorldType; seed: string; tuning?: Tuning }
+export function readTuning(value: unknown): Tuning | undefined {
+  if (value === undefined) return
+  if (
+    !Array.isArray(value) ||
+    value.length !== 5 ||
+    !value.every((n) => Number.isInteger(n) && n >= 0 && n <= 100)
+  )
+    throw Error('Invalid terrain controls')
+  if (value.some((n) => n !== 50)) return value.slice() as Tuning
+}
+function parseTuning(raw: string | null) {
+  if (raw === null) return
+  if (!/^\d{1,3}(,\d{1,3}){4}$/.test(raw)) throw Error('Invalid terrain controls')
+  return readTuning(raw.split(',').map(Number))
+}
 export type WorldLink = { seed: number; floating: boolean; recipe?: Recipe; saveKey: number | string }
 
 // The full canonical string identifies a save. The 32-bit hash is only
@@ -24,17 +48,19 @@ export function normalizeSeed(source: string) {
   if (!s) return String(DEFAULT_SEED)
   return /^[+-]?\d+$/.test(s) ? BigInt(s).toString() : s
 }
-export function recipe(type: string, seed: string): Recipe {
+export function recipe(type: string, seed: string, values?: unknown): Recipe {
   const chosen = types.find((t) => t.toLowerCase() === type.toLowerCase())
   if (!chosen) throw Error('Unknown Aether terrain type')
-  return { version: 2, type: chosen, seed: normalizeSeed(seed) }
+  const tuning = readTuning(values)
+  return { version: 2, type: chosen, seed: normalizeSeed(seed), ...(tuning ? { tuning } : {}) }
 }
 export function identity(r: Recipe) {
-  return 'aether:v' + r.version + ':' + r.type + ':' + r.seed
+  return 'aether:v' + r.version + (r.tuning ? 't:' + r.tuning.join(',') : '') + ':' + r.type + ':' + r.seed
 }
 export function streams(r: Recipe) {
   let id = 2166136261
-  for (const c of identity(r)) id = Math.imul(id ^ c.codePointAt(0)!, 16777619)
+  // A single slider should change its own feature without rerolling the whole map.
+  for (const c of identity({ ...r, tuning: undefined })) id = Math.imul(id ^ c.codePointAt(0)!, 16777619)
   return {
     geography: hash(1, 0, id),
     geology: hash(2, 0, id),
@@ -46,7 +72,7 @@ export function streams(r: Recipe) {
 export function resolveWorld(p: URLSearchParams): WorldLink {
   const world = p.get('world')
   if (world === 'aether-v2') {
-    const choice = recipe(p.get('type') ?? types[0], p.get('seed') ?? '')
+    const choice = recipe(p.get('type') ?? types[0], p.get('seed') ?? '', parseTuning(p.get('tune')))
     return { recipe: choice, floating: true, seed: streams(choice).ecology, saveKey: identity(choice) }
   }
   if (world?.startsWith('aether-v')) throw Error('Unsupported Aether generator version')
@@ -56,6 +82,9 @@ export function resolveWorld(p: URLSearchParams): WorldLink {
 }
 export function link(url: URL, r: Recipe) {
   const params = url.searchParams
+  params.delete('slot')
+  if (r.tuning) params.set('tune', r.tuning.join(','))
+  else params.delete('tune')
   params.set('world', 'aether-v2')
   params.set('type', r.type.toLowerCase())
   params.set('seed', r.seed)

@@ -1,4 +1,7 @@
 import { resolveWorld, type Recipe } from './world/recipe'
+import { selectedSlot } from './worlds/catalog'
+import { definition, direct, selection, type Card } from './worlds/definition'
+import { manager } from './worlds/manager'
 import { worldSettings } from './ui/worlds'
 import { keels, waters } from './world/island'
 import { Subsurface } from './living/subsurface'
@@ -50,11 +53,31 @@ function regionData(seed: number, floating: boolean, recipe?: Recipe): Promise<R
 }
 
 async function start() {
-  const url = new URLSearchParams(location.search)
-  const selected = resolveWorld(url)
+  let url = new URLSearchParams(location.search)
+  let card: Card | undefined, warning: string | undefined
+  if (url.has('slot')) {
+    try {
+      card = await selectedSlot(url.get('slot')!)
+    } catch (e) {
+      warning = e instanceof Error ? e.message : 'World unavailable on this device.'
+      // Never interpret an unknown slot as the direct seed at the same URL.
+      const home = new URL(location.pathname, location.origin)
+      if (url.get('renderer') === 'webgl') home.searchParams.set('renderer', 'webgl')
+      history.replaceState(null, '', home)
+      url = home.searchParams
+    }
+  }
+  const selected = card ? { ...selection(card.terrain), saveKey: card.id } : resolveWorld(url)
+  const currentWorld = card ?? direct(definition(selected))
   const { seed, floating, recipe, saveKey } = selected
   worldSettings(selected)
-  const name = recipe ? 'Aether Rift · ' + recipe.type : floating ? 'Aether Rift' : 'Kestrel Basin'
+  const name = card
+    ? card.name
+    : recipe
+      ? 'Aether Rift · ' + recipe.type
+      : floating
+        ? 'Aether Rift'
+        : 'Kestrel Basin'
   document.title = 'Frontier Skies · ' + name
   element('#world-name').textContent = name
   element('#progress').textContent = 'Surveying ' + name
@@ -177,6 +200,19 @@ async function start() {
     atlas,
     earthworks,
   )
+  const worlds = manager(
+    currentWorld,
+    baseline,
+    () => {
+      const states = [book.storage, store.status, build.saveStatus]
+      if (states.includes('Saving…')) return 'Finishing a save. Please retry in a moment.'
+      if (states.includes('Save failed'))
+        return 'A save failed. Check available browser storage before leaving.'
+      return ''
+    },
+    warning,
+  )
+  if (warning) worlds.show()
   const renderer = engine.isWebGPU ? 'WebGPU' : 'WebGL 2'
   const previous = camera.position.clone()
   const current = previous.clone()
@@ -190,6 +226,10 @@ async function start() {
     first = true
   element('#progress').textContent = 'Preparing the light'
   function frame() {
+    if (worlds.dialog.open && document.body.classList.contains('ready')) {
+      last = performance.now()
+      return
+    }
     // A resize invalidates the WebGPU canvas texture. Wait until the
     // previous frame has been submitted, before acquiring the next one.
     if (pendingScale !== undefined) {

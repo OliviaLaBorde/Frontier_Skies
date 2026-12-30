@@ -1,3 +1,4 @@
+import { openStorage } from '../worlds/database.ts'
 import type { Site } from './sites.ts'
 import { HALF } from '../world/field.ts'
 import type { XYZ } from '../build/parts.ts'
@@ -136,12 +137,7 @@ export async function openJournal(seed: number | string, sites: Site[]) {
   const key = 'kestrel:v1:' + seed
   let database: IDBDatabase | undefined
   try {
-    const db = (database = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open('FrontierSurvey', 1)
-      req.onupgradeneeded = () => req.result.createObjectStore('journal')
-      req.onsuccess = () => resolve(req.result)
-      req.onerror = req.onblocked = () => reject(new Error('Journal unavailable'))
-    }))
+    const db = (database = await openStorage(seed, 'journal'))
     const value = await new Promise<RecordBook>((resolve, reject) => {
       const req = db.transaction('journal').objectStore('journal').get(key)
       req.onsuccess = () => resolve(req.result)

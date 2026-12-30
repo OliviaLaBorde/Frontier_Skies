@@ -1,3 +1,4 @@
+import { openStorage } from '../worlds/database.ts'
 import { vaults, differential, compose } from '../world/vaults'
 import type { Formation } from '../world/formation'
 import { Landscape, type Snapshot as LandscapeData } from './landscape.ts'
@@ -17,12 +18,7 @@ export async function openEarth(heights: Float32Array, seed: number | string, fo
     sequence = 0
   let status = 'Saved locally'
   try {
-    db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open('FrontierEarth', 1)
-      req.onupgradeneeded = () => req.result.createObjectStore(store)
-      req.onsuccess = () => resolve(req.result)
-      req.onerror = req.onblocked = () => reject(Error('Terrain storage unavailable'))
-    })
+    db = await openStorage(seed, 'surfaces')
     const connection = db
     const data = await new Promise<Snapshot | undefined>((resolve, reject) => {
       const req = connection.transaction(store).objectStore(store).get(key)

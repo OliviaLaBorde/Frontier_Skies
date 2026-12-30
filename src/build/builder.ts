@@ -732,6 +732,9 @@ export async function builder(
     get lights() {
       return view.rig.count + ' / ' + view.rig.total + ' powered'
     },
+    get saveStatus() {
+      return status
+    },
     get count() {
       return project.parts.length
     },

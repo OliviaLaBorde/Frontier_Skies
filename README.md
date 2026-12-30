@@ -23,6 +23,27 @@ Open [Frontier Skies](http://127.0.0.1:5173/) on the same machine. Click **Click
 - [Try a different seed at sunrise](http://127.0.0.1:5173/?seed=1618&hour=7). The default seed is `71403`. Hours use decimal local scene time from 0 to 24. [Start at night](http://127.0.0.1:5173/?hour=22.5) or press **N** in the game.
 - `npm.cmd run build` checks types and builds `dist/`. Run `npm.cmd run preview` for a local production preview. Serve from the site root over localhost or HTTPS. Opening the HTML file directly does not support the worker and module loading.
 
+## Manage your worlds
+
+Click **My Worlds** on the launch screen or use **H → My Worlds** during play. **Continue** reopens your last played world. Like a reload, it starts you and the Peregrine at the launch site. It does not resume a flight midair.
+
+![My Worlds and the map of Pale Horizon](screenshots/stage49e/session.jpg)
+
+1. Choose **New world**, enter a name, select a terrain type and type a seed or roll a random one. Adjust fragmentation, ruggedness, vegetation, biome diversity and water coverage. Each slider starts at 50, which keeps the original 4.9D settings.
+2. The north-up preview uses the generated terrain and vegetation. The gold marker is the launch site. Previewing creates no save. Choose **Create & explore** to start. Worlds with matching settings get identical starting terrain and independent saves.
+3. Select any saved V2 world and choose **Use terrain** to start with its settings and no player edits. **Save as…** instead copies the existing buildings, journal, terrain work and clearing history, including from a classic world. **Rename** only changes the displayed name.
+4. The library estimates outposts by grouping adjacent 32 m map cells containing building pieces. Nearby sites may count as one. The preview shows original geography. Use **U** in the game to see your work.
+
+![Terrain controls and shaded relief preview](screenshots/stage49e/create.jpg)
+
+### Back up and transfer
+
+Wait until saving finishes. **Back up** creates a local snapshot. In **Backups**, choose **Restore as new world** to make a playable copy. Archived worlds can be returned to the list. To permanently delete an archived world or backup, type its full name. Direct terrain saves stay in place.
+
+**Export** downloads a `.frontier.json` file. To move a save between localhost and GitHub Pages, different browser profiles or PCs, open **My Worlds → Import file** in a build with world management. Review the map and choose a name before importing. Import always creates a copy, even if a world already has that name. Portable files are limited to 64 MiB. The field kit, blueprints, favourites, hotbar and device preferences remain shared within their original browser profile and site.
+
+**Copy link** shares just the starting terrain. A named world's address contains a local slot ID and only works in its browser profile and origin. Both regular saves and local backups can disappear if site data is cleared. Keep an exported file outside the browser for recovery.
+
 ## Generate an Aether Rift world
 
 **H → World → Aether Rift · V2** opens the terrain picker. Choose a type and seed and press **Open terrain**. Wait for any edits to finish saving before you switch. **Copy link** shares the generator version, terrain type and seed. Your buildings, edits and survey journal stay local to the browser and origin. A loopback link only works where the development server is running.
@@ -464,6 +485,7 @@ npm.cmd run smoke:creative
 npm.cmd run smoke:facilities
 npm.cmd run smoke:island
 npm.cmd run smoke:geology
+npm.cmd run smoke:worlds
 npm.cmd run smoke:generation
 npm.cmd run smoke:habitats
 npm.cmd run bench:dense
@@ -483,9 +505,12 @@ The geology check visits the southern belt, captures three lighting conditions, 
 
 The botany check starts on the default island, compares streamed vegetation, tests terrain edits and verifies tree identification, felling, undo, redo and a saved removal after reload. It captures ground and aerial views on both renderers. Use `npm.cmd run smoke:botany -- gpu` or `-- gl` to limit the run.
 
+The world management check creates isolated saves on two local origins, including a Pages-style subpath. It exercises the preview, construction, terrain edits, journal, backup, Continue, legacy records, transfer, invalid files, simulated quota failure and deletion safeguards. Set `$env:SURVEY_TUNING="1"` before `npm.cmd test` in PowerShell for the 140-case terrain control sweep.
+
 The generation check uses isolated Chrome profiles to open V2 from the settings panel, copy a link to a simulated clipboard, navigate the atlas, build on an Elder and a landing site, reload a cave edit, switch seeds, take off and land. It captures each terrain type on WebGPU and repeats the core route on WebGL 2. Use `$env:SURVEY_SEEDS="Nova,1,Dawn,Rimward,0,-314"` before `npm.cmd test` in PowerShell to extend the seed sweep.
 
-The habitat check visits all seven regions on Aether Rift, exercises the atlas, clears and reloads a hanging grove, switches lighting quality, checks water and grass trails and times four 120-frame views. Run `npm.cmd run smoke:generation
+The habitat check visits all seven regions on Aether Rift, exercises the atlas, clears and reloads a hanging grove, switches lighting quality, checks water and grass trails and times four 120-frame views. Run `npm.cmd run smoke:worlds
+npm.cmd run smoke:generation
 npm.cmd run smoke:habitats -- gpu` or `-- gl` for a single renderer. Browser tests use isolated profiles.
 
 The Kestrel ecology check visits seven fixed camera positions, measures a stationary view and a moving traverse, checks placement angles, streams objects at different detail levels and checks collision and selection after sculpting and undo. Use `npm.cmd run smoke:ecology -- gpu` or `-- gl` for one renderer.

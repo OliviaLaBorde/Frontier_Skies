@@ -45,6 +45,7 @@ export function createHabitats(
         { x: -464, z: -1216 },
       ].map((p) => [p.x, p.z])
     : centres
+  const diversity = ((plan?.recipe.tuning?.[3] ?? 50) - 50) / 50
   const sites: HabitatSite[] = [],
     best = centres.map(() => -Infinity)
   for (let j = 0; j < span; j++)
@@ -83,6 +84,13 @@ export function createHabitats(
         Math.max(smooth(107, 221, y + 61 * damp + 44 * exposure), smooth(389, 156, upland + 83 * heat)) *
         (1 - wet - salt - red)
       const weights = [1 - salt - red - wet - violet, red, salt, violet, wet]
+      if (diversity) {
+        // Retain the cores of all habitats, vary the breadth of transition belts.
+        const bias = 1 + diversity * 0.68
+        const total = weights[0] + (1 - weights[0]) * bias
+        weights[0] /= total
+        for (let j = 1; j < 5; j++) weights[j] *= bias / total
+      }
       for (let c = 0; c < 4; c++) data[4 * (j * span + i) + c] = Math.round(weights[c + 1] * 255)
       if (bottom > -98) continue
       for (let c = 0; c < centres.length; c++) {

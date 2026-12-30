@@ -87,7 +87,7 @@ export function hud(
   const selector = element<HTMLSelectElement>('#quality'),
     slider = element<HTMLInputElement>('#sun')
   const clock = element('time'),
-    output = element('output'),
+    output = element('label[for="sun"] output'),
     mode = element('#mode'),
     alt = element('#altitude'),
     hint = element('#switch')

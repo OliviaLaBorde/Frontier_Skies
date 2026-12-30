@@ -83,18 +83,29 @@
         </div>
       </footer>
     </div>
-    <button id="play" class="glass">
-      <svg viewBox="0 0 24 24">
-        <rect x="5" y="1.5" width="14" height="21" rx="7" />
-        <path d="M12 6v4" /></svg
-      ><span>Click to explore</span>
-    </button>
+    <div id="launch">
+      <button id="continue-world" class="glass" hidden>Continue</button>
+      <button id="play" class="glass">
+        <svg viewBox="0 0 24 24">
+          <rect x="5" y="1.5" width="14" height="21" rx="7" />
+          <path d="M12 6v4" /></svg
+        ><span>Click to explore</span>
+      </button>
+      <button class="glass" id="open-worlds">
+        <svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" fill="none" stroke-width="1.6">
+          <circle cx="12" cy="12" r="9" />
+          <ellipse cx="12" cy="12" rx="4" ry="9" />
+          <path d="M3 12h18" /></svg
+        >My Worlds
+      </button>
+    </div>
     <div id="diagnostics" class="glass" hidden></div>
     <aside aria-label="Field settings">
       <div class="heading">
         <h1>Field settings</h1>
         <button id="close" aria-label="Close">×</button>
       </div>
+      <button id="manage-worlds">My Worlds <span>Manage saves ↗</span></button>
       <label
         >World<select id="world">
           <option value="aether">Aether Rift · Floating island</option>

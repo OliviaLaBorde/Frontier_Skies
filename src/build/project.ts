@@ -1,3 +1,4 @@
+import { openStorage } from '../worlds/database.ts'
 import { validLight } from './lighting/kit.ts'
 import { catalogue, freeTurn, fixture, type Part } from './parts.ts'
 import { station } from './infrastructure/kit.ts'
@@ -90,12 +91,7 @@ export async function openProject(site: Structures, seed: number | string, repor
   const key = 'kestrel:v1:' + seed
   let db: IDBDatabase | undefined
   try {
-    db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('FrontierSkies', 1)
-      request.onupgradeneeded = () => request.result.createObjectStore('outposts')
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = request.onblocked = () => reject(new Error('Storage unavailable'))
-    })
+    db = await openStorage(seed, 'outposts')
     const records = await new Promise<Part[]>((resolve, reject) => {
       const read = db!.transaction('outposts').objectStore('outposts').get(key)
       read.onsuccess = () => resolve(read.result ?? [])

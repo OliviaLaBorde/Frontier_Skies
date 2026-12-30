@@ -22,8 +22,8 @@
 | 4.9A · Alien ecology | Default island, tree families, shrubs, grasses, ground cover and foliage materials | Approved · `c447e87` |
 | 4.9B · Alien geology | Formations, mineral surfaces and suspended debris | Approved · `01a5d78` |
 | 4.9C · Biomes and bioluminescence | Habitat transitions and nocturnal ecology | Approved |
-| 4.9D · Procedural generation overhaul | Seven V2 terrain types, versioned seed links, natural tunnels and buildable Elders | Ready for review |
-| 4.9E · World management | Selection, creation, map preview and portable saves | Awaiting authorization |
+| 4.9D · Procedural generation overhaul | Seven V2 terrain types, versioned seed links, natural tunnels and buildable Elders | Approved |
+| 4.9E · World management | Continue, named saves, adjustable worlds, relief previews, backups and file transfer | Ready for review |
 | 4.9F · Environmental immersion | Soundscapes, atmospheric detail, wind and downwash | Awaiting authorization |
 | 5 · Optimization and polish | Profiling, streaming, controls, saves, usability and final visual polish | Awaiting authorization |
 
@@ -143,6 +143,8 @@ Implemented locally on the approved 4.9C baseline `2bacdcc`. [Tour the seven ter
 - Offer Continental, Archipelago, Fractured, Caldera, Highlands, Verdant and Mineral world types. Ensure a viable spawn, aircraft apron, landing sites, discovery locations and paths to the underside across seeds. Verify distinct region maps, repeated generation, mixed detail boundaries, clearance and persistence in a representative seed sweep.
 
 ### 4.9E · World management
+
+Implemented on the approved 4.9D baseline `24ca173`. [My Worlds](README.md#manage-your-worlds) opens from launch and Field settings. Direct worlds retain their keys. Save as, restore and import allocate new independent saves. The last world reopens at its launch site. Pilot pose and airborne flight state are outside this checkpoint.
 
 - Provide Continue and My Worlds with name, seed, last played, preview, outpost count and direct access to legacy worlds. Create named worlds with a random or entered seed, world type, island fragmentation, ruggedness, vegetation density, biome diversity and water coverage.
 - Preview a deterministic map before generation. Keep multiple worlds using the same seed independent. Separate reusable blueprints from per-world state. Support export and validated import with version metadata, migration, backups and explicit overwrite protection. Verify recovery after reload, malformed files, quota failures and transfers across origins.

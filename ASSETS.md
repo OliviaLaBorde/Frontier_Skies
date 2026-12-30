@@ -2,6 +2,8 @@
 
 ## Aether Rift
 
+Stage 4.9E draws original shaded-relief maps, contour lines, launch markers and thumbnails from the generated region in `src/worlds/chart.ts`. The menu uses system fonts, CSS and inline SVG. No new external assets or licenses. `screenshots/stage49e/` contains captures from the running game.
+
 Stage 4.9D adds locally generated landforms, lakes and half-metre rock volumes in `src/world/formation.ts` and `vaults.ts`. The Elders reuse the original Ironwood mesh. Mineral gardens reuse the game's crystal and basalt geometry. The survey, atmospheric colour variations and observation deck attachments use existing project assets. No new third-party assets or runtime downloads. `screenshots/stage49d/` contains in-game captures.
 
 Stage 4.9C adds original, locally generated Ironwood and Sail Tree geometry, translucent glass sedges, star blooms, inverted roots, bracket fungi and spore particles. See `src/render/specimens.ts`, `colonies.ts` and `botanicalAtlas.ts`. The habitat map, field atlas tint, material emission, wake and halo effects are generated in code. The existing texture licenses below still apply. No new external assets. `screenshots/stage49c/` contains in-game captures.

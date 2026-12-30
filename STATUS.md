@@ -1,4 +1,40 @@
-# Stage 4.9D · Procedural generation overhaul
+# Stage 4.9E · World management
+
+**Ready for review.** Local work on approved 4.9D commit `24ca173`. [Launch](http://127.0.0.1:5173/) · [World manager guide](README.md#manage-your-worlds) · [Try the test terrain](http://127.0.0.1:5173/?world=aether-v2&type=fractured&seed=Dawn&tune=100,50,40,50,60&weather=Clear&hour=15.75&day=0). No push or deployment. Stage 4.9F awaits authorization.
+
+## Review route
+
+- Choose **My Worlds** at launch or **H → My Worlds** during play. The [library](screenshots/stage49e/session.jpg) shows the selected terrain, seed, last visit and estimated outpost count. **Continue** opens the last played world at the usual launch site. Returning to the active world without a reload preserves your live position.
+- Try [New world](screenshots/stage49e/create.jpg) with Fractured, seed `Dawn`, fragmentation 100, ruggedness 50, vegetation 40, biome diversity 50 and water coverage 60. Compare the survey with [the rendered terrain](screenshots/stage49e/flight.jpg). **Use terrain** starts a new creation form with the chosen V2 settings. **Save as…** carries over the selected world's changes, including from an old seed link.
+- **Back up** preserves a local snapshot. [Restore](screenshots/stage49e/backups.jpg) and [file import](screenshots/stage49e/import.jpg) always produce independent copies. Use a downloaded `.frontier.json` file for protection against browser data loss. **Copy link** shares terrain only. Existing direct saves remain in their original databases.
+
+## Verification
+
+- `npm.cmd test` passed all 145 standard tests. With `$env:SURVEY_TUNING="1"`, all 283 tests passed including four slider extremes on five seeds across seven world types. The sweep checks aprons, landing and discovery sites, habitat targets, tree variety, cave clearance, water containment, terrain boundaries and excavation overlays. A separate before/after comparison matched all five sampled array checksums on seed `71403` across all seven types with neutral controls.
+- `npm.cmd run smoke:worlds` exercises clean Chrome profiles, two distinct loopback origins and a `/Frontier_Skies/` base path. It places a foundation with the build controls and uses the production save functions for height, paint, rock, cargo, waypoint and rest time. Restored copies survive reload and edits stay separate. The test exercises Continue, shared terrain, invalid JSON, a simulated IndexedDB quota exception after partial staging, rollback and retry, name conflicts and guarded deletion. The WebGPU route additionally indexed a pre-manager Kestrel journal, made a named copy, renamed it, reopened the waypoint and recovered from a missing slot URL.
+- Both `npm.cmd run build` and `npm.cmd run build:pages` succeeded. `npm.cmd run smoke:pages` checked the local production preview on both backends, including the catalogue, free camera, reset, preview worker and named world startup. It checked 19 WebGPU paths and 15 WebGL 2 paths. The existing port 5173 server responded with the new controls.
+
+## Measurements and limits
+
+Windows, Chrome 159.0.8154.113 headless, GeForce GTX 1660 Ti. WebGPU reported NVIDIA Turing. WebGL 2 used ANGLE D3D11. The final smoke route used Balanced at native 1600 × 900, moving 36 m over the Fractured test world at 890 m altitude. Preview time includes the input debounce.
+
+| Renderer | Mean FPS | p95 frame | Draw calls | Approximate triangles | Map ready |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| WebGPU | 60 | 18.3 ms | 427 | 1.215 M | 1.32 s |
+| WebGL 2 | 60 | 17.7 ms | 428 | 1.216 M | 1.82 s |
+
+The map runs in a worker on the CPU. Its time is a single observation per run and can vary with system load. The extended terrain sweep ran alongside part of the browser pass.
+
+These are short 120-frame samples on a shared GPU. They do not establish sustained performance or behaviour around dense builds. Personal saves were left alone. Storage exhaustion was simulated. File transfer used two local origins on the same PC.
+
+- The map represents the pristine region. Outposts group adjacent occupied 32 m cells. Empty or unplayed legacy records can lack a last-played timestamp. Pilot pose, in-flight state, history and shared field-kit data are outside the portable save.
+- Portable files have a 64 MiB limit plus per-layer validation bounds. Avoid simultaneous edits to one world across tabs. Browser backups share the origin's storage quota and lifetime.
+- Before changing generation or save formats, keep the existing recipes and add explicit compatibility paths. Repeat `smoke:worlds` and the local Pages preview before release.
+
+<details>
+<summary>Stage 4.9D · Procedural generation overhaul</summary>
+
+## Stage 4.9D · Procedural generation overhaul
 
 **Ready for review** on the local 4.9C commit `2bacdcc`. [Fly Archipelago at 09:42](http://127.0.0.1:5173/?world=aether-v2&type=archipelago&seed=71403&hour=9.7&day=0&weather=Clear) · [Try Caldera](http://127.0.0.1:5173/?world=aether-v2&type=caldera&seed=71403) · [Generator guide](README.md#generate-an-aether-rift-world). V2 is opt-in. Existing Aether and Kestrel URLs retain their original worlds. No deployment or work on 4.9E.
 
@@ -30,6 +66,8 @@ The final outbound views reported approximately 470 draws and 1.24 M triangles. 
 The GPU was shared with other applications. One earlier WebGPU pass fell to 7.3 FPS with a 489 ms p95. Separate repeats measured 60.4 and 59.9 FPS. The outlier remains unexplained. These short runs do not establish sustained 60 FPS or performance around dense player builds. Leave the ordinary forest detail radius review for Stage 5.
 
 Elder contact is approximated by segmented boxes. Some joins can have small gaps along curved bark. Cave mouths can show the half-metre sampling grid. There is one arch and one south-facing cave per V2 world. Save IDs use the full normalized string, while procedural choices use 32-bit streams. The sweep covers a sample of possible seeds. Review V2 before changing its generation order or moving saved builds. **4.9E · World management** awaits approval.
+
+</details>
 
 <details>
 <summary>Stage 4.9C · Biomes and bioluminescence</summary>

@@ -139,3 +139,37 @@ test('identical V2 recipes regenerate the same geometry, features and forest', (
   assert.deepEqual(a.formation, b.formation)
   assert.deepEqual(a.habitats, b.habitats)
 })
+
+// Re-run the full clearance sweep with SURVEY_TUNING=1. Keep the two
+// known edge cases in every normal run.
+const tuningCases = [
+  [0, 0, 0, 0, 0],
+  [100, 100, 100, 100, 100],
+  [100, 0, 0, 100, 0],
+  [100, 100, 50, 0, 50],
+]
+for (const type of types)
+  for (const seed of ['71403', 'Amber', '0', 'Peridot', 'Dawn'])
+    for (const tune of tuningCases) {
+      const regression =
+        ((type === 'Archipelago' && seed === '71403') || (type === 'Fractured' && seed === 'Dawn')) &&
+        tune === tuningCases[1]
+      if (regression || process.env.SURVEY_TUNING === '1')
+        test(
+          type + ' / ' + seed + ' / ' + tune.join(',') + ' keeps its launch path, survey and water contained',
+          () => {
+            check(recipe(type, seed, tune))
+          },
+        )
+    }
+test('changing foliage or habitat diversity retains the same terrain', () => {
+  const build = (tune) => generateV2(recipe('Archipelago', 'Rimward', tune))
+  const neutral = build()
+  const sparse = build([50, 50, 0, 50, 50])
+  const diverse = build([50, 50, 50, 100, 50])
+  assert.ok(sparse.trees.length < neutral.trees.length)
+  assert.deepEqual(sparse.heights, neutral.heights)
+  assert.deepEqual(sparse.habitats.data, neutral.habitats.data)
+  assert.deepEqual(diverse.heights, neutral.heights)
+  assert.ok(diverse.habitats.data.some((v, i) => v !== neutral.habitats.data[i]))
+})

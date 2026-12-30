@@ -1,0 +1,565 @@
+#launch {
+  position: absolute;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  white-space: nowrap;
+}
+body:has(#launch):not(.locked):not(.drag) #hints {
+  visibility: hidden;
+}
+#launch #continue-world {
+  max-width: 32vw;
+  white-space: nowrap;
+  overflow: hidden;
+  display: block;
+  text-overflow: ellipsis;
+}
+#launch #continue-world[hidden] {
+  display: none;
+}
+#launch #play {
+  position: static;
+  transform: none;
+}
+#open-worlds,
+#continue-world {
+  padding: 13px 21px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 24px;
+  height: 48px;
+  background: #07141dba;
+  font-weight: 550;
+  font-size: 14px;
+}
+#continue-world {
+  color: #ffcf8c;
+}
+#open-worlds:hover,
+#continue-world:hover {
+  background: #183644;
+}
+#launch [hidden],
+#worlds [hidden],
+body:is(.settings, .locked, .clean, .mapping, .tuning, .palette, .terraform, .building) #launch,
+body:not(.ready) #launch {
+  display: none;
+}
+#manage-worlds {
+  margin: 18px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 1px solid #bddff433;
+  padding: 12px;
+  border-radius: 7px;
+  font-weight: 600;
+  background: #153340;
+}
+#manage-worlds:hover {
+  background: #214755;
+}
+#manage-worlds span {
+  color: #acdcdb;
+  font-size: 12px;
+}
+#worlds {
+  --line: #bbdee024;
+  --mint: #98d8ce;
+  --gold: #ffcd89;
+  color: #edf7f7;
+  background: linear-gradient(135deg, #122c39f7, #081824fa 76%);
+  border: 1px solid #99d1d531;
+  padding: 0;
+  border-radius: 19px;
+  width: min(1060px, 96vw);
+  max-width: none;
+  height: min(734px, 95vh);
+  max-height: none;
+  box-shadow: 0 38px 150px #0009;
+  color-scheme: dark;
+  font:
+    14px/1.4 'Segoe UI',
+    sans-serif;
+  outline: none;
+}
+#worlds[open] {
+  display: flex;
+  flex-direction: column;
+}
+#worlds::backdrop {
+  background: #040d18a6;
+  backdrop-filter: blur(16px) saturate(0.83);
+}
+#worlds :focus-visible {
+  outline: 2px solid #94dad4;
+  outline-offset: 1px;
+}
+#worlds small,
+#wm-stamp,
+.wm-north,
+.wm-scale,
+.wm-legend {
+  font-size: 10.5px;
+  letter-spacing: 1.9px;
+  color: var(--mint);
+  font-weight: 650;
+}
+#worlds h1 {
+  font-size: 28px;
+  font-weight: 550;
+  letter-spacing: -0.8px;
+  margin-top: 3px;
+  line-height: 1.15;
+}
+#worlds h3 {
+  font-size: 20px;
+  font-weight: 550;
+  letter-spacing: -0.4px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.wm-top,
+.wm-row,
+.wm-actions,
+.wm-fields {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.wm-top {
+  padding: 22px 27px;
+  gap: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.wm-top > div:first-child {
+  margin-right: auto;
+}
+#worlds button {
+  background: #b9ebf20c;
+  border: 1px solid var(--line);
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 550;
+  font-size: 13px;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+#worlds button:not(:disabled):hover {
+  background: #a3dae01e;
+}
+#worlds button.gold {
+  background: var(--gold);
+  color: #202323;
+  border-color: transparent;
+  font-weight: 650;
+}
+#worlds button.gold:not(:disabled):hover {
+  background: #ffe0ad;
+}
+#worlds button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+#worlds #wm-close {
+  font-size: 23px;
+  line-height: 22px;
+  background: none;
+  border: none;
+  color: #c7e0e6;
+  padding: 8px 12px;
+}
+.wm-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(410px, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+#wm-chart {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 42% 40%, #264962, #0b1f33 69%, #061522);
+}
+#wm-image {
+  width: min(100cqw, 100cqh);
+  height: auto;
+  position: absolute;
+  filter: drop-shadow(0 6px 8px #020e1866);
+}
+#wm-chart {
+  container-type: size;
+}
+.wm-grid {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, #b0d5fa14 1px, transparent 1px),
+    linear-gradient(to bottom, #b0d5fa14 1px, transparent 1px);
+  background-position: center;
+  background-size: 12.5% 12.5%;
+}
+#wm-stamp,
+.wm-north,
+.wm-legend,
+.wm-scale {
+  position: absolute;
+  z-index: 1;
+  text-shadow: 0 2px 4px #000;
+}
+#wm-stamp {
+  top: 19px;
+  left: 20px;
+  color: #d3eeee;
+  letter-spacing: 1.6px;
+}
+.wm-scale {
+  bottom: 19px;
+  left: 21px;
+  width: 12.21cqmin;
+  border-bottom: 2px solid #e6f4ff;
+  letter-spacing: 1px;
+  padding-bottom: 3px;
+  color: #e6f4ff;
+  white-space: nowrap;
+}
+.wm-north {
+  top: 14px;
+  right: 23px;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  color: #fff;
+}
+.wm-north i,
+.wm-legend:before {
+  width: 12px;
+  height: 15px;
+  clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%);
+  background: #d8effe;
+  display: inline-block;
+}
+.wm-legend {
+  bottom: 18px;
+  right: 18px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  color: #fff;
+}
+.wm-legend:before {
+  content: '';
+  background: var(--gold);
+}
+#wm-loader {
+  color: var(--mint);
+  z-index: 2;
+  padding: 10px 18px;
+  border-radius: 20px;
+  background: #061622d9;
+}
+#wm-side {
+  min-height: 0;
+  min-width: 0;
+  border-left: 1px solid var(--line);
+  display: flex;
+}
+#wm-side > section,
+#wm-side > form {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  padding: 22px 26px;
+  overflow: auto;
+  scrollbar-color: #749caa55 transparent;
+  scrollbar-width: thin;
+}
+#worlds nav {
+  gap: 5px;
+  padding: 4px;
+  background: #020a107a;
+  border-radius: 10px;
+}
+#worlds nav button {
+  flex: 1;
+  background: none;
+  border: 0;
+  padding: 8px 4px;
+  color: #9fb8c4;
+}
+#worlds nav [aria-pressed='true'] {
+  background: #24414f;
+  color: #fff;
+}
+#wm-cards {
+  min-height: 108px;
+  flex: 1;
+  overflow: auto;
+  margin: 17px -5px 8px;
+  padding: 2px 5px;
+  scrollbar-width: thin;
+  scrollbar-color: #749caa55 transparent;
+}
+#worlds .wm-card {
+  padding: 12px 14px;
+  display: flex;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  gap: 12px;
+  border-color: transparent;
+  margin-bottom: 6px;
+  white-space: normal;
+}
+#worlds .wm-card[aria-pressed='true'] {
+  background: #82ccc316;
+  border-color: #82ccc378;
+}
+.wm-card strong,
+.wm-card span,
+.wm-card b {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wm-card .wm-caption {
+  flex: 1;
+  min-width: 0;
+}
+.wm-card strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.wm-card b {
+  color: #99b5c4;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.wm-card .wm-when {
+  font-size: 11px;
+  color: #9eb9c6;
+  max-width: 32%;
+  text-align: right;
+}
+.wm-card img,
+.wm-thumb {
+  width: 54px;
+  height: 54px;
+  flex: none;
+  border-radius: 6px;
+  background: radial-gradient(#23475a, #0c2335);
+  display: grid;
+  place-items: center;
+  color: #9fdcd6;
+  font-size: 21px;
+}
+#wm-detail h3 {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#wm-detail .wm-row .wm-row {
+  gap: 0;
+}
+#wm-detail {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+#wm-detail .wm-row,
+.wm-sub {
+  justify-content: space-between;
+}
+#wm-meta {
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+#wm-meta,
+#wm-description,
+.wm-empty {
+  color: #b1c6ce;
+  font-size: 13px;
+}
+.wm-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+#worlds .wm-actions button,
+#worlds #wm-rename,
+#worlds #wm-clone,
+#worlds #wm-reset {
+  padding: 6px 10px;
+  color: #cfebef;
+  font-size: 12px;
+}
+#worlds #wm-rename,
+#worlds #wm-clone,
+#worlds #wm-reset {
+  border-color: transparent;
+  background: transparent;
+  color: var(--mint);
+}
+#worlds #wm-remove {
+  color: #ffa391;
+}
+#worlds .wm-wide,
+#worlds .wm-bottom button {
+  padding: 12px;
+  font-size: 14px;
+}
+.wm-wide {
+  width: 100%;
+}
+#wm-message {
+  line-height: 1.5;
+  font-size: 12.5px;
+  color: #a5bdc8;
+  min-height: 42px;
+  padding: 11px 26px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+#wm-message.error {
+  color: #ffb596;
+}
+#worlds label {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #d4e6e8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#worlds input:not([type='range']),
+#worlds select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #aacbdf38;
+  color: #fff;
+  background: #071620;
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 7px;
+  cursor: text;
+  user-select: text;
+}
+#worlds select {
+  cursor: pointer;
+}
+.wm-fields {
+  gap: 16px;
+  margin: 16px 0 22px;
+}
+.wm-fields > div {
+  flex: 1;
+  min-width: 0;
+}
+#worlds #wm-roll {
+  font-size: 22px;
+  line-height: 20px;
+  padding: 9px;
+}
+.wm-sub {
+  border-top: 1px solid var(--line);
+  padding: 11px 0 4px;
+}
+#wm-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+#wm-sliders output {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+#wm-sliders input {
+  display: block;
+  height: 13px;
+}
+.wm-bottom {
+  margin-top: auto;
+}
+.wm-bottom button {
+  flex: 1;
+}
+#wm-review h3 {
+  margin: 22px 0 0;
+}
+#wm-review p {
+  margin-bottom: 26px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+#wm-review h3 {
+  line-height: 1.3;
+}
+#wm-review input {
+  margin-bottom: 25px;
+}
+@media (max-height: 760px) {
+  .wm-top {
+    padding: 14px 22px;
+  }
+  #worlds h1 {
+    font-size: 24px;
+  }
+  #wm-side > section,
+  #wm-side > form {
+    padding: 14px 20px;
+  }
+  #wm-sliders {
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .wm-fields {
+    margin: 10px 0;
+  }
+  #wm-message {
+    padding: 8px 22px;
+    min-height: 34px;
+  }
+}
+@media (max-width: 800px) {
+  .wm-body {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  #wm-chart {
+    min-height: 250px;
+  }
+  #wm-side {
+    min-height: 510px;
+  }
+  .wm-top {
+    padding: 12px;
+    gap: 6px;
+  }
+  #worlds .wm-top small {
+    display: none;
+  }
+  #worlds h1 {
+    font-size: 20px;
+  }
+  #launch {
+    bottom: 85px;
+  }
+}

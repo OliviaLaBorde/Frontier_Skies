@@ -1,0 +1,91 @@
+<div class="wm-top">
+  <div>
+    <small>FRONTIER SKIES &nbsp; / &nbsp; LOCAL SAVES</small>
+    <h1 id="wm-title">My Worlds</h1>
+  </div>
+  <div class="wm-row" id="wm-tools">
+    <input type="file" id="wm-file" accept=".json,application/json" hidden />
+    <button id="wm-import">Import file</button>
+    <button class="gold" id="wm-new">＋ &nbsp; New world</button>
+  </div>
+  <button id="wm-close" aria-label="Close world manager">×</button>
+</div>
+<div class="wm-body">
+  <div id="wm-chart">
+    <div class="wm-grid"></div>
+    <img id="wm-image" alt="North-up terrain survey" hidden />
+    <div class="wm-north"><b>N</b><i></i></div>
+    <div id="wm-stamp">AETHER RIFT &nbsp; / &nbsp; V2</div>
+    <div id="wm-loader">Surveying terrain…</div>
+    <div class="wm-scale">500 m</div>
+    <div class="wm-legend">Launch site</div>
+  </div>
+  <div id="wm-side">
+    <section id="wm-saves">
+      <nav class="wm-row">
+        <button data-list="worlds">Worlds</button><button data-list="backups">Backups</button
+        ><button data-list="archive">Archive</button>
+      </nav>
+      <div id="wm-cards"></div>
+      <div id="wm-detail">
+        <div class="wm-row">
+          <h3 id="wm-name"></h3>
+          <div class="wm-row">
+            <button id="wm-clone">Use terrain</button><button id="wm-rename">Rename</button>
+          </div>
+        </div>
+        <div id="wm-meta"></div>
+        <div class="wm-actions">
+          <button id="wm-copy" title="Share base terrain only">Copy link</button
+          ><button id="wm-save-as">Save as…</button><button id="wm-export">Export</button>
+          <button id="wm-backup">Back up</button><button id="wm-archive">Archive</button
+          ><button id="wm-remove">Delete</button>
+        </div>
+        <button id="wm-open" class="gold wm-wide">Explore</button>
+      </div>
+    </section>
+    <form id="wm-create" hidden>
+      <label for="wm-input">World name</label
+      ><input id="wm-input" type="text" maxlength="48" required autocomplete="off" />
+      <div class="wm-fields">
+        <div>
+          <label for="wm-type">Terrain</label
+          ><select id="wm-type"></select>
+        </div>
+        <div>
+          <label for="wm-seed">Seed</label>
+          <div class="wm-row">
+            <input id="wm-seed" type="text" placeholder="71403" autocomplete="off" /><button
+              type="button"
+              id="wm-roll"
+              aria-label="Random seed"
+              title="Random seed"
+            >
+              ⚄
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="wm-row wm-sub">
+        <small>LANDSCAPE</small><button type="button" id="wm-reset">Reset sliders</button>
+      </div>
+      <div id="wm-sliders"></div>
+      <div class="wm-row wm-bottom">
+        <button type="button" data-back>Cancel</button
+        ><button type="submit" class="gold" id="wm-submit">Create &amp; explore →</button>
+      </div>
+    </form>
+    <form id="wm-review" hidden>
+      <small id="wm-kicker"></small>
+      <h3 id="wm-summary"></h3>
+      <p id="wm-description"></p>
+      <label id="wm-prompt" for="wm-edit">World name</label
+      ><input id="wm-edit" autocomplete="off" required maxlength="64" />
+      <div class="wm-row wm-bottom">
+        <button type="button" data-back>Cancel</button
+        ><button type="submit" id="wm-accept" class="gold"></button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="wm-message" role="status" aria-live="polite"></div>

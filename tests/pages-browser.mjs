@@ -67,6 +67,22 @@ try {
       assert.equal([...seen].filter((x) => x.endsWith('.jpg')).length, 6)
       if (renderer === 'WebGPU')
         for (const name of ['glslang', 'twgsl']) assert.ok(seen.has(base + 'compiler/' + name + '.wasm'))
+      if (!live) {
+        // Exercise the separate preview worker through the deployed subpath.
+        await page.keyboard.press('h')
+        await page.click('#manage-worlds')
+        await page.click('#wm-new')
+        await page.fill('#wm-seed', 'Azure Rise')
+        await page.waitForSelector('#wm-submit:enabled')
+        await page.waitForFunction(() => document.querySelector('#wm-image').naturalWidth === 640)
+        await page.click('#wm-submit')
+        await page.waitForURL(/slot=/)
+        await page.waitForSelector('body.ready', { state: 'attached', timeout: 90000 })
+        assert.equal(new URL(page.url()).pathname, base)
+        assert.equal(await page.inputValue('#world'), 'slot')
+        assert.ok((await page.locator('#diagnostics').textContent()).includes(renderer))
+        console.log('Pages preview worker and named save passed', renderer)
+      }
       assert.deepEqual(errors, [])
       console.log(root, renderer, seen.size, 'paths checked, catalogue, free camera and reset passed')
     } catch (e) {

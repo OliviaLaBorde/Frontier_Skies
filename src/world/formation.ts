@@ -33,8 +33,12 @@ function profile(r: Recipe) {
   const tilt = rand() * Math.PI * 2
   const axis = { x: Math.cos(tilt), z: Math.sin(tilt) }
   const center = { x: Math.round((rand() - 0.5) * 486), z: Math.round((rand() - 0.5) * 425) }
+  const water = 1 + ((r.tuning?.[4] ?? 50) - 50) * 0.0065
   const lakes: Lake[] = [
-    { ...center, radius: Math.round((caldera ? 482 : chain ? 179 : high || ore ? 168 : 334) + rand() * 118) },
+    {
+      ...center,
+      radius: Math.round(water * ((caldera ? 482 : chain ? 179 : high || ore ? 168 : 334) + rand() * 118)),
+    },
   ]
   const count = caldera ? 1 : chain ? 3 : green ? 4 : 1 + Math.floor(rand() * 3)
   for (let i = 0; i < 60 && lakes.length < count; i++) {
@@ -42,7 +46,7 @@ function profile(r: Recipe) {
       d = 693 + rand() * 436
     const x = Math.round(center.x + d * Math.cos(a)),
       z = Math.round(center.z + d * Math.sin(a)),
-      radius = Math.round(119 + rand() * 111)
+      radius = Math.round(water * (119 + rand() * 111))
     if (
       z - radius < -1130 ||
       Math.max(Math.abs(x), Math.abs(z)) + radius > 1490 ||
@@ -93,7 +97,9 @@ function profile(r: Recipe) {
       portals: [],
       ancients: [],
       tint: random(seeds.climate)() * 2 - 1,
-      density: chain ? 0.86 : ore ? 0.37 : green ? 0.94 : high ? 0.74 : 0.86,
+      density:
+        (chain ? 0.86 : ore ? 0.37 : green ? 0.94 : high ? 0.74 : 0.86) *
+        (1 + ((r.tuning?.[2] ?? 50) - 50) * 0.015),
       dominant: green ? 1 : ore ? 5 : high ? 2 : Math.floor(eco() * 6),
     } as Formation,
   }
@@ -107,6 +113,10 @@ export function formWorld(h: Float32Array, r: Recipe) {
   const n = noise(plan.seeds.geography),
     g = noise(plan.seeds.geology)
   const lake = plan.lakes[0]
+  const breaks = ((r.tuning?.[0] ?? 50) - 50) / 50
+  const relief = 1 + ((r.tuning?.[1] ?? 50) - 50) * 0.009
+  const customCoast = breaks !== 0 || (r.tuning?.[4] ?? 50) !== 50
+  const rimMin = customCoast ? 146 : 136
   for (let j = 0, k = 0; j < SIZE; j++)
     for (let i = 0; i < SIZE; i++, k++) {
       const x = i * STEP - HALF,
@@ -135,14 +145,26 @@ export function formWorld(h: Float32Array, r: Recipe) {
         )
         edge = Math.min(edge, splits - 51 - 31 * slow)
       }
+      if (breaks < 0)
+        edge = Math.max(
+          edge,
+          (chain ? 465 : broken ? 1290 : green ? 1635 : 1470) - warped - breaks * (chain ? 584 : 245),
+        )
+      if (breaks > 0) {
+        const channel = Math.min(fault, Math.abs(a + 0.38 * c - 595), Math.abs(c + 770 + 0.27 * a))
+        // Already fragmented islands need enough interior for landing sites.
+        edge = chain
+          ? Math.min(edge - breaks * 20, channel + 348 - breaks * 364)
+          : Math.min(edge - breaks * 120, channel + 348 - breaks * 434)
+      }
       let coast = 1e4
       for (const l of plan.lakes) {
         const dx = x - l.x,
           dz = z - l.z
         const distance = Math.sqrt(dx * dx + dz * dz)
         // Keep a watertight inner catchment, erode the outside asymmetrically.
-        const margin = chain ? Math.max(121, 169 + 94 * slow + 72 * grain) : Math.max(136, 190 + 89 * slow)
-        edge = Math.max(edge, l.radius + margin - distance)
+        const margin = chain ? Math.max(121, 169 + 94 * slow + 72 * grain) : Math.max(rimMin, 190 + 89 * slow)
+        edge = Math.max(edge, l.radius + margin + (chain ? Math.max(0, breaks) * 92 : 0) - distance)
         const east = dx + grain * l.radius * 0.28,
           north = dz + slow * l.radius * 0.37
         const cross = east * axis.z - north * axis.x
@@ -192,7 +214,7 @@ export function formWorld(h: Float32Array, r: Recipe) {
       const ravine = smooth(56, 276, fault)
       const valley = smooth(23, 122, Math.abs(a - 460 + 108 * Math.cos(c / 159)))
       const hills = Math.max(16, (high ? 117 : 66) + 49 * slow + 37 * grain + 44 * rock)
-      let height = (ridge * crags + hills) * (0.28 + 0.72 * ravine) * (0.52 + 0.48 * valley)
+      let height = (ridge * crags * relief + hills) * (0.28 + 0.72 * ravine) * (0.52 + 0.48 * valley)
       if (ore || broken) {
         const bed = height / 24
         height = mix(height, (Math.floor(bed) + smooth(0.22, 0.83, bed % 1)) * 24, 0.62)
@@ -200,6 +222,7 @@ export function formWorld(h: Float32Array, r: Recipe) {
       height = Math.min(815, height) + 1.2 * n(x / 24, z / 25) + 0.5 * n(x / 9, z / 9)
       const beach = coast < 0 ? Math.max(-53, coast * 0.32) : Math.min(14, coast * 0.146)
       height = mix(beach, height, smooth(16, green ? 292 : 230, coast))
+      if ((customCoast || relief !== 1) && coast > 14) height = Math.max(height, 2.5 * smooth(14, 24, coast))
       const rise = clamp(edge / (chain ? 48 : 74)) ** 0.43
       const rockFace =
         mix(seam, height, rise) + 9 * Math.sin(rise * 23 + grain * 4) * Math.sin(rise * Math.PI)
