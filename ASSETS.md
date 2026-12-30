@@ -2,6 +2,8 @@
 
 ## Aether Rift
 
+Stage 4.9C adds original, locally generated Ironwood and Sail Tree geometry, translucent glass sedges, star blooms, inverted roots, bracket fungi and spore particles. See `src/render/specimens.ts`, `colonies.ts` and `botanicalAtlas.ts`. The habitat map, field atlas tint, material emission, wake and halo effects are generated in code. The existing texture licenses below still apply. No new external assets. `screenshots/stage49c/` contains in-game captures.
+
 Stage 4.9B adds original folded rock strata, mineral inclusions, pale crusts and exposed veins in `src/render/geology.glsl` and the land and foliage shaders. The basalt bundles, crystal fans and distant variants in `src/render/minerals.ts` are original procedural meshes. They reuse the existing licensed cliff and gravel textures below. The detached terrain and scatter are generated locally. No new downloads or third-party licenses. `screenshots/stage49b/` contains captures of the running game.
 
 Stage 4.9A adds original procedural Crown Spire, Veil Tree, Helix Pine, Lantern Tree and fan rosette meshes in `src/render/specimens.ts`. Frond veins, foliage colors, seeded grass, flowers, curled shoots and both distant tree views are generated locally by `src/render/botanicalAtlas.ts`. The trunk shader reuses the bark texture listed below. Amber pod patterns use procedural shader detail. No additional third-party files, licenses or runtime services. The images in `screenshots/stage49a/` are local Chrome captures of the running game.

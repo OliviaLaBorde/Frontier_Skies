@@ -66,8 +66,23 @@ void main(){
   grass=carpet*mix(vec3(.49,.94,.86),vec3(1.19,1.12,.77),tuft);
   grass*=mix(vec3(1.),vec3(.61,.73,.89),mask.b);
   #endif
+  #ifdef AETHER
+  vec4 biome=habitat(uv+10.*(drift-.5));
+  float turfValue=dot(grass,vec3(.31,.53,.16));
+  vec3 basaltMix=mix(vec3(.44,.28,.31),vec3(1.29,.67,.276),smoothstep(.31,.68,drift.x*.62+fine*.38));
+  grass=mix(grass,turfValue*basaltMix,biome.x);
+  grass=mix(grass,vec3(1.17,1.23,1.25)*(.18+.68*gravel.r),biome.y);
+  grass=mix(grass,vec3(.82,.52,.93)*turfValue,biome.z);
+  grass=mix(grass,vec3(.31,.91,.68)*turfValue,biome.w);
+  #endif
   vec3 soil=texture2D(dirtTex,uv*.35).rgb*vec3(1.02,.995,.92);
   vec3 sand=texture2D(sandTex,uv*.265).rgb*vec3(1.11,1.06,.95);
+  #ifdef AETHER
+  soil*=mix(vec3(1.),vec3(.56,.445,.54),biome.x);
+  soil=mix(soil,vec3(1.,1.14,1.2)*gravel.g,biome.y);
+  soil*=mix(vec3(1.),vec3(.68,.57,.94),biome.z);
+  soil*=1.-biome.w*.55;
+  #endif
   float steep=1.-n.y+detail*.38;
   float upland=smoothstep(130.,355.,h+detail*295.);
   float cliffMask=smoothstep(.077,.314,steep+upland*.16);
@@ -206,6 +221,17 @@ void main(){
   occl+=.45*(1.-smoothstep(.01,.38,length(vec2(local.x-1.02,max(.0,local.y-1.81)))));
   color*=1.-occl*(1.-smoothstep(1.51,4.,ship.y-h));
   color*=.96+.19*detail;
+  #ifdef AETHER
+  if(darkness>.005 && dist<148. && h>-.5 && excavation<.02){
+    float damp=smoothstep(.47,.77,drift.y*.52+fine*.51+biome.w*.092);
+    float pulses=.7+.29*sin(clockTime*.71+broad*23.+uv.x*.092);
+    float spores=smoothstep(.36,.64,textureLod(grain,uv*5./256.,0.).r*fine+.1*drift.x);
+    float moss=(.084+.57*spores)*pulses*damp*(1.-smoothstep(.19,.48,steep));
+    float trail=contactGlow(pos);
+    float bank=(1.-smoothstep(.02,2.41,h))*(.12+.35*spores)*biome.w;
+    color+=radiance(biome)*darkness*(1.-snow)*(moss+bank+trail*(.35+.56*spores))*(1.-smoothstep(55.,139.,dist));
+  }
+  #endif
   float wet=skyState.w*(1.-snow)*(1.-enclosed);
   color*=1.-wet*.28;
   color+=weatherColor()*wet*.17*pow(1.-sat(dot(normalize(eye-pos),n)),4.)*(1.-cliffMask);
@@ -224,7 +250,7 @@ void main(){
   #ifdef AETHER
   // Copper-rich strata continue onto the keel. The same seam catches
   // skylight on the face and a faint mineral emission on sheltered rock.
-  color+=vec3(.042,.41,.37)*opal*max(face*(1.-snow),depth)*(.17+.41*darkness);
+  color+=vec3(.042,.41,.37)*opal*max(face*(1.-snow),depth)*(.17+(.48+.21*sin(clockTime*.84+uv.x*.07+h*.077))*darkness);
   // Dark columnar stone and fine luminous fractures on the lower mantle.
   {
     vec2 faultUV=vec2(uv.x*.52+uv.y*.41+h*.23,h*.79-uv.x*.31+uv.y*.17);

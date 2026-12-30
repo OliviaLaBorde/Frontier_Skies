@@ -81,6 +81,15 @@ void main(){
   float fringe=(1.-smoothstep(.012,.117,abs(runup-swash)))*smoothstep(.32,.81,caustic+.18*wave.y);
   color=mix(color,vec3(.71,.83,.78)*exposureTint(),fringe*(.28+.012*length(breeze.xy)));
   color=mix(color,weatherColor(),max(skyState.z,skyState.y*.64)*(1.-exp(-dist*.004)));
+  #ifdef AETHER
+  if(darkness>.001 && dist<260.){
+    float wake=contactGlow(pos);
+    float ripple=.5+.5*sin(depth*5.7+wave.x*2.+p.y*.67-clockTime*1.94);
+    float foam=smoothstep(.48,.87,caustic*.83+wave.x*.16+ripple*.28);
+    float marginLight=(1.-smoothstep(.31,5.7,depth))*(.055+.37*foam+.088*ripple);
+    color+=vec3(.05,.88,1.12)*darkness*(marginLight+spray*.81+wake*(.16+.67*foam+.21*ripple))*(1.-smoothstep(107.,260.,dist));
+  }
+  #endif
   if(eye.y<0.)color=mix(vec3(.048,.214,.232),horizon(d),.25*sat(d.y));
   if(brushStart.z>0. && eye.y>=0.)color=overlay(color,pos.xz,-depth);
   // Blend over the actual bed, including submerged rocks. Keep the depth

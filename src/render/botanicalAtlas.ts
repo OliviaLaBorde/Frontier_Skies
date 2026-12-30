@@ -1,7 +1,7 @@
 import { random } from '../world/noise'
 import type { Specimen } from './specimens'
 
-// One atlas, 2048 square. Four 512 px columns. Side and overhead silhouettes
+// One atlas, 2048 square. Six tree columns and four 512 px frond columns. Side and overhead silhouettes
 // occupy 768 + 512 px, fronds 256 px, ground cover 512 px.
 type Canvas = CanvasRenderingContext2D
 const colors = [
@@ -218,7 +218,7 @@ function project(c: Canvas, model: Specimen, kind: number, overhead: boolean, le
   sheet.width = width
   sheet.height = height
   sheet.getContext('2d')!.putImageData(image, 0, 0)
-  c.drawImage(sheet, kind * 512, overhead ? 768 : 0, 512, height * 2)
+  c.drawImage(sheet, (kind * 2048) / 6, overhead ? 768 : 0, 2048 / 6, height * 2)
 }
 export function botanicalAtlas(c: Canvas, models: Specimen[]) {
   fronds(c)

@@ -27,6 +27,10 @@ import { celestial, type Climate } from '../living/climate'
 import { specimen } from './specimens'
 import { species } from '../world/botany'
 import { foliageAtlas } from './atlas'
+import { nightBloom } from './bloom'
+import life from './life.glsl?raw'
+import { Wake } from '../living/wake'
+import { span } from '../world/habitats'
 import geology from './geology.glsl?raw'
 import lighting from './lighting.glsl?raw'
 import landVert from './land.vert?raw'
@@ -107,6 +111,19 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     Texture.BILINEAR_SAMPLINGMODE,
   )
   reliefTex.wrapU = reliefTex.wrapV = Texture.CLAMP_ADDRESSMODE
+  const fieldLife = region.habitats
+    ? RawTexture.CreateRGBATexture(
+        region.habitats.data,
+        span,
+        span,
+        scene,
+        false,
+        false,
+        Texture.BILINEAR_SAMPLINGMODE,
+      )
+    : undefined
+  if (fieldLife) fieldLife.wrapU = fieldLife.wrapV = Texture.CLAMP_ADDRESSMODE
+  const trace = new Wake()
   const rng = random(1331)
   const grain = RawTexture.CreateRGBATexture(
     Uint8Array.from({ length: 256 * 256 * 4 }, () => rng() * 256),
@@ -178,6 +195,11 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     const depth = fragment === depthFrag
     const cave = fragment === structureFrag || (vertexSource === landVert && fragment.endsWith(landFrag))
     if (cave) textures = { ...textures, caveMap }
+    const living =
+      fieldLife &&
+      !depth &&
+      (fragment.endsWith(landFrag) || fragment.endsWith(waterFrag) || fragment === floraFrag)
+    if (living) textures = { ...textures, habitatTex: fieldLife! }
     const samplers = depth
       ? textures
       : { field, priorField: shadowField, grain, lampDepth, shadowMap: shadow, ...textures }
@@ -189,12 +211,16 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
         fragmentSource: depth
           ? fragment
           : lighting +
+            (living ? life : '') +
             (region.keel && (fragment.endsWith(landFrag) || fragment === floraFrag) ? geology : '') +
             fragment,
       },
       {
         needAlphaBlending:
-          defines.includes('LAKE') || defines.includes('PREVIEW') || defines.includes('GLASS'),
+          defines.includes('VITREOUS') ||
+          defines.includes('LAKE') ||
+          defines.includes('PREVIEW') ||
+          defines.includes('GLASS'),
         attributes:
           vertexSource === vehicleVert
             ? ['position', 'normal', 'uv', 'skin']
@@ -210,6 +236,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
           'eye',
           'beacon',
           'sweep',
+          'tracks',
           'clockTime',
           'skyState',
           'breeze',
@@ -227,6 +254,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
           'rotorState',
           'drive',
           'darkness',
+          'unfolding',
           'moon',
           'lampOrigin',
           'lampAxis',
@@ -347,14 +375,24 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     stands = vegetation('STAND'),
     herbs = vegetation('HERBS'),
     rocks = vegetation('STONE')
+  const glassLeaves = fieldLife
+    ? shader('glass sedge', floraVert, floraFrag, { atlas, bark, cliffTex }, ['HERBS', 'VITREOUS'])
+    : undefined
   const target = new Vector4()
   function highlight(x = 0, z = 0, r = 0, kind = 0) {
-    for (const mat of [trees, stands, herbs, rocks]) mat.setVector4('selection', target.set(x, z, r, kind))
+    for (const mat of [trees, stands, herbs, rocks, glassLeaves])
+      mat?.setVector4('selection', target.set(x, z, r, kind))
   }
   highlight()
   const depthTree = vegetation('TREE', true),
     depthStone = vegetation('STONE', true)
   const receivers = [lake, terrain, herbs]
+  if (glassLeaves) receivers.push(glassLeaves)
+  function respond(t: number, p: { x: number; y: number; z: number }, flight: boolean, active: boolean) {
+    if (!fieldLife) return
+    const memory = trace.step(t, p, flight, active)
+    for (const m of [terrain, lake, herbs, glassLeaves]) m?.setArray4('tracks', memory)
+  }
   function structureMaterials(labels: BaseTexture) {
     const solid = shader('field alloy', vehicleVert, structureFrag, { labels, cliffTex, lensMap })
     receivers.push(solid)
@@ -476,9 +514,17 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     hasLight = !!p
     if (p) lantern.set(p.x, p.y, p.z, 0)
   }
+  let economical = false
   let night = 0
+  let unfolding: number | undefined
   function weather(c: Climate, dt: number) {
     if (Math.abs(c.hour - lastHour) > 0.004 || lastHour < 0) night = setTime(c.hour)
+    // Preserve a short petal animation even when the clock jumps across dusk.
+    if (fieldLife) {
+      unfolding ??= night
+      unfolding += Math.sign(night - unfolding) * Math.min(dt * 0.86, Math.abs(night - unfolding))
+      herbs.setFloat('unfolding', unfolding)
+    }
     if (pending && fade >= 1) {
       shadowField.update(pending)
       pending = undefined
@@ -511,6 +557,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
         .setVector4('skyState', skyState)
         .setVector4('breeze', breeze)
         .setFloat('maskFade', fade)
+    bloom?.(economical ? 0 : night)
     return night
   }
   function surfaceChanged() {
@@ -522,6 +569,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     shadow.resetRefreshCounter()
   }
   function setQuality(q: Quality) {
+    economical = q === 'economy'
     const setting = presets[q]
     const engine = scene.getEngine()
     engine.setHardwareScalingLevel(setting.scale)
@@ -604,6 +652,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     Texture.BILINEAR_SAMPLINGMODE,
   )
   post.onApply = (effect) => effect.setFloat2('pixelSize', 1 / post.width, 1 / post.height)
+  const bloom = fieldLife ? nightBloom(camera) : undefined
   const lampOrigin = new Vector3(),
     lampAxis = new Vector3(),
     ship = new Vector3()
@@ -637,6 +686,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     trees,
     stands,
     herbs,
+    glassLeaves,
     rocks,
     register,
     surfaceChanged,
@@ -658,5 +708,6 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     aircraftMaterial,
     structureMaterials,
     setWake,
+    respond,
   }
 }

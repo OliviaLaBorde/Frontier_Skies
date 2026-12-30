@@ -24,7 +24,7 @@ import { DEFAULT_SEED, type Region } from './world/field'
 import { clamp } from './world/noise'
 import { terrain } from './world/terrain'
 import { vegetation } from './world/vegetation'
-import { Explorer, DT } from './sim/explorer'
+import { Explorer, DT, EYE } from './sim/explorer'
 import { hud, element } from './ui/hud'
 import Havok from '@babylonjs/havok'
 import wasmURL from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url'
@@ -252,6 +252,16 @@ async function start() {
       changed || first || aircraft.occupied || edited,
       cavern.active && cavern.listener.roofed && cavern.listener.sky < 0.01 && cavern.listener.shelter > 0.99,
     )
+    if (region.habitats) {
+      if (aircraft.occupied) env.respond(climate.seconds, aircraft, true, !aircraft.grounded)
+      else
+        env.respond(
+          climate.seconds,
+          { x: player.x, y: player.swimming ? 0 : player.y - EYE, z: player.z },
+          false,
+          !player.airborne && player.grounded,
+        )
+    }
     first = false
     scene.render()
     ui.update(cavern.listener.shelter > 0.65)

@@ -118,10 +118,16 @@ export function grounds(
       clear.radius = clamp(clear.radius + v, 1, 20)
     }
   }
+  // A 2D brush must never erase, restore, or paint through the island.
+  function underside(at: Target) {
+    const base = store.mine.keel
+    return !!base && at.y < -100 && Math.abs(at.y - ground(base, at.x, at.z)) < 0.35
+  }
   function aim() {
     const ray = store.mine.ray(p, p.yaw, p.pitch, 0)
     const at = ray?.hit
-    const free = !underground(store.mine, p) && store.mine.value(p.x, p.y, p.z) >= 0
+    const below = store.mine.keel && p.y < ground(store.mine.keel, p.x, p.z)
+    const free = (below || !underground(store.mine, p)) && store.mine.value(p.x, p.y, p.z) >= 0
     const pick =
       free && !painting() && !clear.area
         ? pickFeature(
@@ -142,7 +148,9 @@ export function grounds(
         reason = 'Move within 40 m horizontally'
       else if (start && Math.hypot(at.x - start.x, at.z - start.z) > 200) reason = 'Path limit　·　200 m'
       else if (Math.max(Math.abs(at.x), Math.abs(at.z)) >= HALF - 1) reason = 'Outside the region'
-      else if (at.y < ground(p.heights, at.x, at.z) - 0.17) reason = 'Exposed rock　·　8 to excavate'
+      else if (!painting() && underside(at)) {
+        if (clear.area && ![0, 3].includes(clear.filter)) reason = 'Choose All or Shrubs for hanging groves'
+      } else if (at.y < ground(p.heights, at.x, at.z) - 0.17) reason = 'Exposed rock　·　8 to excavate'
     }
     return { pick, at, reason }
   }
@@ -150,6 +158,7 @@ export function grounds(
     let best: Feature | undefined,
       d = 2
     for (const f of world.removed.values()) {
+      if (!!f.hanging !== underside(at)) continue
       if (clear.filter && filters[clear.filter] !== f.kind) continue
       const r = Math.hypot(at.x - f.x, at.z - f.z)
       if (r < d) {
@@ -197,11 +206,13 @@ export function grounds(
     } else {
       const r = clear.area ? clear.radius : 2
       const filter = filters[clear.filter]
+      const lower = underside(at)
       const single = erase && !clear.area ? nearest(at) : undefined
       const list = erase ? (clear.area ? world.removed.values() : single ? [single] : []) : plants.features()
       let blocked = 0,
         count = 0
       for (const f of list) {
+        if (!!f.hanging !== lower) continue
         if ((filter !== 'All' && filter !== f.kind) || !insideStroke(f, a, at, r)) continue
         if (erase && !safe(f)) {
           blocked++
@@ -211,7 +222,7 @@ export function grounds(
         if (!erase && count < 12) impact(f, { x: f.x, y: f.y + 0.35, z: f.z })
         count++
       }
-      const grass = clear.area && (filter === 'All' || filter === 'Grass')
+      const grass = !lower && clear.area && (filter === 'All' || filter === 'Grass')
       const tiles =
         grass && world.paint(a, at, { radius: r, strength: 1, hardness: 0.96, square: false }, 5, erase)
       if (count || tiles) changed(extent(a, at, r), false, !!world.current?.trees, false)
@@ -279,9 +290,16 @@ export function grounds(
         env.highlight(at.x, at.z, clear.radius, clear.filter)
         let count = 0
         for (const f of plants.features())
-          if ((filter === 'All' || filter === f.kind) && insideStroke(f, at, at, clear.radius)) count++
+          if (
+            !!f.hanging === underside(at) &&
+            (filter === 'All' || filter === f.kind) &&
+            insideStroke(f, at, at, clear.radius)
+          )
+            count++
         reading =
-          (filter === 'Grass' ? 'Grass' : count + ' objects' + (filter === 'All' ? ' + grass' : '')) +
+          (filter === 'Grass'
+            ? 'Grass'
+            : count + ' objects' + (filter === 'All' && !underside(at) ? ' + grass' : '')) +
           '　·　' +
           clear.radius +
           ' m'

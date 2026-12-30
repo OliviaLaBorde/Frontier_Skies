@@ -146,15 +146,19 @@ export function specimen(kind: number, shrub = false) {
   } else {
     const stem = (t: number): V => {
       const offset = Math.max(t - 0.14, 0)
+      if (kind === 4) return radial(13 * t, offset * 0.067, t)
+      if (kind === 5) return [offset * offset * 0.156, t, Math.sin(5 * t) * offset * 0.06]
       return radial(t * (kind === 2 ? 14 : 7) + kind, offset * (kind === 2 ? 0.038 : 0.054), t)
     }
     // Fluted bole and low spreading buttress roots.
-    const high = [0.87, 0.89, 1, 0.8][kind]
+    const high = [0.87, 0.89, 1, 0.8, 0.86, 0.94][kind]
     const ys = [-0.067, 0.015, 0.072, 0.18, 0.28, 0.38, 0.48, 0.58, 0.68, 0.78, 0.9, 1].map((y) => y * high)
     sweep(
       ys.map(stem),
       ys.map(
-        (_, i) => [0.036, 0.029, 0.021, 0.016, 0.015, 0.014, 0.013, 0.012, 0.011, 0.009, 0.006, 0.001][i],
+        (_, i) =>
+          [0.036, 0.029, 0.021, 0.016, 0.015, 0.014, 0.013, 0.012, 0.011, 0.009, 0.006, 0.001][i] *
+          (kind === 4 ? 1.37 : 1),
       ),
       12,
     )
@@ -171,7 +175,60 @@ export function specimen(kind: number, shrub = false) {
         5,
       )
     }
-    if (kind === 0) {
+    if (kind === 4) {
+      // Tall charcoal buttresses with a braided bole and tiered crowns.
+      for (let j = 0; j < 3; j++) {
+        const path = Array.from({ length: 10 }, (_, i) => {
+          const y = 0.082 * i
+          return move(stem(y), y * 10 + j * spin, 0.046 / (1 + 0.4 * i), -0.014)
+        })
+        sweep(
+          path,
+          path.map((_, i) => 0.017 - 0.00136 * i),
+          5,
+        )
+      }
+      for (let i = 0; i < 9; i++) {
+        const a = i * spin,
+          y = 0.32 + i * 0.05
+        const end = move(stem(y), a, 0.166 + 0.064 * rng(), 0.29 - 0.015 * i)
+        branch(
+          [stem(y), move(stem(y), a - 0.27, 0.122, 0.065), move(end, a, -0.015, -0.11), end],
+          [0.015, 0.012, 0.009, 0.002],
+        )
+        plume(end, 1, 0.149, 17, -0.16)
+        for (let j = 0; j < 3; j++)
+          frond(end, a + j * spin, 0.05, -0.14 - 0.11 * rng(), 0.025, 0.022, 3, 0.25, 0.4, 4)
+      }
+      plume(stem(0.86), 3, 0.213, 25, 0.08)
+    } else if (kind === 5) {
+      // Layered windward ribs support long, swept copper sails.
+      for (let i = 0; i < 12; i++) {
+        const h = 0.23 + i * 0.054,
+          side = i % 2 ? 1 : -1
+        const a = side * (0.62 + rng() * 0.62)
+        const len = 0.12 + 0.111 * Math.sin(i * 0.28)
+        const tip = move(stem(h), a, len, 0.08 + 0.064 * rng())
+        branch([stem(h), move(stem(h), a + 0.32 * side, len * 0.61, 0.012), tip], [0.009, 0.007, 0.003])
+        for (let j = 0; j < 10; j++) {
+          const base = add(stem(h), add(tip, stem(h), -1), 0.78 + 0.024 * j)
+          frond(
+            base,
+            a * (0.14 + 0.105 * j),
+            0.103 + 0.076 * rng(),
+            0.076 - 0.014 * j,
+            0.081,
+            0.053,
+            2,
+            side * (0.12 + 0.1 * j),
+            -0.42 * side,
+            6,
+          )
+        }
+        frond(stem(h), 2.64 * side, 0.123, 0.069, 0.053, 0.041, 0, 0.41, 0.13, 5)
+      }
+      plume(stem(0.94), 2, 0.119, 13, -0.44)
+    } else if (kind === 0) {
       // Broad branching fans in two shallow storeys, with curled margins.
       for (let i = 0; i < 11; i++) {
         const a = i * spin,

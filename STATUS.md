@@ -1,4 +1,50 @@
-# Stage 4.9B · Alien geology
+# Stage 4.9C · Biomes and bioluminescence
+
+**Ready for review.** The approved geology baseline is `01a5d78`. [Play at night](http://127.0.0.1:5173/?world=aether&seed=71403&day=0&hour=22&weather=Clear) · [Tour and controls](README.md#tour-the-seven-habitats) · [Field atlas](screenshots/stage49c/atlas.jpg). This checkpoint is local. No push, deployment or work on 4.9D.
+
+## Lantern Tree flicker follow-up
+
+The distant canopy shader now uses a flat per-instance species ID. Fractional IDs on swaying triangles caused the lantern test to switch off on individual pixels. The shader also preserves fractional amber pod coverage from filtered texture samples. Wind, near-tree pulses, draw distances and save data are unchanged.
+
+Run `npm.cmd run smoke:habitats -- lanterns` for the isolated night regression. It checks seven trees at 105–300 m in wind, first stationary and then with lateral camera movement. On the GTX 1660 Ti the coefficient of variation of summed amber intensity at 150 m fell from 35.47% to 0.08% in the stationary WebGPU test. Both renderers passed with at most 1.66% stationary and 4.22% moving across the seven distances. The test uses a fresh profile and controlled trees.
+
+## What to look for
+
+- **U → Habitats** sets a course. The HUD names the region. All seven areas use the same underlying terrain and lake as 4.9B. Keep an eye on clearance as some forest crowns have grown.
+- At **Violet Highlands**, fly 10–20 m above the pin and face northeast to see [braided Ironwoods and the peaks](screenshots/stage49c/highlands.jpg). Compare the [Ember Fields](screenshots/stage49c/ember.jpg), [translucent Glasslands sedges](screenshots/stage49c/sedge.jpg) and [Bleached Peaks](screenshots/stage49c/peaks.jpg).
+- Use **N** to watch the [Viridian blooms](screenshots/stage49c/flowers.jpg) open above the [lake](screenshots/stage49c/meadow.jpg). At the [Luminous Marsh](screenshots/stage49c/wetlands.jpg), try the shallows, nearby grass and lantern canopy. Look down with **B** while flying low over water to see the [wake](screenshots/stage49c/wash.jpg).
+- Approach [The Undergrowth](screenshots/stage49c/roots.jpg) from below the southern rim. Hanging groves have no blocking collision and are excluded near the hangar shelf and launch descent. Clear them with the Shrubs filter. Undo, redo and saves track removal. The material glow, airborne spores and brief trails add no work lights or persistent world data.
+
+## Verification
+
+- Windows, Node 24.14, headless Chrome 159.0.8154.113, NVIDIA GTX 1660 Ti. All 129 tests passed. A separate sweep of 17 seeds checked the seven waypoints against the sampled habitats.
+- `smoke:habitats` passed on WebGPU and WebGL 2. It checks all seven atlas buttons, region labels, sedge targeting, hanging-grove removal, undo, redo and reload, halo switching, walking, free camera, reset, boarding and low-flight trail samples. Positions were staged for repeatable views. Captures were inspected separately.
+- The standard and Pages builds passed. Local `smoke:pages` verified the catalogue, free camera, reset and subpath resource loading on both backends. `smoke:island` passed on both, covering underside flight, mining and building, a saved suspended hangar, landing and Kestrel isolation.
+- `smoke:botany`, `smoke:ecology` and `smoke:geology` passed on both renderers. Tree targeting, felling and restoration still work with six species. The earlier shelf, mineral face and cliff performance routes measured 59.9–60 FPS this time. Personal browser sessions and saves were left alone.
+
+## Performance
+
+Balanced at native 1600 × 900, 120 animation-frame intervals per view, automatic resolution disabled. WebGPU reported NVIDIA Turing and WebGL 2 used ANGLE D3D11. These are short browser timings with a 60 Hz ceiling. They cannot measure uncapped GPU cost, sustained performance or a heavily developed personal save.
+
+| View | WebGPU FPS / p95 | WebGL 2 FPS / p95 |
+| --- | ---: | ---: |
+| Undergrowth at night | 60 / 17.1 ms | 60 / 17.0 ms |
+| Marsh canopy at noon | 60 / 17.9 ms | 60 / 17.5 ms |
+| Same canopy at night | 60 / 17.9 ms | 60 / 17.5 ms |
+| Moving through Viridian at night | 60 / 17.5 ms | 60 / 17.3 ms |
+
+Frame times in the moving view peaked at 28.4 ms on WebGPU and 25.7 ms on WebGL 2. Check streaming spikes again at higher resolution and near large illuminated builds. Economy omits the four halo passes while retaining material glow.
+
+## Limits and next review
+
+The habitat map follows the original topography, so sculpting a hill changes plant support and local material exposure but does not move an entire habitat. The atlas samples dominant habitat weights. Survey points can be on uneven ground. Glows do not cast physical light onto other objects. Transparent sedges share one batch, so overlapping leaves approximate the order of transmission. Branches and decorative roots can pass through builds. Check an existing outpost for canopy overlap before the next stage.
+
+The next proposed checkpoint is **4.9D · Procedural generation overhaul**, pending approval. Keep larger landmark organisms and new world layouts behind that checkpoint.
+
+<details>
+<summary>Stage 4.9B · Alien geology</summary>
+
+## Stage 4.9B · Alien geology
 
 **Ready for review.** Stage 4.9A is preserved at `c447e87`. No push, deployment or work on 4.9C. [Launch locally](http://127.0.0.1:5173/) and use **U → Prism Reach**. The [flight guide](README.md#fly-to-prism-reach) covers the 637 m route. Clear the highest fragments before turning southwest.
 
@@ -32,6 +78,8 @@ Before the distant mesh optimization the same three WebGPU samples averaged 60 F
 The belt uses static, separated shells. It cannot stack two bodies at one X/Z coordinate. Existing solid terrain and forest roots are preserved. A pre-existing player-built bridge reaching far out into previously empty sky could intersect a new fragment. I did not test the personal browser save. Large outcrops use approximate contact envelopes. Clear a whole cluster to free its site. Smooth or excavate the terrain separately. Travel corridors vary across seeds. Keep a little room between the rotors and pointed formations.
 
 Review shelf approaches, exposure of pale crust in midday light, night contrast and cliff pacing. The next checkpoint is **4.9C · Biomes and bioluminescence**, pending authorization.
+
+</details>
 
 <details>
 <summary>Stage 4.9A · Alien ecology</summary>

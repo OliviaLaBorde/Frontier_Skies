@@ -6,6 +6,9 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { crownProfiles, groveSpecies, species } from './botany'
 import { outcrops } from './outcrops'
 import { mineralModel } from '../render/minerals'
+import { cellAt } from './habitats'
+import { hangingSites } from './undergrowth'
+import { colony } from '../render/colonies'
 import { specimen } from '../render/specimens'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
@@ -83,7 +86,7 @@ export function vegetation(
   const variants =
     env.alienTrees?.map((model) => Object.assign(new VertexData(), model)) ??
     [0, 1, 2, 3].map((v) => conifer(v))
-  const choose = groveSpecies(region.seed)
+  const choose = groveSpecies(region.seed, region.habitats)
   const treeVariant = (x: number, z: number) =>
     alien ? choose(x, ground(original, x, z), z) : Math.floor(((x * 13.319 + z * 5.679) % 1) * 4 + 4) % 4
   const detailed = variants.map((model, v) =>
@@ -111,8 +114,21 @@ export function vegetation(
   const rosettes = alien
     ? batch('fan rosettes', Object.assign(new VertexData(), specimen(0, true)), env.herbs, false)
     : undefined
+  const makeColony = (name: Parameters<typeof colony>[0]) =>
+    batch(name, Object.assign(new VertexData(), colony(name)), env.herbs, false)
+  const sedges = env.glassLeaves
+    ? batch('glass sedge', Object.assign(new VertexData(), colony('glass')), env.glassLeaves, false)
+    : undefined
+  const glassAt = (x: number, z: number) =>
+    (region.habitats?.data[cellAt(x, z) + 1] ?? 0) > 64 + chance(seed + 776, x, z) * 181
+  const flowers = alien ? makeColony('flower') : undefined
+  const curtains = alien ? makeColony('roots') : undefined
+  const spores = alien ? makeColony('spore') : undefined
+  const blossom = (x: number, z: number) =>
+    hash(Math.round(x * 16), Math.round(z * 16), region.seed + 88) / 4294967296 < 0.38
   const undergrowth = batch('meadow', cards(true), env.herbs, false)
   const { heights, trees, cover, seed } = region
+  const underside = region.keel ? hangingSites(seed, original, region.keel) : undefined
   // Keep scatter generation independent of edited canopy shade.
   const originalShade = new Uint8Array(SIZE * SIZE)
   for (let i = 0; i < originalShade.length; i++) originalShade[i] = cover[i * 4 + 2]
@@ -219,7 +235,7 @@ export function vegetation(
   function forest(p: Vector3, range: number) {
     const radius = (alien ? 99 : 83) * range
     env.stands.setVector3('detailOrigin', p.clone()).setFloat('detailRadius', radius)
-    const detail: number[][] = [[], [], [], []]
+    const detail: number[][] = variants.map(() => [])
     for (let j = Math.floor((p.z - radius) / 64); j <= (p.z + radius) / 64; j++) {
       for (let l = Math.floor((p.x - radius) / 64); l <= (p.x + radius) / 64; l++) {
         for (const i of grove.get(l + j * 128) ?? []) {
@@ -234,11 +250,12 @@ export function vegetation(
           if (horizontal < 64 * 64) contacts.add({ x, y, z, height: h, radius: 0.015 * h, trunk: true })
           if (horizontal + (y - p.y) ** 2 >= radius * radius) continue
           const variant = far[(i / 5) * 16 + 7]
-          transform(detail[variant], x, y, z, h, h, h, v * 6.28)
+          transform(detail[variant], x, y, z, h, h, h, v * 6.28, variant)
         }
       }
     }
     detailed.forEach((apply, i) => apply(detail[i]))
+    return detail
   }
 
   // Preserve the original exclusion circles even where a stone is now
@@ -343,8 +360,12 @@ export function vegetation(
       const height = (0.21 + grassRng() * 0.39 + patch * 0.11 + (kind >= 2 ? 0.21 : 0)) * smooth(1.6, 3.2, y)
       const angle = grassRng() * 6.28
       if (chance(seed, x, z) >= scrubWeight(Math.sqrt(gradient.slope2), y, false)) continue
+      const k = cellAt(x, z)
+      const bio = region.habitats?.data
+      if (bio && bio[k + 1] > 0 && chance(seed + 256, x, z) < (0.71 * bio[k + 1]) / 255) continue
+      const size = bio ? height * (1 - bio[k + 2] / 640 - bio[k + 1] / 980) : height
       if (kind < 2 || !intersectsStone(circles, x, z, 0.23))
-        transform(herbs, x, y - 0.03, z, height * 2.09, height, height * 2.09, angle, kind)
+        transform(herbs, x, y - 0.03, z, size * 2.09, size, size * 2.09, angle, kind)
     }
     // Keep the launch area and two natural landing clearings free of large obstacles.
     for (const batch of [herbs, rock]) {
@@ -502,7 +523,7 @@ export function vegetation(
     previousDensity = density
     targets = undefined
     contacts.clear()
-    forest(p, range)
+    const detailedTrees = forest(p, range)
     const herbs: number[] = [],
       rock: number[] = []
     const active = new Set<string>()
@@ -583,20 +604,71 @@ export function vegetation(
       depositsDrawn = (columns.length + crystals.length + farColumns.length + farCrystals.length) / 16
     }
     stones(rock)
-    if (rosettes) {
-      const fans: number[] = []
+    if (rosettes && flowers && curtains && spores && underside && sedges) {
+      const fans: number[] = [],
+        blades: number[] = [],
+        cups: number[] = [],
+        crowns: number[] = [],
+        pollen: number[] = []
+      const mote = (x: number, y: number, z: number, k: number) => {
+        const rng = random(hash(Math.round(x * 32), Math.round(z * 32), seed + k))
+        const w = 0.071 + 0.126 * rng()
+        transform(pollen, x + 3 * rng() - 1.5, y + 3.1 * rng(), z + 3 * rng() - 1.5, w, w, w, 0, 7)
+      }
+      // Lantern crowns shed isolated pockets of airborne pollen.
+      if (p.y > 0 && p.y < 55)
+        for (const batch of detailedTrees) {
+          for (let i = 0; i < batch.length; i += 16) {
+            const x = batch[i + 12],
+              y = batch[i + 13],
+              z = batch[i + 14],
+              h = batch[i + 5]
+            if (batch[i + 7] !== 3 || (p.x - x) ** 2 + (p.z - z) ** 2 > 33 ** 2) continue
+            for (let k = 1; k <= 4; k++) mote(x, y + h * k * 0.12, z, k)
+          }
+        }
+      if (p.y < 0)
+        for (const f of underside(Math.floor(p.x / 12), Math.floor(p.z / 12))) {
+          const { x, y, z, height: h, radius: r, angle } = f
+          const anchor = y + h
+          if (
+            Math.hypot(x - p.x, y - p.y, z - p.z) > 113 ||
+            landscape.removed.has(featureId('Shrubs', x, z, true))
+          )
+            continue
+          if (mine?.columns.size && mine.value(x, anchor + 0.32, z) > 0) continue
+          if (contacts.structures?.entries.size && occupied(f, y)) continue
+          exposed.push(f)
+          transform(crowns, x, anchor, z, r * 1.56, h, r * 1.56, angle, 5)
+          for (let k = 0; k < 4; k++) mote(x, y + k, z, k)
+        }
       let write = 0
       for (let i = 0; i < herbs.length; i += 16) {
         if (herbs[i + 7] === 4) {
-          for (let j = i; j < i + 16; j++) fans.push(herbs[j])
+          const x = herbs[i + 12],
+            y = herbs[i + 13],
+            z = herbs[i + 14]
+          const glass = glassAt(x, z)
+          const flower = !glass && blossom(x, z)
+          const into = glass ? blades : flower ? cups : fans
+          for (let j = i; j < i + 16; j++) into.push(herbs[j])
+          if (glass) into[into.length - 9] = 8
+          if (flower) {
+            into[into.length - 9] = 6
+            if ((x - p.x) ** 2 + (z - p.z) ** 2 < 44 ** 2) mote(x, y, z, 3)
+          }
         } else {
           if (write !== i) herbs.copyWithin(write, i, i + 16)
           write += 16
         }
       }
       rosettes(fans)
+      sedges(blades)
+      flowers(cups)
+      curtains(crowns)
+      spores(pollen)
       herbs.length = write
-      count = fans.length / 16
+      count = (fans.length + blades.length + cups.length + crowns.length + pollen.length) / 16
     } else count = 0
     undergrowth(herbs)
     count += depositsDrawn + (rock.length + herbs.length) / 16 + trees.length / 5 - hiddenTrees
@@ -646,7 +718,7 @@ export function vegetation(
   function animate(dt: number) {
     if (!falling.length) return
     env.refreshShadows()
-    const out: number[][] = [[], [], [], []]
+    const out: number[][] = variants.map(() => [])
     for (let i = falling.length - 1; i >= 0; i--) {
       const item = falling[i],
         { f, yaw } = item
@@ -676,7 +748,7 @@ export function vegetation(
         h * a * s,
         h * c,
         h * b * s,
-        0,
+        treeVariant(f.x, f.z),
         h * (a * c * u - b * v),
         -h * s * u,
         h * (a * v + b * c * u),
@@ -696,7 +768,16 @@ export function vegetation(
     nameOf(f: Feature) {
       if (f.kind === 'Rocks')
         return f.mineral === 'crystal' ? 'crystal fan' : f.mineral === 'basalt' ? 'basalt columns' : 'rock'
-      if (f.kind === 'Shrubs') return alien ? 'fan rosette' : 'shrub'
+      if (f.kind === 'Shrubs')
+        return !alien
+          ? 'shrub'
+          : f.hanging
+            ? 'hanging grove'
+            : glassAt(f.x, f.z)
+              ? 'glass sedge'
+              : blossom(f.x, f.z)
+                ? 'star bloom'
+                : 'fan rosette'
       return alien ? species[treeVariant(f.x, f.z)] : 'spruce'
     },
     fall,

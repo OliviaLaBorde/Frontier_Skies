@@ -90,7 +90,7 @@ test('Aether groves repeat independently of visit order, with distinct shore and
   ])
   const at = (y, f = choose) => samples.map(([x, z]) => f(x, y, z))
   const mid = at(70)
-  assert.equal(new Set(mid).size, species.length)
+  assert.deepEqual([...new Set(mid)].sort(), [0, 1, 2, 3])
   assert.ok(at(7).filter((v) => species[v] === 'Lantern Tree').length > 640)
   assert.ok(at(240).filter((v) => species[v] === 'Helix Pine').length > 640)
   assert.ok(at(70, other).filter((v, i) => v !== mid[i]).length > 200)

@@ -1,5 +1,6 @@
 import { shelf } from '../world/island'
-import type { Region } from '../world/field'
+import { habitatName } from '../world/habitats'
+import { ground, type Region } from '../world/field'
 import type { Explorer } from '../sim/explorer'
 import type { Aircraft } from '../flight/aircraft'
 import type { controls } from '../sim/input'
@@ -83,6 +84,32 @@ export function navigation(
         '<div id="intro"><svg viewBox="0 0 216 77" aria-hidden="true"><circle cx="149" cy="26" r="19" fill="#ffbe6d"/><g fill="none" stroke="#749a9e" stroke-width="1.7"><path d="M2 68 47 26 71 51 115 6 184 68 M31 41 51 35 57 41 M86 36 106 23 117 27 128 18 M154 41 178 24 214 68"/><path d="M4 69H207 M34 58 57 48 75 64 108 36 139 67 161 55 173 69"/></g></svg><strong>Uncharted sites</strong><p>Investigate a signal at low altitude or approach on foot. Landmarks and mineral samples you find will appear here.</p></div>'
     }
     if (region.keel) {
+      if (region.habitats) {
+        const guide = document.createElement('div')
+        guide.id = 'habitat-guide'
+        guide.innerHTML = '<small>HABITATS　/　SET COURSE</small>'
+        for (const [i, site] of region.habitats.sites.entries()) {
+          const button = document.createElement('button')
+          button.dataset.habitat = String(i)
+          button.style.setProperty(
+            '--tint',
+            ['#53cbc0', '#f69351', '#bceff2', '#c495fb', '#99f7ae', '#fff4d8', '#668aff'][i],
+          )
+          button.textContent = site.label
+          button.ariaPressed = String(book.pin?.label === site.label)
+          button.title =
+            (i === 6 ? 'Descend past the rim, then approach beneath the island at ' : 'Mark terrain at ') +
+            site.altitude +
+            ' m'
+          button.onclick = () => {
+            book.mark({ ...site })
+            map.locate(site.x, site.z)
+            refresh()
+          }
+          guide.append(button)
+        }
+        list.prepend(guide)
+      }
       const card = document.createElement('div')
       card.className = 'entry'
       card.innerHTML =
@@ -92,7 +119,7 @@ export function navigation(
         map.locate(shelf.x, shelf.z)
         refresh()
       }
-      list.prepend(card)
+      list.insertBefore(card, list.querySelector('#intro'))
       const reach = region.reefs?.find((r) => r.pad >= 25)
       if (reach) {
         const landing = document.createElement('div')
@@ -107,7 +134,7 @@ export function navigation(
           map.locate(x, z)
           refresh()
         }
-        list.prepend(landing)
+        card.before(landing)
       }
     }
     for (const s of book.sites)
@@ -180,12 +207,25 @@ export function navigation(
     }
     return false
   }
+  const world = document.getElementById('world-name')
   function update() {
     if (!atlas.hidden) {
       if (el('journal-status').textContent !== book.storage) el('journal-status').textContent = book.storage
       return
     }
     const pos = me()
+    if (world && region.keel && region.habitats) {
+      const { x, y, z } = pos
+      const label = habitatName(
+        region.habitats,
+        x,
+        y,
+        z,
+        ground(region.heights, x, z),
+        ground(region.keel, x, z),
+      )
+      if (world.textContent !== label) world.textContent = label
+    }
     if (book.pin?.label === 'Peregrine') {
       if (aircraft.occupied) book.mark(null)
       else if (bearing(book.pin, aircraft).distance > 1)

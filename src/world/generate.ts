@@ -1,3 +1,5 @@
+import { groveSpecies } from './botany.ts'
+import { createHabitats } from './habitats.ts'
 import { growReefs } from './reefs.ts'
 import { suspend, rimApron } from './island.ts'
 import { shoreByte, geography, ground, HALF, SIZE, STEP, START, type Region, slope } from './field.ts'
@@ -83,7 +85,26 @@ export function generate(seed: number, floating = false): Region {
   ])
     plant(START.x + dx, START.z + dz, h, rng(), true)
   const reefs = keel ? growReefs(heights, keel, cover, seed) : undefined
-  return { seed, keel, reefs, relief: relief(heights), heights, cover, trees: new Float32Array(trees) }
+  const habitats = keel ? createHabitats(heights, keel, seed) : undefined
+  if (habitats) {
+    const choose = groveSpecies(seed, habitats)
+    for (let i = 0; i < trees.length; i += 5) {
+      const kind = choose(trees[i], trees[i + 1], trees[i + 2])
+      // Keep the original root IDs and random draw schedule.
+      if (kind === 4) trees[i + 3] = Math.min(39, trees[i + 3] * 1.68)
+      if (kind === 5) trees[i + 4] = 0.17 + 0.09 * trees[i + 4] + 0.13 * n(trees[i] / 184, trees[i + 2] / 184)
+    }
+  }
+  return {
+    seed,
+    keel,
+    reefs,
+    habitats,
+    relief: relief(heights),
+    heights,
+    cover,
+    trees: new Float32Array(trees),
+  }
 }
 
 // Sweep orthogonal to the dominant sunlight axis. Carry the upstream horizon

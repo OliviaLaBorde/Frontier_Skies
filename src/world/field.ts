@@ -17,6 +17,7 @@ export type Region = {
   seed: number
   relief: Uint8Array
   keel?: Float32Array
+  habitats?: import('./habitats.ts').HabitatMap
   reefs?: import('./reefs.ts').Reef[]
   heights: Float32Array
   cover: Uint8Array

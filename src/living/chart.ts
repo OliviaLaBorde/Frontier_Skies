@@ -1,4 +1,5 @@
-import { HALF, SIZE, ground, type Region } from '../world/field'
+import { cellAt } from '../world/habitats'
+import { HALF, SIZE, STEP, ground, type Region } from '../world/field'
 import { clamp, mix, hash } from '../world/noise'
 import { bearing, degreesText, distanceText, type Journal, type Pin } from './journal'
 import type { Aircraft } from '../flight/aircraft'
@@ -58,8 +59,21 @@ function baseMap(region: Region) {
       const edge = h >= 0 && h < 0.82
       const brightness = h < 0 ? 1 : edge ? 1.16 : reliefLight * (line ? (contour % 4 === 0 ? 0.61 : 0.8) : 1)
       const grain = (hash(i, j, region.seed) % 10) - 5
+      const life = region.habitats?.data
+      const idx = life ? cellAt(i * STEP - HALF, HALF - j * STEP) : 0
       for (let ch = 0; ch < 3; ch++) {
-        const rgb = mix(a[ch + 1], b[ch + 1], ratio)
+        let rgb = mix(a[ch + 1], b[ch + 1], ratio)
+        if (life && h > 1) {
+          const blend = clamp((327 - h) / 44)
+          const habitat =
+            ([202, 121, 65][ch] * life[idx] +
+              [181, 215, 224][ch] * life[idx + 1] +
+              [151, 112, 179][ch] * life[idx + 2] +
+              [88, 177, 120][ch] * life[idx + 3] +
+              [76, 148, 144][ch] * (255 - life[idx] - life[idx + 1] - life[idx + 2] - life[idx + 3])) /
+            255
+          rgb = mix(rgb, habitat, 0.83 * blend)
+        }
         pixels.data[dst + ch] =
           (h > 1 ? (mineral ? [133, 185, 194][ch] : mix(rgb, [26, 70, 58][ch], forest)) : rgb) * brightness +
           grain

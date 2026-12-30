@@ -3,6 +3,9 @@ varying vec3 N;
 varying vec2 atlasUV;
 varying vec3 plantData;
 varying float picked;
+#ifdef AETHER
+flat varying vec3 organism;
+#endif
 #if defined(AETHER) && defined(STAND)
 varying vec3 overhead;
 #endif
@@ -15,6 +18,8 @@ void main(){
   float up=plantData.y;
   float dist=plantData.z;
   vec3 base; bool cut=false;
+  vec3 emission=vec3(0.);
+  float opacity=1.;
   float ao=1.;
   float lit=sat(dot(sun,n));
   #ifdef STONE
@@ -73,6 +78,11 @@ void main(){
     }
     #endif
   #else
+    #ifdef AETHER
+    vec4 eco=habitat(organism.xy);
+    vec3 glow=radiance(eco);
+    float pulse=.81+.19*sin(clockTime*1.52+seed*51.-up*5.);
+    #endif
     vec4 sampleColor=texture2D(atlas,atlasUV);
     #if defined(AETHER) && defined(STAND)
       sampleColor=mix(sampleColor,texture2D(atlas,overhead.xy),overhead.z);
@@ -85,6 +95,8 @@ void main(){
         float fiber=sin(62.83*atlasUV.x+4.8*trunk.r+2.1*sin(atlasUV.y*1.8));
         base=mix(vec3(.53,.38,.49),vec3(1.12,1.,.92),smoothstep(.17,.41,barkValue+.043*fiber))*barkValue;
         base+=vec3(.15,.23,.23)*smoothstep(.94,1.,fiber)*trunk.g;
+        if(organism.z==4.)base*=vec3(.36,.4,.46);
+        emission=glow*darkness*pulse*smoothstep(.958,1.,fiber)*(.12+.44*seed)*smoothstep(.16,.39,barkValue);
       }else if(atlasUV.y>1.){
         float v=atlasUV.y-2.;
         float rib=pow(abs(cos(25.13274*atlasUV.x+v)),8.);
@@ -94,6 +106,7 @@ void main(){
         base=mix(vec3(.22,.055,.10),mix(vec3(1.09,.41,.089),vec3(1.25,.83,.28),seed),skin);
         base*=.87+.23*cells;
         lit=.48+.46*lit;
+        emission=mix(vec3(1.,.36,.054),glow,.24)*skin*pulse*1.68*darkness;
         #else
         base=trunk;
         #endif
@@ -104,6 +117,54 @@ void main(){
       }
       ao=.6+.42*up;
     #else
+      #if defined(HERBS) && defined(AETHER)
+      if(organism.z>4.5){
+        float tag=floor(atlasUV.x);
+        float u=fract(atlasUV.x), v=atlasUV.y;
+        float vein=pow(abs(cos(15.708*u+v*.48)),10.);
+        vec3 phosphor=organism.z==5.?mix(vec3(.064,.84,.94),vec3(.74,.23,1.),seed):mix(glow,vec3(1.,.61,.29),.16);
+        float power=0.;
+        base=vec3(.09,.19,.21);
+        if(tag==14.){
+          float fringe=smoothstep(.38,.49,abs(u-.5));
+          float angle=1.-sat(abs(dot(normalize(eye-pos),n)));
+          float flutes=pow(.5+.5*cos(38.*u+v*2.),6.);
+          float edge=sat(.27*flutes+fringe+.54*angle*angle+.25*vein);
+          vec3 prism=mix(vec3(.08,.72,.78),vec3(.85,.63,1.),sat(v+.26*angle-.21*seed));
+          base=mix(prism,vec3(1.12,1.28,1.34),edge);
+          opacity=.37+.58*edge;
+          power=(.14+.58*edge)*v;
+          phosphor=prism;
+        }else if(tag==2.){
+          // Concentric growth rings and a luminous lip on each shelf.
+          float ring=cos(v*22.+.67*sin(13.*u));
+          base=mix(vec3(.15,.096,.24),phosphor,.38+.14*ring+.17*v);
+          power=.23+.08*ring+.74*smoothstep(.73,.99,v);
+        }else if(tag==4.){
+          base*=.74+.28*vein;
+          power=.048+.15*vein;
+        }else if(tag==6.){
+          base=mix(vec3(.98,.41,.22),phosphor,.22+.72*v);
+          power=.36+.33*vein+.7*smoothstep(.74,1.,v);
+        }else if(tag==8.){
+          float radius=length(vec2(u,v)-.5)*2.;
+          cut=radius>.59;
+          power=(1.-smoothstep(.14,.94,radius))*(.64+.75*pulse)*(1.-smoothstep(28.,52.,dist));
+          phosphor=pos.y< -30.?vec3(.56,.74,1.):glow;
+          base=vec3(0.);
+        }else if(tag==10.){
+          base=pigment(vec3(.12,.38,.29),eco,seed)*(.6+.36*v+.24*vein);
+          power=.14*v+.22*v*vein;
+        }else{
+          base=vec3(1.,.8,.38);
+          phosphor=mix(phosphor,vec3(1.,.89,.46),.68);
+          power=1.66;
+        }
+        emission=phosphor*power*pulse*darkness;
+        lit=.31+.59*abs(dot(sun,n));
+      }else
+      #endif
+      {
       if(sampleColor.a<mix(.41,.155,smoothstep(24.,826.,dist)))cut=true;
       base=sampleColor.rgb/max(.54,sampleColor.a);
       #ifdef STAND
@@ -113,8 +174,39 @@ void main(){
         lit=.34+.41*sun.y+.25*abs(dot(n,sun));
         ao=.45+.63*sat(up);
       #endif
+      }
     #endif
     #ifdef AETHER
+      #ifdef TREE
+      if(atlasUV.y>=0. && atlasUV.y<=1.){
+        base=pigment(base,eco,seed);
+        float rim=smoothstep(.69,.97,fract(atlasUV.x*4.));
+        emission=glow*darkness*pulse*(.024+rim*.34)*(.28+.78*seed);
+      }
+      #elif defined(STAND)
+        base=pigment(base,eco,seed);
+        emission=glow*darkness*(.019+.071*seed)*sat(up+.12);
+        // Keep the warm lanterns visible on distant baked silhouettes.
+        if(organism.z==3.){
+          // Only the amber pods have R > G > B in the baked image. Retain
+          // fractional coverage as they shrink below a pixel in the mipmaps.
+          vec2 amber=sampleColor.rg-sampleColor.gb;
+          float pods=sat(2.95*min(amber.x,amber.y))*darkness*(1.-smoothstep(185.,493.,dist));
+          if(pods>.075)cut=false;
+          emission+=vec3(1.,.53,.12)*pods;
+        }
+      #else
+      if(organism.z<4.5){
+        base=pigment(base,eco,seed);
+        float contact=darkness>.001?contactGlow(pos):0.;
+        float frost=eco.y*pow(1.-sat(abs(dot(normalize(eye-pos),n))),2.);
+        base+=vec3(.48,.72,.93)*frost;
+        float meadow=max(0.,1.-dot(eco,vec4(1.)));
+        base=mix(base,vec3(.74,.91,.90),sat(up)*meadow*(.08+.29*seed));
+        float dots=smoothstep(.71,.96,seed)*smoothstep(.48,.98,up);
+        emission=glow*darkness*(pulse*dots*(.41+.31*eco.w)+contact*(.21+.88*sat(up)));
+      }
+      #endif
       // A silver grazing edge, warm transmitted light and cooler shadows
       // keep the mineral colours readable against the cloud layer.
       vec3 variation=mix(vec3(.73,.89,.98),vec3(1.16,1.03,.8),seed);
@@ -158,8 +250,8 @@ void main(){
   if(cut || (mirrorPass>.5 && pos.y<0.)) discard;
   color=color*exposureTint()+base*(beam(pos,n)+siteLight(pos,n))*ao*1.2;
   #if defined(AETHER) && defined(STONE)
-  if(atlasUV.x>3.5)color+=base*(.096+.29*darkness)*smoothstep(.16,.88,atlasUV.y);
+  if(atlasUV.x>3.5)color+=base*(.096+(.46+.28*sin(clockTime*1.6+seed*43.-atlasUV.y*4.))*darkness)*smoothstep(.16,.88,atlasUV.y);
   #endif
   if(picked>.5 && mirrorPass<.5)color+=vec3(.94,.43,.06)*(.23+.45*pow(1.-abs(dot(n,normalize(eye-pos))),3.));
-  gl_FragColor=vec4(atmosphere(color,pos),1.);
+  gl_FragColor=vec4(atmosphere(color+emission,pos),opacity);
 }

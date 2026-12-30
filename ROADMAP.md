@@ -20,8 +20,8 @@
 | 4.8 · Interactive facilities | Functional interiors, instruments, remote controls, forest and shoreline detail | Committed locally |
 | Aether Rift · Floating island | Separate playable world, underside flight and excavation, suspended hangars, dense outpost performance | Committed locally |
 | 4.9A · Alien ecology | Default island, tree families, shrubs, grasses, ground cover and foliage materials | Approved · `c447e87` |
-| 4.9B · Alien geology | Formations, mineral surfaces and suspended debris | Implemented · awaiting review |
-| 4.9C · Biomes and bioluminescence | Habitat transitions and nocturnal ecology | Awaiting authorization |
+| 4.9B · Alien geology | Formations, mineral surfaces and suspended debris | Approved · `01a5d78` |
+| 4.9C · Biomes and bioluminescence | Habitat transitions and nocturnal ecology | Approved |
 | 4.9D · Procedural generation overhaul | Seed-driven geography and climate, versioned worlds | Awaiting authorization |
 | 4.9E · World management | Selection, creation, map preview and portable saves | Awaiting authorization |
 | 4.9F · Environmental immersion | Soundscapes, atmospheric detail, wind and downwash | Awaiting authorization |
@@ -126,6 +126,10 @@ Keep human engineering familiar and the biosphere unfamiliar. Use coherent growt
 
 ### 4.9C · Biomes and bioluminescence
 
+[Habitat tour](README.md#tour-the-seven-habitats) · [Verification and limits](STATUS.md) · [Night in the marsh](screenshots/stage49c/wetlands.jpg)
+
+Implemented for Aether Rift. The field atlas plots seven courses. The habitat field drives foliage pigments, ground materials, grass density, species and light. Ironwoods reach up to 39 m, with the much larger landmark organisms reserved for the future geography pass. Contact bends grass, and brief trails follow explorers and low aircraft. Night halos use a quality-dependent screen effect. No additional local lights or saved simulation state.
+
 - Blend habitats with continuous moisture, altitude, exposure, geology and proximity to water. Viridian Expanse has teal forests and silver grasses. Ember Fields mix copper foliage and volcanic soils. Glasslands have pale mineral flats with sparse translucent plants. Violet Highlands carry twisted trees and low mats. Luminous Marsh has wet banks and lantern plants. Bleached Peaks remain mostly bare. The Undergrowth hangs beneath cliff shelves.
 - Add charcoal Ironwood giants at old-growth sites, asymmetrical wind-shaped Sail Trees, inverted groves, trailing roots and shelf fungi. Keep overhead passages and landing zones readable. Evaluate limited reactive foliage.
 - Let the night reveal illuminated veins, opening blooms, luminous moss, mineral pulses, spores and rippling shallows. Test brief trails through grass and wakes from low flight. Prefer material emission with limited real lights. Keep dark areas for torch exploration and measure dense illuminated scenes.
@@ -147,6 +151,8 @@ Keep human engineering familiar and the biosphere unfamiliar. Use coherent growt
 - Add drifting pollen, airborne spores, fine mist, localized wind and updraft cues. Coordinate canopy waves, leaf movement and aircraft downwash with the existing wind field. Test quiet exploration on foot, in a cabin, under the island and in the cockpit. Budget particle overdraw and audio voices, then review readiness for Stage 5.
 
 ## 5 · Optimization and polish
+
+Deferred tree LOD review after content is in place. Retain Aether's current full-detail radii (71 / 99 / 134 m). Profile an intermediate 3D canopy between full meshes and distant silhouettes before considering a longer range. Compare ground and cockpit transitions, night lantern stability, frame times and GPU cost in dense forests. Doubling the radius can quadruple the number of detailed trees.
 
 Profile CPU, GPU, streaming, memory, draw calls, LOD and worst frame times on both renderers. Improve loading, quality presets, controller support, remapping, save management, flight, walking, building and minimal UI. Revisit all three reference builds and document remaining limits against the 60 FPS target.
 

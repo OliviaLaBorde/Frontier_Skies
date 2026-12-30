@@ -34,6 +34,17 @@ On [Aether Rift](http://127.0.0.1:5173/), press **U** and choose **Prism Reach**
 
 ![Prism Reach in early light](screenshots/stage49b/dawn.jpg)
 
+## Tour the seven habitats
+
+Open [Aether Rift at night](http://127.0.0.1:5173/?world=aether&seed=71403&hour=22&day=0&weather=Clear). Press **U**, choose a habitat under **Field notes**, then press **U** to return to the world. The atlas plots a course with an elevation, and the lower left HUD identifies the current region. Pins are viewpoints. Check the terrain and canopy before descending.
+
+- Start with **Luminous Marsh**. Approach across the lake and look for ripples along the bright banks. Fly low to leave a wake. Land clear of the lantern trees and walk through the grass.
+- Visit **Viridian Expanse** to watch star blooms open at night. Try **N** to compare lighting and **L** for the torch. Night halos are available on Balanced and Ultra. Economy retains the luminous plants and trails.
+- Head to **Ember Fields** for copper Sail Trees, **Glasslands** for translucent sedges and **Violet Highlands** for braided Ironwoods. **Bleached Peaks** gives a view across the island.
+- To reach **The Undergrowth**, fly south beyond the rim first. Descend in open air and follow the pin back underneath, watching for rock overhead. At the default seed aim for about −295 m and look up. The hanging groves are soft scenery. Use **F**, then **0** and aim directly at one to clear it. **Ctrl+Z** undoes the edit.
+
+[Highlands](screenshots/stage49c/highlands.jpg) · [Star blooms](screenshots/stage49c/flowers.jpg) · [Marsh](screenshots/stage49c/wetlands.jpg) · [Inverted grove](screenshots/stage49c/roots.jpg)
+
 ## Explore the alien forests
 
 [Start in clear afternoon light](http://127.0.0.1:5173/?day=0&hour=15.75&weather=Clear). Aether Rift is the default, including links with just a seed. A seed changes local terrain detail, planting and species mixes. The major peaks, lake and launch site still follow a shared layout.
@@ -430,6 +441,7 @@ npm.cmd run smoke:creative
 npm.cmd run smoke:facilities
 npm.cmd run smoke:island
 npm.cmd run smoke:geology
+npm.cmd run smoke:habitats
 npm.cmd run bench:dense
 ```
 
@@ -446,6 +458,8 @@ The architecture check uses an isolated Vite server and fresh Chrome profiles. I
 The geology check visits the southern belt, captures three lighting conditions, samples moving and stationary frame times and checks clearing, a foundation and a rock cut after reload. It exercises the atlas and the Peregrine landing controls on both renderers. Add `-- gpu` or `-- gl` to test one.
 
 The botany check starts on the default island, compares streamed vegetation, tests terrain edits and verifies tree identification, felling, undo, redo and a saved removal after reload. It captures ground and aerial views on both renderers. Use `npm.cmd run smoke:botany -- gpu` or `-- gl` to limit the run.
+
+The habitat check visits all seven regions on Aether Rift, exercises the atlas, clears and reloads a hanging grove, switches lighting quality, checks water and grass trails and times four 120-frame views. Run `npm.cmd run smoke:habitats -- gpu` or `-- gl` for a single renderer. Browser tests use isolated profiles.
 
 The Kestrel ecology check visits seven fixed camera positions, measures a stationary view and a moving traverse, checks placement angles, streams objects at different detail levels and checks collision and selection after sculpting and undo. Use `npm.cmd run smoke:ecology -- gpu` or `-- gl` for one renderer.
 

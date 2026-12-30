@@ -6,6 +6,7 @@ export const finishes = ['Meadow', 'Earth', 'Sand', 'Gravel', 'Granite'] as cons
 export const filters = ['All', 'Trees', 'Rocks', 'Shrubs', 'Grass'] as const
 export type Kind = 'Trees' | 'Rocks' | 'Shrubs'
 export type Feature = Target & {
+  hanging?: boolean
   mineral?: 'crystal' | 'basalt'
   kind: Kind
   radius: number
@@ -19,8 +20,8 @@ const world = HALF * 2 * 2
 export const pageId = (i: number, j: number) => (i >> 5) + (j >> 5) * 256
 const offset = (i: number, j: number) => ((i & 31) + (j & 31) * 32) * channels
 // Stable across streaming, grass quality changes, terrain height changes and LOD.
-export const featureId = (kind: Kind, x: number, z: number) =>
-  (kind === 'Trees' ? 0 : kind === 'Rocks' ? 1 : 2) * 2 ** 40 +
+export const featureId = (kind: Kind, x: number, z: number, hanging = false) =>
+  (hanging ? 3 : kind === 'Trees' ? 0 : kind === 'Rocks' ? 1 : 2) * 2 ** 40 +
   Math.floor((x + HALF) * 256) +
   Math.floor((z + HALF) * 256) * 2 ** 20
 export type Snapshot = { pages: Map<number, Uint8Array>; removed: Map<number, Feature> }
@@ -77,13 +78,14 @@ export class Landscape {
       if (
         !f ||
         !['Trees', 'Rocks', 'Shrubs'].includes(f.kind) ||
+        (f.hanging !== undefined && (f.hanging !== true || f.kind !== 'Shrubs')) ||
         ![f.x, f.y, f.z, f.height, f.radius, f.angle].every(Number.isFinite) ||
         Math.max(Math.abs(f.x), Math.abs(f.z)) >= HALF ||
         f.height <= 0 ||
         f.height > 50 ||
         f.radius <= 0 ||
         f.radius > 12 ||
-        id !== featureId(f.kind, f.x, f.z)
+        id !== featureId(f.kind, f.x, f.z, f.hanging)
       )
         throw Error('Invalid clearing')
     for (const [id, b] of data.pages) this.pages.set(id, b)
@@ -156,7 +158,7 @@ export class Landscape {
     return result
   }
   change(f: Feature, restore: boolean) {
-    const id = featureId(f.kind, f.x, f.z)
+    const id = featureId(f.kind, f.x, f.z, f.hanging)
     if (this.removed.has(id) !== restore) return false
     const edit = (this.edit ??= revision())
     if (restore) {
