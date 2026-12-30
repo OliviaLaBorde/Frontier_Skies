@@ -322,7 +322,7 @@ export function grounds(
             a.x,
             a.z,
             paint.radius,
-            held && erase ? 14 : 10 + paint.material - finishes.length,
+            10 + (held && erase ? patterns.length : paint.material - finishes.length),
             at.x,
             at.z,
             paint.hardness,

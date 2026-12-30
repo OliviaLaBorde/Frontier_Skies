@@ -1,11 +1,11 @@
 import { width, height, type Subsurface } from '../living/subsurface.ts'
-import type { Bricks } from '../terraform/lumen.ts'
+import { lumenBytes, type Bricks } from '../terraform/lumen.ts'
 
 const plane = width * width,
   count = plane * height
 const adjacent = [1, -1, width, -width, plane, -plane]
 
-// Reuse the one-metre rock/air field. Carry the four pigment intensities
+// Reuse the one-metre rock/air field. Mix the seven pigments into RGB and carry light
 // through nearby air, never through a solid probe. The working set is bounded
 // by the existing cave grid even if an entire world has been painted.
 export function spillField() {
@@ -30,14 +30,27 @@ export function spillField() {
         if (u < 1 || u >= width - 1 || w < 1 || w >= width - 1 || v < 1 || v >= height - 1) continue
         const cell = u + w * width + v * plane
         if (rock[cell * 4 + 2]) continue
-        for (let k = 0; k < 4; k++) {
-          const value = block[i * 4 + k]
-          if (value <= pixels[cell * 4 + k]) continue
-          pixels[cell * 4 + k] = value
-          if (!active[cell]) {
-            active[cell] = 1
-            queue[used++] = cell
-          }
+        const j = i * 4,
+          t = lumenBytes + i * 3
+        const tide = block[j],
+          bloom = block[j + 1],
+          ember = block[j + 2],
+          rose = block[j + 3]
+        const lace = block[t] ?? 0,
+          glass = block[t + 1] ?? 0,
+          veil = block[t + 2] ?? 0
+        if (!(tide || bloom || ember || rose || lace || glass || veil)) continue
+        const r = 0.09 * tide + 0.58 * bloom + ember + rose + 0.56 * lace + 0.14 * glass + 0.61 * veil
+        const g =
+          0.81 * tide + 0.29 * bloom + 0.39 * ember + 0.13 * rose + 0.95 * lace + 0.59 * glass + 0.27 * veil
+        const b = 0.76 * tide + bloom + 0.08 * ember + 0.37 * rose + 0.14 * lace + glass + 0.87 * veil
+        const p = cell * 4
+        pixels[p] = Math.min(255, Math.max(pixels[p], Math.round(r)))
+        pixels[p + 1] = Math.min(255, Math.max(pixels[p + 1], Math.round(g)))
+        pixels[p + 2] = Math.min(255, Math.max(pixels[p + 2], Math.round(b)))
+        if (!active[cell]) {
+          active[cell] = 1
+          queue[used++] = cell
         }
       }
     }
@@ -65,7 +78,7 @@ export function spillField() {
             active[n] = 1
             queue[used++] = n
           }
-          for (let c = 0; c < 4; c++) {
+          for (let c = 0; c < 3; c++) {
             const value = Math.round(pixels[cell * 4 + c] * 0.68)
             if (value > pixels[n * 4 + c]) pixels[n * 4 + c] = value
           }

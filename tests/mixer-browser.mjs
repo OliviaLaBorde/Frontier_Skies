@@ -139,11 +139,28 @@ async function run(gl) {
           ['pods', -6.5, 0],
           ['rock', 6, 0],
           ['drops', -4.5, 1700],
+          ['motor', -12, 0],
+          ['rotors', -11.5, 0],
           ['steps', -10, 2410],
         ],
       )
     }
     await checkDefaults()
+    await page.click('#mix-copy')
+    const preset = await page.evaluate(() => window.copied)
+    assert.ok(
+      preset.endsWith(`volume 65% · ambience 80% · footsteps 64%
+Full mix
+Leaves · −17.5 dB · LP 2.34 kHz
+Water laps · +6.0 dB · LP Off
+Seed pods · −6.5 dB · LP Off
+Rock resonance · +6.0 dB · LP Off
+Raindrops · −4.5 dB · LP 1.70 kHz
+Engine tones · −12.0 dB · LP Off
+Rotor wash · −11.5 dB · LP Off
+Footfalls · −10.0 dB · LP 2.41 kHz`),
+      preset,
+    )
     assert.ok(
       await page.evaluate(() => [...window.sim.audio.desk.strips.values()].every((s) => s.input && s.fader)),
     )
@@ -245,6 +262,10 @@ async function run(gl) {
     await key('e')
     await page.waitForFunction(() => window.sim.aircraft.occupied)
     await key('F3')
+    const levels = await page.evaluate(() =>
+      ['motor', 'rotors'].map((id) => 20 * Math.log10(window.sim.audio.desk.strips.get(id).fader.gain.value)),
+    )
+    assert.ok(Math.abs(levels[0] + 12) < 0.01 && Math.abs(levels[1] + 11.5) < 0.01)
     await solo('motor')
     assert.ok((await rms('motor')) > -90)
     await solo('rotors')

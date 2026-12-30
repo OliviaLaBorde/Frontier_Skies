@@ -51,6 +51,8 @@ const defaults: Partial<Record<Channel, [db: number, cutoff: number]>> = {
   pods: [-6.5, 0],
   rock: [6, 0],
   drops: [-4.5, 1700],
+  motor: [-12, 0],
+  rotors: [-11.5, 0],
   steps: [-10, 2410],
 }
 

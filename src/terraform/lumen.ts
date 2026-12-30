@@ -7,8 +7,19 @@ import type { Mine } from './mine.ts'
 // Each brick has seven half-metre intervals. Adjacent bricks share the
 // last sample plane so the GPU can interpolate without a second lookup.
 export const lumenBytes = 8 * 8 * 8 * 4
+// Keep the original RGBA samples intact. Only bricks with new pigments
+// append a second, RGB bank of samples in the same spatial order.
+export const extendedBytes = lumenBytes + 512 * 3
 export const lumenLimit = 8192
-export const patterns = ['Tide moss', 'Star bloom', 'Ember veins', 'Rose coral'] as const
+export const patterns = [
+  'Tide moss',
+  'Star bloom',
+  'Ember veins',
+  'Rose coral',
+  'Spore lace',
+  'Rift glass',
+  'Veil nebula',
+] as const
 export const lumenId = (x: number, y: number, z: number) =>
   x + 1024 + (z + 1024) * 2048 + (y + 1024) * 4194304
 
@@ -26,7 +37,6 @@ export function faceNormal(mine: Mine, { x, y, z }: Target, viewer: Target): Tar
   return { x: a / length, y: b / length, z: c / length }
 }
 
-const blank = new Uint8Array(lumenBytes)
 export type Bricks = Map<number, Uint8Array>
 export function stroke3D(
   pages: Bricks,
@@ -59,6 +69,7 @@ export function stroke3D(
         const id = lumenId(bx, by, bz)
         const old = pages.get(id)
         if (erase && !old) continue
+        const extended = old?.length === extendedBytes || (!erase && channel >= 4)
         let bytes: Uint8Array | undefined
         for (let i = 0; i < 512; i++) {
           const x = (bx * 7 + (i & 7)) * 0.5 - a.x - normal.x * 0.25
@@ -78,16 +89,22 @@ export function stroke3D(
             erase && strength === 1
               ? 1
               : strength * smooth(1, hardness, distance / r) * smooth(reach, 0.27, axial)
-          for (let c = 0; c < 4; c++) {
-            const k = i * 4 + c
+          for (let c = 0; c < (extended ? patterns.length : 4); c++) {
+            const k = c < 4 ? i * 4 + c : lumenBytes + i * 3 + c - 4
             const was = old?.[k] ?? 0
             const next = pigmentByte(was, alpha, c === channel, erase)
             if (next === was) continue
-            bytes ??= (old ?? blank).slice()
+            if (!bytes) {
+              bytes = new Uint8Array(extended ? extendedBytes : lumenBytes)
+              if (old) bytes.set(old)
+            }
             bytes[k] = next
           }
         }
-        if (bytes) changed.set(id, bytes)
+        if (bytes) {
+          if (extended && !bytes.subarray(lumenBytes).some(Boolean)) bytes = bytes.slice(0, lumenBytes)
+          changed.set(id, bytes)
+        }
       }
   return changed
 }

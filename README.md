@@ -106,6 +106,8 @@ The same starting mix applies to every biome, seed and world. Other channels sta
 | Seed pods | −6.5 dB | Off |
 | Rock resonance | +6.0 dB | Off |
 | Raindrops | −4.5 dB | 1.70 kHz |
+| Engine tones | −12.0 dB | Off |
+| Rotor wash | −11.5 dB | Off |
 | Footfalls | −10.0 dB | 2.41 kHz |
 
 Listen to **Footfalls** with **Shoe scuff** for the whole boot sound. **Cave rumble** controls the low background layer. The echo follows each local sound, so soloing **Footfalls** inside a chamber also lets you hear its reflections.
@@ -234,13 +236,25 @@ To see the [shoreline](screenshots/stage48/shore.jpg), fly to **(181, 3, 790)** 
 
 ### Paint with bioluminescence
 
-Open **9 → Tab** and choose **Tide moss** (turquoise), **Star bloom** (violet), **Ember veins** (amber) or **Rose coral** (pink). Aim directly at terrain, including walls, ceilings and the island underside. Starting Paint underground selects a glow brush automatically if you had a ground finish selected. Use **L** to switch off the torch and see the result.
+Open **9 → Tab** and select a brush under **Bioluminescence · 3D**. **C** cycles through the seven patterns and **Shift+C** switches between ground and glow paint. Aim directly at terrain, including walls, ceilings and the island underside. Starting Paint underground selects a glow brush automatically if you had a ground finish selected. Use **L** to switch off the torch and see the result.
+
+| Pattern | Appearance |
+| --- | --- |
+| [Tide moss](screenshots/lumen/tide.jpg) | Turquoise moss with uneven clusters of luminous dew |
+| [Star bloom](screenshots/lumen/star.jpg) | Violet colonies with sparse, bright pinpoints |
+| Ember veins | Threads of molten amber |
+| Rose coral | Pink coral ridges |
+| [Spore lace](screenshots/lumen/lace.jpg) | Yellow-green fungal branches and pearl-like spores |
+| [Rift glass](screenshots/lumen/glass.jpg) | Fractured cobalt facets with icy blue seams |
+| [Veil nebula](screenshots/lumen/veil.jpg) | Blue and magenta clouds scattered with warm stars |
+
+Try layering 3% Veil nebula, 2% Rift glass and 1% Spore lace on the same patch of stone. [See the mix](screenshots/lumen/subtle.jpg).
 
 - Drag to follow a curved wall. **G** connects two clicks in a straight line up to 48 m. A line across open space shows only where it intersects terrain. Use shorter segments on uneven walls.
 - **Wheel** sets a 1–8 m glow radius. **Shift + wheel** adjusts strength in half-point steps up to 10% and five-point steps above it. The **9 → Tab** strength slider covers 0.5–100% in half-point steps for both ground and glow paint. **Alt + wheel** softens or hardens the edge. Select a glowing brush and right click to erase glow independently of ground paint. At full strength the eraser clears its whole footprint.
 - Patterns emit in daylight and stand out in darkness. Nearby rock in caves picks up color. For illuminating a building, use the construction lights. Paint stays at its original 3D position if you later excavate or fill the rock.
 
-[Glow palette](screenshots/lumen/menu.jpg) · [Painted chamber](screenshots/lumen/chamber.jpg) · [Try Archipelago](http://127.0.0.1:5173/?seed=71403&world=aether-v2&type=archipelago&day=0&hour=12&weather=Clear). In the free camera use F3 and enter the cave near X 720, Y 206, Z −188 heading north. The screenshots show hand-painted test strokes. A fresh world starts unpainted.
+[Glow palette](screenshots/lumen/menu.jpg) · [Painted chamber](screenshots/lumen/chamber.jpg) · [Seven-pattern gallery](screenshots/lumen/seven.jpg) · [Try Archipelago](http://127.0.0.1:5173/?seed=71403&world=aether-v2&type=archipelago&day=0&hour=12&weather=Clear). In the free camera use F3 and enter the cave near X 720, Y 206, Z −188 heading north. The screenshots show hand-painted test strokes. A fresh world starts unpainted.
 
 ![A painted trail in Kestrel Basin](screenshots/stage45c/path.jpg)
 

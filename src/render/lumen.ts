@@ -5,7 +5,7 @@ import type { ThinEngine } from '@babylonjs/core/Engines/thinEngine'
 import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture'
-import type { Bricks } from '../terraform/lumen'
+import { lumenBytes, type Bricks } from '../terraform/lumen'
 
 // Aether terrain has one spare sampler. Store the sparse brick directory in
 // the first 32 rows of the same RGBA8 texture as the 4 x 2 slice tiles.
@@ -13,15 +13,17 @@ export function lumenAtlas(scene: Scene) {
   const engine = scene.getEngine() as ThinEngine
   const slots = new Map<number, number>()
   const free: number[] = []
+  const extended = new Set<number>()
   const header = new Uint8Array(2048 * 32 * 4)
   const tile = new Uint8Array(32 * 16 * 4)
   let rows = 1,
+    extraRows = 0,
     lit = false,
     revision = -1
   let diffuse: ReturnType<typeof spillField> | undefined
   let sources: Bricks | undefined
   function create() {
-    const height = 32 + 16 * rows + 128
+    const height = 32 + 16 * (rows + extraRows) + 128
     const atlas = RawTexture.CreateRGBATexture(
       new Uint8Array(2048 * height * 4),
       2048,
@@ -53,7 +55,22 @@ export function lumenAtlas(scene: Scene) {
         slots.set(id, free.pop() ?? slots.size)
         rebuild = true
       }
-    const grow = slots.size > rows * 64
+    // The second bank grows from the spill field upwards. Encode its
+    // presence in the spare high bit of the tile column for each brick.
+    let grow = slots.size > rows * 64
+    for (const id of keys) {
+      if (pages.get(id)?.length === lumenBytes || !pages.has(id)) {
+        if (extended.delete(id)) rebuild = true
+      } else {
+        if (!extended.has(id)) rebuild = true
+        extended.add(id)
+        const row = slots.get(id)! >> 6
+        if (row >= extraRows) {
+          while (row >= extraRows) extraRows = Math.max(1, extraRows * 2)
+          grow = true
+        }
+      }
+    }
     if (grow) {
       while (slots.size > rows * 64) rows *= 2
       texture.dispose()
@@ -72,7 +89,16 @@ export function lumenAtlas(scene: Scene) {
         let count = 0
         while (header[((hash + count) & 32767) * 8 + 7]) count++
         header.set(
-          [x >> 8, x & 255, y >> 8, y & 255, z >> 8, z & 255, slot % 64, 1 + (slot >> 6)],
+          [
+            x >> 8,
+            x & 255,
+            y >> 8,
+            y & 255,
+            z >> 8,
+            z & 255,
+            (slot % 64) + (extended.has(id) ? 64 : 0),
+            1 + (slot >> 6),
+          ],
           ((hash + count) & 32767) * 8,
         )
         probes = Math.max(probes, count + 1)
@@ -89,7 +115,17 @@ export function lumenAtlas(scene: Scene) {
           const i = (y * 8 + z) * 32
           tile.set(src.subarray(i, i + 32), ((y >> 2) * 8 + z) * 128 + (y & 3) * 32)
         }
-      engine.updateTextureData(internal, tile, (slot % 64) * 32, 32 + (slot >> 6) * 16, 32, 16)
+      const x = (slot % 64) * 32
+      engine.updateTextureData(internal, tile, x, 32 + (slot >> 6) * 16, 32, 16)
+      if (extended.has(id)) {
+        for (let i = 0; i < 512; i++) {
+          const k = ((i >> 8) * 8 + ((i >> 3) & 7)) * 128 + ((i >> 6) & 3) * 32 + (i & 7) * 4
+          tile[k] = src[lumenBytes + i * 3]
+          tile[k + 1] = src[lumenBytes + i * 3 + 1]
+          tile[k + 2] = src[lumenBytes + i * 3 + 2]
+        }
+        engine.updateTextureData(internal, tile, x, 32 + (rows + extraRows - 1 - (slot >> 6)) * 16, 32, 16)
+      }
     }
   }
   function illuminate(mat: ShaderMaterial, grid: Subsurface) {
@@ -100,7 +136,14 @@ export function lumenAtlas(scene: Scene) {
       diffuse ??= spillField()
       const field = diffuse(grid, sources)
       if (field) {
-        engine.updateTextureData(texture.getInternalTexture()!, field, 0, 32 + 16 * rows, 2048, 128)
+        engine.updateTextureData(
+          texture.getInternalTexture()!,
+          field,
+          0,
+          32 + 16 * (rows + extraRows),
+          2048,
+          128,
+        )
         lit = true
       }
     }

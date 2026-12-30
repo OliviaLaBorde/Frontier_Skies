@@ -140,8 +140,11 @@ async function run(gl) {
       const counts = () =>
         page.evaluate(() => {
           const w = window.sim.store.landscape
-          const sum = [0, 0, 0, 0]
-          for (const block of w.lumen.values()) for (let i = 0; i < block.length; i++) sum[i % 4] += block[i]
+          const sum = Array(7).fill(0)
+          for (const block of w.lumen.values()) {
+            for (let i = 0; i < 2048; i++) sum[i % 4] += block[i]
+            for (let i = 2048; i < block.length; i++) sum[4 + ((i - 2048) % 3)] += block[i]
+          }
           return { bricks: w.lumen.size, pages: w.pages.size, sum }
         })
       const face = (yaw, pitch = 0, z = 4, x = 0, y = 2) =>
@@ -158,7 +161,54 @@ async function run(gl) {
       console.log(cave, await txt('tool'), await txt('focus'))
       await press('Tab')
       await shot('menu')
-      assert.equal(await page.locator('#tf-materials button').count(), 9)
+      assert.equal(await page.locator('#tf-materials button').count(), 12)
+      const palette = [
+        'Tide moss',
+        'Star bloom',
+        'Ember veins',
+        'Rose coral',
+        'Spore lace',
+        'Rift glass',
+        'Veil nebula',
+      ]
+      const choose = async (name, strength, radius = 3) => {
+        await page.getByRole('button', { name, exact: true }).click()
+        await page
+          .locator('#tf-menu label')
+          .filter({ hasText: 'Radius' })
+          .locator('input:visible')
+          .fill(String(radius))
+        await page
+          .locator('#tf-menu label')
+          .filter({ hasText: 'Strength' })
+          .locator('input:visible')
+          .fill(String(strength))
+        await page.click('#tf-resume')
+        await lock()
+      }
+      for (const i of [4, 5, 6, 0, 1]) {
+        await choose(palette[i], 100)
+        await face(0, 1.56)
+        await stamp()
+        const swatch = await counts()
+        assert.ok(swatch.sum[i] > 0 && swatch.sum.filter(Boolean).length === 1)
+        await press('t')
+        await press('p')
+        await shot('swatch-' + i)
+        await press('p')
+        await press('9')
+        if (i === 5) {
+          await left('right')
+          assert.equal((await counts()).bricks, 0)
+          await press('Control+z')
+          await settle()
+          assert.deepEqual(await counts(), swatch)
+        }
+        await press('Control+z')
+        await settle()
+        assert.equal((await counts()).bricks, 0)
+        await press('Tab')
+      }
       await page.click('#tf-materials button:has-text("Tide moss")')
       await page.click('#tf-resume')
       await lock()
@@ -230,6 +280,40 @@ async function run(gl) {
       await face(Math.PI, 0.22, 11)
       await shot('exit')
       await press('p')
+      await press('9')
+      for (const i of [4, 5, 6]) {
+        await press('Tab')
+        await choose(palette[i], i === 5 ? 1.5 : 3)
+        await face(0, 1.56, 4)
+        await stamp()
+      }
+      await press('t')
+      await press('p')
+      await shot('overlap')
+      await press('p')
+      await press('9')
+      // Extend the sample cave with a second gallery near the entrance.
+      for (const [i, yaw, pitch, strength] of [
+        [4, -Math.PI / 2, 0.18, 22],
+        [5, Math.PI / 2, 0.13, 26],
+        [6, 0, -1.56, 32],
+        [6, 0, 1.56, 3],
+        [5, 0, 1.56, 2],
+        [4, 0, 1.56, 1],
+      ]) {
+        await press('Tab')
+        await choose(palette[i], strength, 5)
+        await face(yaw, pitch, -6)
+        await stamp()
+      }
+      await press('Tab')
+      await choose('Tide moss', 100)
+      await press('t')
+      await press('p')
+      await shot('subtle')
+      await face(0, -0.08, -16)
+      await shot('seven')
+      await press('p')
       const saved = await counts()
       console.log('mixed', saved)
       assert.ok(saved.sum.every((v) => v > 0) && !saved.pages)
@@ -240,6 +324,10 @@ async function run(gl) {
       await wait(800)
       await press('p')
       await shot('restored')
+      await face(0, -0.08, -16)
+      await shot('seven-restored')
+      await face(0.92, 0.15, -10)
+      await shot('crystal-wall')
       // Round-trip the actual reloaded strokes. The review save contains
       // only the generated world recipe, luminous paint and an entrance pin.
       const archive = await page.evaluate(async (cave) => {
@@ -294,7 +382,7 @@ async function run(gl) {
       await wait(900)
       await shot('night')
       // Layer two subtle strokes on an unpainted section of the tunnel.
-      await face(0, 1.56, -8)
+      await face(0, 1.56, -18)
       await wait(600)
       await press('9')
       await press('Tab')
@@ -333,7 +421,7 @@ async function run(gl) {
       await enter()
       assert.deepEqual(await counts(), mixed)
       await press('f')
-      await face(0, 1.15, -9.5)
+      await face(0, 1.15, -19.5)
       await wait(800)
       await press('p')
       await shot('faint-reload')

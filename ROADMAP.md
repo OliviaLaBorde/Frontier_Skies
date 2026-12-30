@@ -160,7 +160,8 @@ Approved on completion of the audio listening pass. Built on 4.9E commit `bef412
 
 ### Follow-up · Bioluminescent paint
 
-- Added an Aether ground palette and [four luminous patterns](README.md#paint-with-bioluminescence). Paint terrain in three dimensions, including cave walls and ceilings. Keep surface cover, volumetric paint and excavated rock independent.
+- Added an Aether ground palette and [seven luminous patterns](README.md#paint-with-bioluminescence). Paint terrain in three dimensions, including cave walls and ceilings. Keep surface cover, volumetric paint and excavated rock independent.
+- Added Spore lace, Rift glass and Veil nebula. Tide moss and Star bloom have independent patches of varied lights. Both glow and ground paint support 0.5% strokes.
 - Carry glow through landscape history and portable saves. Approximate local color spill with the existing cave probes. Include a densely painted cave in future profiling.
 
 ## 5 · Optimization and polish

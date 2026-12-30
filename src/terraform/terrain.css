@@ -497,7 +497,10 @@ body:not(.terraform) #terraform,
 .s5,
 .s6,
 .s7,
-.s8 {
+.s8,
+.s9,
+.s10,
+.s11 {
   background:
     var(--pattern) center/var(--scale),
     radial-gradient(ellipse at 50% 63%, var(--glow), transparent 73%),
@@ -507,13 +510,13 @@ body:not(.terraform) #terraform,
 }
 .s5 {
   --glow: #12b19b;
-  --pattern: radial-gradient(ellipse at 40% 64%, #bafff1 4%, #27e9e8 9%, transparent 27%);
-  --scale: 9px 7px;
+  --pattern: url('./specks.svg');
+  --scale: cover;
 }
 .s6 {
   --glow: #9f4ae4;
-  --pattern: radial-gradient(ellipse at 30% 55%, #ffeaff 4%, #c7a1fc 10%, transparent 20%);
-  --scale: 15px 11px;
+  --pattern: url('./specks.svg');
+  --scale: 140% auto;
 }
 .s7 {
   --glow: #c8440b;
@@ -530,20 +533,51 @@ body:not(.terraform) #terraform,
   );
   --scale: 100% 100%;
 }
+#tf-materials .tf-title ~ button:nth-last-child(-n + 3) {
+  grid-column: span 7;
+}
+#tf-materials .tf-title ~ button:nth-last-child(2) {
+  grid-column: span 6;
+}
+.s9 {
+  --glow: #78bf24;
+  --pattern: url('./spores.svg');
+  --scale: cover;
+}
+.s10 {
+  --glow: #1354df;
+  --pattern: url('./glass.svg');
+  --scale: cover;
+}
+.s11 {
+  --glow: #4f27eb;
+  --pattern: radial-gradient(ellipse at 34% 40%, #fbdaf6 1%, #ee6ccd 6%, #c0398db3 23%, transparent 57%);
+  --scale: 100% 100%;
+}
 #tf-menu:has(#tf-materials:not([hidden])) section {
-  padding-block: 17px;
+  padding-block: 15px;
 }
 #tf-materials .surface {
-  height: 38px;
+  height: 32px;
 }
 @media (max-height: 810px) {
   #tf-materials .surface {
-    height: 29px;
+    height: 23px;
+  }
+  #tf-menu:has(#tf-materials:not([hidden])) {
+    padding-block: 8px;
+  }
+  #tf-menu:has(#tf-materials:not([hidden])) h2 {
+    margin-block: 0 10px;
+  }
+  #tf-menu:has(#tf-materials:not([hidden])) #tf-resume {
+    margin-top: 8px;
   }
   #tf-menu:has(#tf-materials:not([hidden])) label {
     margin-top: 6px;
   }
   #tf-menu:has(#tf-materials:not([hidden])) .tf-help {
+    line-height: 1.55;
     margin-top: 6px;
   }
 }

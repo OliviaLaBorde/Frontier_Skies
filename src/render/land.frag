@@ -295,7 +295,9 @@ void main(){
   float footprint=max(length(terrainDx),length(terrainDy));
   bool previewGlow=brushStart.w>=10. && brushStart.z>0. && mirrorPass<.5;
   if((lumenProbes>0. && dist<210.) || previewGlow){
-    vec4 glow=lumenProbes>0.?luminousPaint(pos+normalize(N)*.25):vec4(0.);
+    vec3 extra=vec3(0.);
+    vec4 glow=vec4(0.);
+    if(lumenProbes>0.)glow=luminousPaint(pos+normalize(N)*.25,extra);
     float rimLight=0.;
     if(previewGlow){
       float d=lumenStamp(pos);
@@ -303,13 +305,17 @@ void main(){
       rimLight=1.-smoothstep(width,2.*width,abs(d-1.));
       vec4 previewInk=vec4(0.);
       if(brushStart.w<14.)previewInk[int(brushStart.w-10.)]=1.;
-      glow=mix(glow,previewInk,(1.-smoothstep(brushEnd.z,1.,d))*min(.68,lumenFace.w));
+      vec3 previewExtra=vec3(0.);
+      if(brushStart.w>=14. && brushStart.w<17.)previewExtra[int(brushStart.w-14.)]=1.;
+      float strength=(1.-smoothstep(brushEnd.z,1.,d))*min(.68,lumenFace.w);
+      glow=mix(glow,previewInk,strength);
+      extra=mix(extra,previewExtra,strength);
     }
-    if(dot(glow,vec4(1.))>.001){
-      vec3 emission=colony(glow,pos,rock,plates,footprint,max(darkness,1.-access));
+    if(dot(glow,vec4(1.))+dot(extra,vec3(1.))>.001){
+      vec3 emission=colony(glow,extra,pos,rock,plates,footprint,max(darkness,1.-access));
       color+=emission*(1.-smoothstep(120.,210.,dist));
     }
-    color=mix(color,brushStart.w>=14.?vec3(1.,.55,.21):vec3(.61,1.,.91),rimLight*.88);
+    color=mix(color,brushStart.w>=17.?vec3(1.,.55,.21):vec3(.61,1.,.91),rimLight*.88);
   }
   color=atmosphere(color,pos);
   if(brushStart.z>0. && mirrorPass<.5)color=overlay(color,uv,h);

@@ -1,5 +1,5 @@
 import { pigmentByte } from './pigment.ts'
-import { lumenBytes, lumenLimit, stroke3D, type Bricks } from './lumen.ts'
+import { extendedBytes, lumenBytes, lumenLimit, stroke3D, type Bricks } from './lumen.ts'
 import { HALF } from '../world/field.ts'
 import { clamp, smooth } from '../world/noise.ts'
 import { empty, include, type Target } from './field.ts'
@@ -102,7 +102,7 @@ export class Landscape {
           id < 0 ||
           id >= 2048 ** 3 ||
           !(bytes instanceof Uint8Array) ||
-          bytes.length !== lumenBytes
+          (bytes.length !== lumenBytes && bytes.length !== extendedBytes)
         )
           throw Error('Invalid luminous brick')
       for (const [id, bytes] of data.lumen) this.lumen.set(id, bytes)

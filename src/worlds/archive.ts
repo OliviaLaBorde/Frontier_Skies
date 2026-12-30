@@ -2,7 +2,7 @@ import { valid } from '../build/project.ts'
 import type { Part } from '../build/parts.ts'
 import type { RecordBook } from '../living/journal.ts'
 import { limit, point, type Snapshot as Elevation } from '../terraform/field.ts'
-import { lumenBytes } from '../terraform/lumen.ts'
+import { extendedBytes, lumenBytes } from '../terraform/lumen.ts'
 import { Landscape, pageBytes, type Snapshot as Paint } from '../terraform/landscape.ts'
 import { Mine } from '../terraform/mine.ts'
 import { HALF } from '../world/field.ts'
@@ -119,12 +119,14 @@ function binary(v: unknown, n: number) {
 function tileList(map: Map<number, Uint8Array>) {
   return Array.from(map, ([id, v]) => [id, encode(v)])
 }
-function tiles(list: [number, string][], size: number) {
+function tiles(list: [number, string][], size: number, alternate?: number) {
   check(Array.isArray(list) && list.length <= 10000)
   const map = new Map<number, Uint8Array>()
   for (const pair of list) {
     check(Array.isArray(pair) && pair.length === 2 && Number.isInteger(pair[0]) && !map.has(pair[0]))
-    map.set(pair[0], binary(pair[1], size))
+    const extended =
+      alternate && typeof pair[1] === 'string' && pair[1].length === 4 * Math.ceil(alternate / 3)
+    map.set(pair[0], binary(pair[1], extended ? alternate : size))
   }
   return map
 }
@@ -194,7 +196,7 @@ export async function importFile(file: Blob): Promise<Archive> {
       Array.isArray(paint.removed) && paint.removed.every((p: unknown) => Array.isArray(p) && p.length === 2),
     )
     changes.paint = { pages: tiles(paint.pages, pageBytes), removed: new Map(paint.removed) }
-    if (paint.lumen !== undefined) changes.paint.lumen = tiles(paint.lumen, lumenBytes)
+    if (paint.lumen !== undefined) changes.paint.lumen = tiles(paint.lumen, lumenBytes, extendedBytes)
     check(changes.paint.removed.size === paint.removed.length)
   }
   const a = { name, terrain: validateTerrain(terrain), changes }

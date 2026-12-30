@@ -112,10 +112,16 @@ test('invalid imports are rejected before database access', async () => {
 
 test('portable luminous paint round trips with legacy layers and rejects invalid bricks', async () => {
   const a = sample()
-  a.changes.paint.lumen = new Map([[5114811387, new Uint8Array(2048).fill(73)]])
+  a.changes.paint.lumen = new Map([
+    [5114811387, new Uint8Array(2048).fill(73)],
+    [5114811388, new Uint8Array(3584).fill(19)],
+  ])
   const file = exportFile(a)
   assert.deepEqual(await importFile(file), a)
   const data = JSON.parse(await file.text())
+  data.paint.lumen[1][1] = btoa('x'.repeat(3583))
+  await assert.rejects(importFile(new Blob([JSON.stringify(data)])))
+  data.paint.lumen.pop()
   data.paint.lumen[0][0] = -1
   await assert.rejects(importFile(new Blob([JSON.stringify(data)])))
 })

@@ -143,7 +143,7 @@ export function panel(
       })
       el('help').innerHTML = paint
         ? site.glowing()
-          ? 'Glow on walls, floors and ceilings<br>Shift C　Ground　 ·　 G　Path　 ·　 R　Shape　 ·　 Right click erase<br>Shift + wheel　Strength　 ·　 Alt　Core'
+          ? 'C　Pattern　 ·　 Shift C　Ground　 ·　 G　Path<br>R　Shape　 ·　 Right click erase<br>Shift + wheel　Strength　 ·　 Alt　Core'
           : 'C　Material　 ·　 Shift C　Glow　 ·　 G　Path<br>R　Shape　 ·　 Right click erase<br>Shift + wheel　Strength　 ·　 Alt　Core'
         : 'C　Cycle filters　 ·　 G　Single / area<br>Right click to restore original objects<br>Ctrl Z / Y　Landscape history'
       sliders[1].parentElement!.querySelector('span')!.textContent = 'Strength'
