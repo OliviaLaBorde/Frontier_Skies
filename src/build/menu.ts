@@ -1,4 +1,6 @@
-import { catalogue, fixture, colors, finishes } from './parts'
+import { library, type Blueprint } from './library'
+import { ceiling, mounted } from './lighting/kit'
+import { catalogue, fixture, colors, finishes, type Part, type Tool } from './parts'
 import { surfaces, tints, type Style } from './materials'
 import { thumbnail } from './thumbnails'
 import { furnishing, stock } from './furniture/inventory'
@@ -10,6 +12,8 @@ export function constructionMenu(
   paint: (i: number) => void,
   close: () => void,
   style: Style,
+  current: () => Part[],
+  use: (plan: Blueprint) => void,
 ) {
   const base = document.createElement('div')
   base.id = 'workshop'
@@ -25,7 +29,8 @@ export function constructionMenu(
         <div id="tools"></div>
         <div id="library"><kbd>Tab</kbd> Catalogue</div>
       </div>
-      <div id="keys"><b>Click</b> Place　<b>RMB</b> Remove　<b>R</b> Rotate　<b>±</b> Height　<b>G</b> Snap　<b>C</b> Trim　<b>I</b> Lighting　<b>X</b> Replace　<b>Ctrl Z / Y</b> Undo / Redo　<b>B</b> Exit</div>
+      <div id="edit-keys" hidden></div>
+      <div id="keys"><b>Click</b> Place　<b>RMB</b> Remove　<b>R</b> Rotate　<b>±</b> Height　<b>G</b> Snap　<b>V</b> Select　<b>Shift V</b> Connected　<b>Y</b> Pick　<b>P</b> Paint　<b>Ctrl Z / Y</b> Undo / Redo　<b>B</b> Exit</div>
     </div>
     <section id="catalogue" aria-label="Construction catalogue">
       <div id="kithead">
@@ -33,9 +38,26 @@ export function constructionMenu(
         <label id="findpiece"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><input id="piece-search" type="search" placeholder="Search pieces" aria-label="Search pieces" autocomplete="off"><span id="piece-count"></span></label>
         <button id="kitclose">Return &nbsp; <kbd>Tab</kbd></button>
       </div>
+      <div id="kit-nav">
+        <button id="parts-tab">Pieces</button><button id="stars-tab">★ Favourites</button><button id="plans-tab">Blueprints</button>
+        <span id="kit-alert" role="status"></span>
+        <div id="fit-filter"><button>Any fit</button><button>Floor</button><button>Tabletop</button><button>Wall</button><button>Ceiling</button></div>
+      </div>
+      <div id="plans" hidden>
+        <div id="plan-list"></div>
+        <div id="blueprint-editor"><small>LOCAL LIBRARY</small><h2>Save selection</h2><p id="plan-label"></p>
+        <input id="plan-name" maxlength="42" autocomplete="off" placeholder="Blueprint name" aria-label="Blueprint name">
+        <button id="plan-save">Save blueprint</button>
+        <h3>In the field</h3>
+        <p>Use <b>V</b> to add or remove a piece. <b>Shift V</b> adds the connected structure and contents. <b>Ctrl S</b> opens this panel.</p>
+        <p>Select a card to preview. <b>R</b> rotates, <b>±</b> adjusts height and <b>Enter</b> builds. <b>Esc</b> cancels.</p>
+        <p>Copies get independent circuits. Blueprints stay in this browser across world seeds.</p></div>
+      </div>
       <div id="kitbody">
         <div id="browse-kit"><div id="groups"><div id="build-groups"></div><div id="object-groups"></div></div><div id="options"></div>
          <div id="description"></div>
+         <div id="quick-help"><b>★</b> Right-click to favourite　 ·　Hover a piece and press <b>1–9</b> to assign a slot</div>
+         <div id="quickbar"></div>
         </div>
         <div id="spec">
          <div class="kit-title"><strong>Materials</strong><button id="restore-spec">Reset</button></div>
@@ -44,12 +66,51 @@ export function constructionMenu(
          <div class="choices"><small>GLASS</small><div id="glazing"></div></div>
          <div class="choices"><small>TINT</small><div id="tints"></div></div>
          <div class="choices"><small>TRIM</small><div id="finishes"></div></div>
-         <p>Choose finishes, then select a piece. Settings carry over to the next placement. Use X to replace a matching piece.</p>
+         <p>Choose finishes, then select a piece. P repaints installed parts.</p>
         </div>
       </div>
     </section>`
   const el = (id: string) => base.querySelector<HTMLElement>('#' + id)!
   const search = base.querySelector<HTMLInputElement>('#piece-search')!
+  const { kit, save, render: plans } = library(base, current, use)
+  const slots = () => kit.slots.map((tool) => catalogue.findIndex(([k]) => k === tool))
+  let starred = false,
+    fitFilter = 'Any fit'
+  function page(section: string) {
+    const blue = section === 'plans'
+    starred = section === 'stars'
+    for (const id of ['parts', 'stars', 'plans']) el(id + '-tab').classList.toggle('selected', id === section)
+    el('kitbody').hidden = el('findpiece').hidden = el('fit-filter').hidden = blue
+    el('plans').hidden = !blue
+    if (blue) {
+      plans()
+      el('plan-name').focus()
+    } else {
+      group = 'All'
+      search.value = ''
+      fitFilter = 'Any fit'
+      filter()
+      render()
+    }
+  }
+  for (const id of ['parts', 'stars', 'plans']) el(id + '-tab').onclick = () => page(id)
+  const filters = Array.from(el('fit-filter').querySelectorAll('button'))
+  for (const b of filters)
+    b.onclick = () => {
+      fitFilter = b.textContent!
+      group = 'All'
+      search.value = ''
+      filter()
+    }
+  function surface(k: Tool) {
+    if (ceiling(k)) return 'Ceiling'
+    if (mounted(k)) return 'Wall'
+    if (k === 'deskLamp') return 'Tabletop'
+    if (furnishing(k))
+      return stock[k].fit === 'wall' ? 'Wall' : stock[k].fit === 'small' ? 'Tabletop' : 'Floor'
+    if (['bench', 'floorLamp', 'inset', 'beacon', 'flood', 'warning'].includes(k)) return 'Floor'
+    return ''
+  }
   const images = new Map<number, string>()
   let face: 'inner' | 'outer' = 'outer',
     selected = 0,
@@ -74,12 +135,25 @@ export function constructionMenu(
     ),
   )
   const tiles = catalogue.map(([key, name, group, hint], i) => {
-    const b = button(
-      'options',
-      '<small>' + group + (i < 9 ? '　' + (i + 1) : '') + '</small><img alt=""><strong>' + name + '</strong>',
-      () => select(i),
+    const b = button('options', '<small>' + group + '</small><img alt=""><strong>' + name + '</strong>', () =>
+      select(i),
     )
     b.dataset.piece = key
+    const star = document.createElement('span')
+    star.className = 'star'
+    star.title = 'Toggle favourite'
+    b.append(star)
+    star.onclick = b.oncontextmenu = (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      if (kit.stars.includes(key)) kit.stars = kit.stars.filter((k) => k !== key)
+      else kit.stars.push(key)
+      save()
+      const top = grid.scrollTop
+      filter()
+      grid.scrollTop = top
+      showImages()
+    }
     b.onmouseenter = b.onfocus = () => describe(i)
     b.onmouseleave = () => describeSelection()
     return b
@@ -97,8 +171,8 @@ export function constructionMenu(
           (span.textContent = prop ? (j ? 'Secondary' : 'Primary') : j ? 'Inside / Below' : 'Outside / Top'),
       )
     el('spec').querySelector('p')!.textContent = prop
-      ? 'Factory keeps the original fabrics and finishes. Overrides apply to compatible surfaces. Select a piece, then R to rotate or X to refinish.'
-      : 'Choose finishes, then select a piece. Settings carry over to the next placement. Use X to replace a matching piece.'
+      ? 'Factory keeps original fabrics. P repaints compatible surfaces.'
+      : 'Choose finishes, then select a piece. P repaints installed parts.'
     el('description').textContent = name + '   /   ' + tip
   }
   function describeSelection() {
@@ -107,12 +181,17 @@ export function constructionMenu(
     else describe(i)
   }
   function filter() {
+    for (const b of filters) b.classList.toggle('selected', b.textContent === fitFilter)
+    el('stars-tab').textContent = '★ Favourites  ·  ' + kit.stars.length
+    el('plans-tab').textContent = 'Blueprints  ·  ' + kit.plans.length
     const query = search.value.trim().toLowerCase()
     // Search hints only as a fallback. A deck that mentions a curved
     // facade must not take Enter away from the facade itself.
     const words = query.split(/\s+/)
     const matches = (s: string) => words.every((word) => s.toLowerCase().includes(word))
     const scores = catalogue.map(([key, title, category, tip]) => {
+      if ((starred && !kit.stars.includes(key)) || (fitFilter !== 'Any fit' && surface(key) !== fitFilter))
+        return 0
       if (group !== 'All' && category !== group && !(group === 'Lighting' && fixture(key))) return 0
       if (title.toLowerCase() === query) return 3
       const name = [title, category, key].join(' ')
@@ -122,12 +201,17 @@ export function constructionMenu(
     let n = 0
     groups.forEach((b) => b.classList.toggle('selected', b.textContent === group))
     tiles.forEach((b, i) => {
+      b.classList.toggle('starred', kit.stars.includes(catalogue[i][0]))
       b.hidden = !scores[i] || scores[i] < best
       if (!b.hidden) n++
     })
     el('options').scrollTop = 0
     el('piece-count').textContent = String(n)
     empty.hidden = !!n
+    empty.textContent =
+      starred && !kit.stars.length
+        ? 'Right-click a piece to add your first favourite.'
+        : 'No matching pieces. Try another name or filter.'
     describeSelection()
     showImages()
   }
@@ -138,6 +222,10 @@ export function constructionMenu(
   search.onkeydown = (e) => {
     if (e.code === 'Tab' || e.code === 'Escape') return
     e.stopPropagation()
+    if (/^Digit[1-9]$/.test(e.code) && tiles.some((b) => b.matches(':hover'))) {
+      e.preventDefault()
+      if (!e.repeat) assign(Number(e.code.slice(-1)) - 1)
+    }
     if (e.code === 'Enter' && !e.repeat) tiles.find((b) => !b.hidden)?.click()
   }
   const materials = surfaces.map(([id, name, c], i) => {
@@ -217,12 +305,9 @@ export function constructionMenu(
       b.querySelector('b')!.textContent = surfaces.find(([k]) => k === (style[f] ?? 'original'))![1]
     })
   }
-  function open() {
-    group = 'All'
-    search.value = ''
-    filter()
-    render()
-    tiles[selected].scrollIntoView({ block: 'nearest' })
+  function open(blue = false) {
+    page(blue ? 'plans' : 'parts')
+    if (!blue) tiles[selected].scrollIntoView({ block: 'nearest' })
   }
   function selection(index: number, color: number) {
     if (finish !== color) images.clear()
@@ -236,10 +321,26 @@ export function constructionMenu(
     el('partname').querySelector('strong')!.textContent = name
     el('partname').dataset.tool = kind
     el('swatch').style.background = hex(colors[finish])
-    el('tools').innerHTML = Array.from({ length: 7 }, (_, j) => {
-      const i = (index + j - 3 + catalogue.length) % catalogue.length
-      return '<span class="' + (j === 3 ? 'current' : '') + '"><img alt="" src="' + image(i) + '"></span>'
-    }).join('')
+    el('tools').innerHTML = slots()
+      .map(
+        (i, j) =>
+          '<span class="' +
+          (i === index ? 'current' : '') +
+          '"><b>' +
+          (j + 1) +
+          '</b><img alt="" src="' +
+          image(i) +
+          '"></span>',
+      )
+      .join('')
+    el('quickbar').replaceChildren()
+    slots().forEach((i, j) => {
+      const b = button('quickbar', '<b>' + (j + 1) + '</b><img alt="" src="' + image(i) + '">', () =>
+        select(i),
+      )
+      b.title = catalogue[i][1]
+      b.classList.toggle('selected', i === index)
+    })
     if (document.body.classList.contains('palette')) render()
   }
   function fit(text: string, invalid: boolean, detail: string, tip: string) {
@@ -251,5 +352,23 @@ export function constructionMenu(
     const measure = el('measure')
     if (measure.textContent !== detail) measure.textContent = detail
   }
-  return { selection, open, fit, save: el('save'), operate: el('operate') }
+  function assign(slot: number) {
+    const i = tiles.findIndex((b) => !b.hidden && b.matches(':hover'))
+    if (i < 0 || !el('plans').hidden) return
+    const j = slots().indexOf(i)
+    if (j >= 0) kit.slots[j] = kit.slots[slot]
+    kit.slots[slot] = catalogue[i][0]
+    save()
+    selection(selected, finish)
+  }
+  function editing(mode: 'select' | 'transfer' | 'normal') {
+    const normal = mode === 'normal'
+    el('keys').hidden = el('toolbelt').hidden = !normal
+    el('edit-keys').hidden = normal
+    el('edit-keys').innerHTML =
+      mode === 'select'
+        ? '<b>V</b> Toggle　 <b>Shift V</b> Connected　 <b>M</b> Move　 <b>Ctrl D</b> Duplicate　 <b>P</b> Paint　 <b>Ctrl S</b> Blueprint　 <b>Delete</b> Remove　 <b>RMB</b> Clear'
+        : '<b>Enter</b> Confirm　 <b>R</b> Rotate　 <b>±</b> Height　 <b>G</b> Snap　 <b>Z</b> Pin　 <b>Arrows</b> Nudge　 <b>Shift</b> Fine　 <b>RMB</b> Cancel'
+  }
+  return { editing, assign, slots, redraw, selection, open, fit, save: el('save'), operate: el('operate') }
 }

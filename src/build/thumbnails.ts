@@ -1,7 +1,7 @@
 import { ceiling } from './lighting/kit'
 import { Geometry } from '../render/geometry'
 import { model } from './models'
-import { cabin, part, type Tool } from './parts'
+import { cabin, part, type Part, type Tool } from './parts'
 import { lodge } from './lodge'
 import { furnished } from './furniture/rooms'
 import { station } from './infrastructure/kit'
@@ -12,8 +12,6 @@ import { styled, type Style } from './materials'
 // Orthographic catalogue renders from the real mesh, with a small CPU
 // depth buffer. No extra scene cameras, GPU readbacks or network assets.
 export function thumbnail(tool: Tool, finish: number, style: Style) {
-  const solid = new Geometry(),
-    glass = new Geometry()
   const at = { x: 0, y: 0, z: 0 }
   const items = station(tool)
     ? stationLayout(tool, at, 0, finish, style).filter(
@@ -28,8 +26,13 @@ export function thumbnail(tool: Tool, finish: number, style: Style) {
         : tool === 'cabin'
           ? cabin(at, 0, finish).map((p) => styled(p, style))
           : [styled(part(tool, 0, 0, 0, 0, finish, tool === 'gable' ? 2 : 3.2), style)]
+  if (tool === 'number') items[0].digit = 8
+  return renderKit(items, tool)
+}
+export function renderKit(items: Part[], tool: Tool = items[0].kind) {
+  const solid = new Geometry(),
+    glass = new Geometry()
   for (const item of items) {
-    if (item.kind === 'number') item.digit = 8
     model(solid, glass, item, () => -1.15, item.kind === 'door')
   }
   const canvas = document.createElement('canvas')

@@ -57,6 +57,7 @@ async function run(gl) {
       },
       { x, y, z, yaw, pitch },
     )
+    await frame()
     await wait(300)
   }
   const parts = () => page.evaluate(() => window.project.parts)

@@ -1,4 +1,4 @@
-import { local, part, slab, wall, doorway, blocks, type Part } from '../parts.ts'
+import { degrees, span, local, part, slab, wall, doorway, blocks, type Part } from '../parts.ts'
 import { styled } from '../materials.ts'
 import type { Structures } from '../structures.ts'
 import type { Aim, Options } from '../placement.ts'
@@ -6,6 +6,7 @@ import { clamp } from '../../world/noise.ts'
 import { size, ceiling, mounted, type Fitting, circuit } from './kit.ts'
 import { stock, furnishing } from '../furniture/inventory.ts'
 export function fitLight(site: Structures, a: Aim, opt: Options, k: Fitting) {
+  const angle = mounted(k) ? undefined : opt.angle
   const [w, h, d] = size[k],
     host = a.hit,
     b = a.box ?? (host ? blocks(host, site.sample)[0] : undefined)
@@ -56,7 +57,7 @@ export function fitLight(site: Structures, a: Aim, opt: Options, k: Fitting) {
       y = a.rockCeiling
       for (const u of [-w / 2, 0, w / 2])
         for (const v of [-d / 2, 0, d / 2]) {
-          const q = local({ x, y, z, rot }, u, 0, v)
+          const q = local({ x, y, z, rot, angle }, u, 0, v)
           const span = site.mine.span(q.x, a.rockCeiling - 1, q.z)
           if (span.solid || Math.abs(span.ceiling - a.rockCeiling) > 1) issue = 'Aim at a broader ceiling'
           else y = Math.min(y, span.ceiling)
@@ -74,17 +75,25 @@ export function fitLight(site: Structures, a: Aim, opt: Options, k: Fitting) {
       (host.kind === 'bench' || (furnishing(host.kind) && stock[host.kind].levels.length))
     ) {
       y = b.y + b.h / 2
-      const dx = (b.w - (rot % 2 ? d : w)) / 2,
-        dz = (b.d - (rot % 2 ? w : d)) / 2
+      const extent = span(w, d, degrees({ rot, angle }) - degrees(host))
+      const W = furnishing(host.kind) ? stock[host.kind].w : host.rot % 2 ? b.d : b.w
+      const D = furnishing(host.kind) ? stock[host.kind].d : host.rot % 2 ? b.w : b.d
+      const dx = (W - extent.w) / 2,
+        dz = (D - extent.d) / 2
       if (dx < 0 || dz < 0 || Math.abs(y - a.y) > 0.016) issue = 'Aim down at a larger worktop'
-      x = clamp(x, b.x - dx, b.x + dx)
-      z = clamp(z, b.z - dz, b.z + dz)
+      const u = local(host, 1, 0, 0),
+        v = local(host, 0, 0, 1)
+      const along = (q: { x: number; z: number }) =>
+        (x - host.x) * (q.x - host.x) + (z - host.z) * (q.z - host.z)
+      const pt = local(host, clamp(along(u), -dx, dx), 0, clamp(along(v), -dz, dz))
+      x = pt.x
+      z = pt.z
       support = host
       label = 'Worktop'
     } else issue = 'Aim at a supporting surface'
   }
   y += opt.offset
-  const item = styled(part(k, x, y, z, rot, opt.finish), opt)
+  const item = styled({ ...part(k, x, y, z, rot, opt.finish), angle }, opt)
   if (support?.id && !opt.offset) item.support = support.id
   if (k === 'switchPanel') {
     for (const { part: q } of site.entries.values())

@@ -111,6 +111,14 @@ The scene clock spans a full day and supports manual overrides. `environment.ts`
 
 The deck, platform, roof and landing pad each have a single top face at the walking height. Factory values 1.01 through 1.06 and local coordinates in metres drive `deckPaint` in `outpost.frag`. It filters seams, bolts, vent slats and landing markings using the screen footprint. The hull and outpost vertex shader applies view and projection separately to keep thin details stable away from the world origin. Changing material preserves part identity and collision bounds.
 
+## Creative editing
+
+- `src/build/creative.ts` follows support links and neighbouring collision boxes with 24 cm tolerance to select a connected structure, including older saves. The selection holds IDs. A single line mesh marks collider corners on selection changes.
+- The lowest supporting deck anchors an assembly. Other collections use the lowest pivot and the midpoint of their horizontal extents. The stored transforms are relative. Single transfers reuse the normal fit rules. Groups rotate rigidly and sample the destination under their footings. Offsets, rotation and the pinned aim are transient.
+- A move keeps its originals live until confirmation. Ray picking and validation exclude exactly those IDs. Both the preview and confirmation check the new footprint against the site. Support checks exclude parts in the same edit. One project change updates geometry, cover, Havok and IndexedDB and occupies one undo slot.
+- The optional integer `angle` adds 0–89° to a cardinal `rot` for loose objects. Geometry, support sampling and light directions use the resulting yaw. Rotated colliders use conservative world-axis extents for the shared player, selection and Havok paths. Construction sockets, wall mounts and structural blueprints stay cardinal.
+- `library.ts` stores a versioned, origin-local field kit in `localStorage` under `frontier:field-kit:v1`, independent of the seed-specific IndexedDB snapshots. It stores tool keys and validated part records, never thumbnail images. Unavailable storage or quota errors show a session warning. Blueprint-local IDs and included support links map to fresh UUIDs once per preview. Copies of assemblies remap light groups and refuse placement if the twelve circuits cannot accommodate them.
+
 ## Aircraft and underground infrastructure
 
 - `src/build/infrastructure/kit.ts` contains catalogue definitions and local collision profiles. `layout.ts` places components and assembles the hangar, concrete and cylindrical passages and access shaft. Assembly tools never enter the save. They expand into individual parts and one history entry. `digit` is optional with values 0–9, default 1. Door and fixture states reuse `active`. Existing save keys and seed data are unchanged.

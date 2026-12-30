@@ -81,6 +81,7 @@ export type Part = XYZ &
     id: string
     kind: Kind
     rot: number
+    angle?: number
     finish: number
     rise: number
     active: boolean
@@ -180,9 +181,26 @@ export const family = (k: Tool) =>
               : k
 export const east = [1, 0, -1, 0],
   north = [0, 1, 0, -1]
-export function local(p: XYZ & { rot: number }, x: number, y: number, z: number) {
-  const c = east[p.rot],
-    s = north[p.rot]
+type Orientation = { rot: number; angle?: number }
+export function freeTurn(k: Tool) {
+  return (
+    (furnishing(k) && stock[k].fit !== 'wall') ||
+    ['deskLamp', 'floorLamp', 'inset', 'led', 'fluorescent', 'pendant', 'downlight'].includes(k)
+  )
+}
+export function span(w: number, d: number, degrees: number) {
+  const rad = (degrees * Math.PI) / 180
+  const c = Math.abs(Math.cos(rad)),
+    s = Math.abs(Math.sin(rad))
+  return { w: c * w + s * d, d: s * w + c * d }
+}
+export function degrees(p: Orientation) {
+  return p.rot * 90 + (p.angle ?? 0)
+}
+export function local(p: XYZ & Orientation, x: number, y: number, z: number) {
+  const rad = p.angle ? (degrees(p) * Math.PI) / 180 : 0
+  const c = rad ? Math.cos(rad) : east[p.rot],
+    s = rad ? Math.sin(rad) : north[p.rot]
   return { x: p.x + c * x + s * z, y: p.y + y, z: p.z - s * x + c * z }
 }
 export function part(kind: Kind, x: number, y: number, z: number, rot = 0, finish = 0, rise = STOREY): Part {
@@ -213,7 +231,8 @@ export function cabin(center: XYZ, rot: number, finish: number) {
 export function blocks(p: Part, ground: (x: number, z: number, level?: number) => number) {
   const out: Block[] = []
   function box(x: number, y: number, z: number, w: number, h: number, d: number) {
-    out.push({ ...local(p, x, y, z), w: p.rot % 2 ? d : w, h, d: p.rot % 2 ? w : d })
+    const size = p.angle ? span(w, d, degrees(p)) : { w: p.rot % 2 ? d : w, d: p.rot % 2 ? w : d }
+    out.push({ ...local(p, x, y, z), ...size, h })
   }
   const k = p.kind,
     r = radius(k)

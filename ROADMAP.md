@@ -16,7 +16,7 @@
 | 4.6C · Furnishing | 100 objects, surface placement and three editable furnished buildings | Approved |
 | 4.6D · Infrastructure | VTOL hangars, landing aids and underground architecture | Approved |
 | 4.6E · Lighting | Fixtures, local controls, switches and groups | Approved |
-| 4.6F · Creative tools | Precise placement, selection and reusable blueprints | Awaiting authorization |
+| 4.6F · Creative tools | Precise placement, selection and reusable blueprints | Implemented · awaiting review |
 | 4.7 · Wildlife | Ambient life and reactions to the explorer | Awaiting authorization |
 | 4.8 · Interactive facilities | Functional interiors, instruments and remote controls | Awaiting authorization |
 | 5 · Optimization and polish | Profiling, streaming, controls, saves, usability and final visual polish | Awaiting authorization |
@@ -55,7 +55,7 @@ Target roughly 80–120 placeable objects across coherent collections. Use origi
 - Industrial — benches, tools, lockers, racks, crates, containers, tanks, generators, machinery, ventilation, pipework and cable trays.
 - Personal — mugs, books, maps, packs, helmets, toolboxes, bottles, cases, framed artwork, photos, small plants and loose tools. Verify a furnished cabin, observatory and workshop at human eye level and after reload.
 
-The [field kit](screenshots/stage46c/gpu-home.jpg) now includes 20 Home, 12 Galley & bath, 18 Research, 20 Industrial, 18 Personal and 12 Decor objects. The [retreat](screenshots/stage46c/gpu-retreat.jpg), [observatory](screenshots/stage46c/gpu-observatory.jpg) and [workshop](screenshots/stage46c/gpu-workshop.jpg) are available under Assembly. The objects use original procedural meshes with shared finishes. Straight wall and worktop placement are available now. Broader editing tools remain in 4.6F and functional interactions in 4.8.
+The [field kit](screenshots/stage46c/gpu-home.jpg) now includes 20 Home, 12 Galley & bath, 18 Research, 20 Industrial, 18 Personal and 12 Decor objects. The [retreat](screenshots/stage46c/gpu-retreat.jpg), [observatory](screenshots/stage46c/gpu-observatory.jpg) and [workshop](screenshots/stage46c/gpu-workshop.jpg) are available under Assembly. The objects use original procedural meshes with shared finishes. Straight wall and worktop placement are available now. The editing tools are described under 4.6F. Functional interactions are planned for 4.8.
 
 ### D · Aircraft and underground infrastructure
 
@@ -78,6 +78,8 @@ The [Lighting kit](README.md#light-an-outpost) adds eleven fixtures and a switch
 
 - Extend the catalogue with filters, favourites, a custom hotbar and an eyedropper that copies the selected part and finish. Support duplication, moving placed objects, fine positioning, free rotation, surface snapping to furniture, walls and ceilings, and repainting installed parts.
 - Add multi-selection and named local blueprints. Capture transforms relative to an anchor, contents, finishes and light groups. Preview, rotate, validate and undo a whole placement, remapping IDs on each copy. Test a furnished research module and illuminated landing pad at two sites.
+
+[Creative controls](README.md#copy-a-furnished-outpost) now include a nine-slot hotbar, placement filters, favourite pieces, sampling, repainting, pinned nudges, 1° turns on loose objects and connected selection. [Blueprint cards](screenshots/stage46f/library.jpg) reuse the actual construction meshes. The [two-site test](screenshots/stage46f/sites.jpg) places two furnished observatories and two illuminated pads with independent IDs and lighting groups. Structural assemblies keep quarter-turn alignment.
 
 ## 4.7 · Wildlife and environmental detail
 

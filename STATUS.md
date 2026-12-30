@@ -1,10 +1,32 @@
-# Stage 4.6E checkpoint · Lighting and atmosphere
+# Stage 4.6F checkpoint · Creative tools and blueprints
 
 ## Repository and hosting
 
-The local 4.6C baseline is tagged [stage-4.6c](https://github.com/OliviaLaBorde/Frontier_Skies/tree/stage-4.6c). The approved infrastructure and lighting work shares a local checkpoint. The [hosted game](https://olivialaborde.github.io/Frontier_Skies/) remains on the previous release. See [deployment and verification](README.md#github-pages).
+The local 4.6C baseline is tagged [stage-4.6c](https://github.com/OliviaLaBorde/Frontier_Skies/tree/stage-4.6c). Approved infrastructure and lighting are in local commit `b3b7edc`. Stage 4.6F is a separate local change. The [hosted game](https://olivialaborde.github.io/Frontier_Skies/) remains on the previous release. See [deployment and verification](README.md#github-pages).
 
-Stages 4.6D and 4.6E are approved.
+## Try the creative tools
+
+Open [Kestrel Basin](http://127.0.0.1:5173/?seed=71403&hour=17.8&day=0&weather=Clear). Press **B → Tab** for the [field kit](screenshots/stage46f/kit.jpg). Try the tabletop filter, star a mug and hover it while pressing **9**. **Y** samples a placed part and its finishes. **P** paints the target or selection. Pin with **Z**, nudge with arrows and turn loose objects with brackets. Hold **Shift** for 1 cm or 1° steps.
+
+Use **Shift + V** on a building for [connected selection](screenshots/stage46f/selection.jpg). **M** moves, **Ctrl + D** copies and **Ctrl + S** saves a named blueprint. Pick a card from [Blueprints](screenshots/stage46f/library.jpg), rotate the [preview](screenshots/stage46f/ghost.jpg) with **R**, adjust height and press **Enter**. Check the [controls](README.md#copy-a-furnished-outpost) and [architecture](ARCHITECTURE.md#creative-editing).
+
+## Verification
+
+- Run `npm.cmd test` for 105 tests, including independent circuits, rotation, connected selection, support changes, rotated worktops, undo and shelter invalidation.
+- `npm.cmd run smoke:creative` uses isolated headless Chrome profiles and an instrumented Vite server. The test positions the camera and operates the normal controls. The [test sites](screenshots/stage46f/sites.jpg) are at X 180 and 208, with the observatories at Z 791 and pads at Z 773. Each observatory contains 43 pieces. Each pad includes four inset lights. These builds stay in the test profiles.
+- WebGPU and WebGL 2 passed two-site placement, quarter-turn copies, one-step undo/redo, reload of 96 pieces, favourites, slot assignment, 16° mug rotation, 1 cm nudge, sampling, repainting, duplicate, blocked and successful moves, group undo and confirmed blueprint deletion. Both also reloaded the fine rotation and opened the retained library in seed 1618 with an empty construction save. The WebGPU lighting regression passed after synchronizing the camera setup with rendered frames.
+- Both production builds passed. The local Pages smoke test checked 18 WebGPU and 14 WebGL 2 paths, catalogue, free camera and reset. The root build is in `dist/`.
+- Headless Chrome 159 on Windows with a GeForce GTX 1660 Ti at 1600 × 900, Balanced. Both hardware renderers averaged approximately 60 FPS with 16.8 ms p95 frame intervals in a stationary 120-frame sample overlooking the reloaded sites. This short display-paced sample excludes loading and construction edits. Large selections and long sessions remain unprofiled.
+
+## Limits and next review
+
+- Free turns are available for loose furniture, decor and compatible lights. Structural pieces and wall mounts keep their socket orientation. Conservative collision boxes can need extra room around rotated furniture.
+- Connected selection uses a 24 cm tolerance. Check the count before an edit near adjacent structures. The deck follows local terrain while ramps keep their captured relative geometry. Transferring a layout to a different slope can require adjusting an approach.
+- The library belongs to this browser and origin. Browser storage limits apply. Multi-piece copies need free circuit numbers. A single fixture retains its circuit.
+- Awaiting 4.6F review. Stage 4.7 has not started.
+
+<details>
+<summary>Approved checkpoint · 4.6E lighting and atmosphere</summary>
 
 ## Review the lighting
 
@@ -54,7 +76,8 @@ Both renderers held one selection throughout the 120 lit frames, then used 10–
 - Up to 28 lamps illuminate surfaces at once with four more slots available for fades. The distance fade runs from 220 to 320 m. The individual range control still sets the size of a light’s pool. Other powered lenses remain visible. In dense builds the balance can change while moving. Very large installations and long sessions remain unprofiled.
 - Shadowing uses simplified structure shapes, a small per-light depth map and the existing cave field. Small props and fine trim do not cast local shadows. Very close corners and openings can show leaks or hard edges. Light from the indirect wash is approximate. Warning beacons deliberately pulse.
 - Circuit numbers span the entire saved region. Linking within 10 m reaches through walls and floors. Each fixture belongs to one group. Power and inspector edits save immediately on toggle or Apply, outside placement undo history. Use Cancel before applying to discard a preview.
-- Review the balance between visibility, colour and darkness on the intended display before approving [4.6F](ROADMAP.md#f--construction-usability-and-blueprints).
+
+</details>
 
 <details>
 <summary>Approved checkpoint · 4.6D aircraft and underground infrastructure</summary>

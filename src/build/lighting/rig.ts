@@ -10,7 +10,7 @@ export function emitter(p: Part) {
   const setting = p.light ?? defaults(k)
   const { height, offset, aimY, aimZ, cone, power, halfSpan, fill } = profile(k)
   const origin = local(p, 0, height, offset)
-  const pivot = { x: 0, y: 0, z: 0, rot: p.rot }
+  const pivot = { x: 0, y: 0, z: 0, rot: p.rot, angle: p.angle }
   const dir = local(pivot, 0, aimY, aimZ)
   const axis = local(pivot, 1, 0, 0)
   return {

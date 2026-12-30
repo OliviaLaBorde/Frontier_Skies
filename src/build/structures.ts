@@ -55,7 +55,7 @@ export class Structures {
       .filter(
         (p) => slab(p.kind) || incline(p.kind) || pitched(p.kind) || p.kind === 'eave' || p.kind === 'slope',
       )
-      .map((p) => [p.id, p.kind, p.rot, p.active].join(':'))
+      .map((p) => [p.id, p.kind, p.x, p.y, p.z, p.rot, p.active].join(':'))
       .join(',')
     if (this.cover !== cover) {
       this.cover = cover

@@ -1,10 +1,12 @@
+import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder'
+import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { Scene } from '@babylonjs/core/scene'
 import type { Environment } from '../render/environment'
 import { Geometry } from '../render/geometry'
-import { covers, type XYZ, footing, incline, local, operable, slab, type Part } from './parts'
+import { degrees, span, covers, type XYZ, footing, incline, local, operable, slab, type Part } from './parts'
 import type { Motion } from './architecture'
 import { model, leaf } from './models'
 import type { Structures } from './structures'
@@ -28,8 +30,9 @@ function contact(g: Geometry, site: Structures, p: Part) {
     // within the bounds of the receiving board.
     const floor = slab(part.kind),
       y = p.y + (floor ? 0.016 : 0.0015)
-    const W = (p.rot % 2 ? d : w) * 0.5,
-      D = (p.rot % 2 ? w : d) * 0.5
+    const ext = span(w, d, degrees(p))
+    const W = ext.w * 0.5,
+      D = ext.d * 0.5
     const pad = Math.min(floor ? 0.34 : 0.078, 0.56 * Math.min(W, D))
     const limit = (u: number, c: number, r: number) => (floor ? u : Math.min(c + r, Math.max(c - r, u)))
     const a = limit(p.x - W - pad, support.x, support.w / 2),
@@ -132,6 +135,33 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
   const rig = new LightRig(site, materials.fixtures)
   const valid = new Vector3(0.25, 1, 0.8),
     invalid = new Vector3(1, 0.23, 0.13)
+  let outline: ReturnType<typeof CreateLineSystem> | undefined
+  function highlight(ids: Set<string>) {
+    outline?.dispose()
+    outline = undefined
+    const lines: Vector3[][] = []
+    for (const id of ids)
+      for (const b of site.entries.get(id)?.boxes ?? []) {
+        for (const i of [-1, 1])
+          for (const j of [-1, 1])
+            for (const k of [-1, 1]) {
+              const pt = new Vector3(
+                b.x + i * (b.w / 2 + 0.015),
+                b.y + j * (b.h / 2 + 0.015),
+                b.z + k * (b.d / 2 + 0.015),
+              )
+              lines.push(
+                [pt, pt.add(new Vector3(-i * Math.min(0.31, b.w * 0.44), 0, 0))],
+                [pt, pt.add(new Vector3(0, -j * Math.min(0.31, b.h * 0.44), 0))],
+                [pt, pt.add(new Vector3(0, 0, -k * Math.min(0.31, b.d * 0.44)))],
+              )
+            }
+      }
+    if (!lines.length) return
+    outline = CreateLineSystem('Selected pieces', { lines, useVertexAlpha: false }, scene)
+    outline.color = new Color3(0.28, 1, 0.92)
+    outline.isPickable = false
+  }
   function preview(items: Part[], reason: string) {
     const key = JSON.stringify(items)
     materials.ghost.setVector3('guide', reason ? invalid : valid)
@@ -155,6 +185,9 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
         [
           p.kind,
           p.rot,
+          p.angle,
+          p.digit,
+          p.active,
           p.rise,
           (p.x - origin.x).toFixed(4),
           (p.y - origin.y).toFixed(4),
@@ -295,5 +328,5 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
     rig.update(eye, look, env.night, dt)
     return dirty
   }
-  return { preview, update, materials, rig }
+  return { highlight, preview, update, materials, rig }
 }

@@ -71,3 +71,7 @@ Stage 4.6D adds original procedural meshes in `src/build/infrastructure/`, eight
 ## Lighting and atmosphere
 
 Stage 4.6E adds original procedural luminaire and wall switch geometry in `src/build/lighting/model.ts`. Catalogue thumbnails use those meshes. The fixture palette and visibility textures are generated in memory. Switching reuses the existing synthesized cue. Images in `screenshots/stage46e/` are in-game Chrome captures of temporary test saves. No new external assets, fonts or runtime dependencies were added.
+
+## Creative tools
+
+Blueprint cards reuse the catalogue mesh rasterizer and the player's chosen finishes. Selection corners are generated from collision bounds. The images in `screenshots/stage46f/` are gameplay captures of an isolated local test world. Stage 4.6F adds no external art, fonts, sound or dependencies.

@@ -2,6 +2,8 @@ import { marking } from '../infrastructure/kit.ts'
 import { clamp } from '../../world/noise.ts'
 import {
   blocks,
+  span,
+  degrees,
   local,
   part,
   slab,
@@ -35,7 +37,7 @@ export function furnitureBounds(
   } else box(0, h / 2, 0, w, h, d)
 }
 
-function supported(site: Structures, p: XYZ & { rot: number }, w: number, d: number) {
+function supported(site: Structures, p: XYZ & { rot: number; angle?: number }, w: number, d: number) {
   for (const i of [-0.43, 0, 0.43])
     for (const j of [-0.43, 0, 0.43]) {
       const at = local(p, i * w, 0, j * d)
@@ -55,6 +57,7 @@ function top(p: Part, hit?: Block) {
 }
 export function arrange(site: Structures, a: Aim, opt: Options, k: ObjectId) {
   const { w, h, d, fit } = stock[k]
+  const angle = fit === 'wall' ? undefined : opt.angle
   const small = fit === 'small',
     base = a.hit
   const step = opt.snap === 'Grid' ? 0.25 : small || opt.snap === 'Free' ? 0.01 : 0.05
@@ -100,13 +103,13 @@ export function arrange(site: Structures, a: Aim, opt: Options, k: ObjectId) {
       normal = local(base, 0, 0, 1)
     const box = a.box
     if (box) {
-      const W = base.rot % 2 ? box.d : box.w,
-        D = base.rot % 2 ? box.w : box.d
+      const W = furnishing(base.kind) ? stock[base.kind].w : base.rot % 2 ? box.d : box.w,
+        D = furnishing(base.kind) ? stock[base.kind].d : base.rot % 2 ? box.w : box.d
       const u = (a.x - base.x) * (axis.x - base.x) + (a.z - base.z) * (axis.z - base.z)
       const v = (a.x - base.x) * (normal.x - base.x) + (a.z - base.z) * (normal.z - base.z)
-      const across = (rot + base.rot) % 2
-      const dx = (W - (across ? d : w)) / 2 - (shelves(base.kind) ? 0.05 : 0.005)
-      const dz = (D - (across ? w : d)) / 2
+      const extent = span(w, d, degrees({ rot, angle }) - degrees(base))
+      const dx = (W - extent.w) / 2 - (shelves(base.kind) ? 0.05 : 0.005)
+      const dz = (D - extent.d) / 2
       if (dx < 0 || dz < 0) issue = 'Object too large for surface'
       const pt = local(
         base,
@@ -130,21 +133,21 @@ export function arrange(site: Structures, a: Aim, opt: Options, k: ObjectId) {
   } else {
     if (base && (slab(base.kind) || mat(base.kind))) {
       y = base.y
-      if (!supported(site, { x, y, z, rot }, w, d)) issue = 'Support the whole base'
+      if (!supported(site, { x, y, z, rot, angle }, w, d)) issue = 'Support the whole base'
     } else if (base) issue = small ? 'Aim at a shelf, worktop or floor' : 'Aim at the floor'
     else {
       let high = y
       for (const i of [-0.45, 0.45])
         for (const j of [-0.45, 0.45]) {
-          const p = local({ x, y, z, rot }, w * i, 0, d * j)
+          const p = local({ x, y, z, rot, angle }, w * i, 0, d * j)
           high = Math.max(high, site.sample(p.x, p.z, a.y + 0.16))
         }
       y = high
-      if (!supported(site, { x, y, z, rot }, w, d)) issue = 'Find level ground or use a deck'
+      if (!supported(site, { x, y, z, rot, angle }, w, d)) issue = 'Find level ground or use a deck'
     }
   }
   y += opt.offset
-  return { x, y, z, rot, issue, label, items: [styled(part(k, x, y, z, rot, opt.finish), opt)] }
+  return { x, y, z, rot, issue, label, items: [styled({ ...part(k, x, y, z, rot, opt.finish), angle }, opt)] }
 }
 
 // Detect attachments geometrically so legacy records and history need no
@@ -158,11 +161,8 @@ function restsOn(p: Part, b: Block) {
     )
   }
   if (!furnishing(p.kind)) return false
-  const { w, d } = stock[p.kind]
-  return (
-    Math.abs(p.x - b.x) < (b.w + (p.rot % 2 ? d : w)) / 2 - 0.001 &&
-    Math.abs(p.z - b.z) < (b.d + (p.rot % 2 ? w : d)) / 2 - 0.001
-  )
+  const { w, d } = span(stock[p.kind].w, stock[p.kind].d, degrees(p))
+  return Math.abs(p.x - b.x) < (b.w + w) / 2 - 0.001 && Math.abs(p.z - b.z) < (b.d + d) / 2 - 0.001
 }
 
 export function coveredHatch(site: Structures, host: Part) {
@@ -171,7 +171,8 @@ export function coveredHatch(site: Structures, host: Part) {
   return false
 }
 export function attached(site: Structures, host: Part, drop: Set<string>, next?: Part) {
-  if (next && host.kind === next.kind && host.rot === next.rot) return false
+  const samePlace = next && host.x === next.x && host.y === next.y && host.z === next.z
+  if (samePlace && host.kind === next.kind && degrees(host) === degrees(next)) return false
   for (const { part } of site.near(host.x, host.z, 9))
     if (part.support === host.id && !drop.has(part.id)) return true
   const tops = worktops(host)
@@ -204,7 +205,7 @@ export function attached(site: Structures, host: Part, drop: Set<string>, next?:
     if (!slab(host.kind) && fit !== 'small') continue
     if (
       slab(host.kind) &&
-      next &&
+      samePlace &&
       slab(next.kind) &&
       next.kind !== 'hatch' &&
       !['roundFloor', 'triBase', 'triFloor'].includes(next.kind)

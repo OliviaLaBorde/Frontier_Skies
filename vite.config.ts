@@ -15,7 +15,11 @@ for (const name of ['glslang', 'twgsl']) {
 }
 export default defineConfig({
   optimizeDeps: {
-    include: ['@babylonjs/core/Engines/constants', '@babylonjs/core/Materials/Textures/rawTexture3D'],
+    include: [
+      '@babylonjs/core/Meshes/Builders/linesBuilder',
+      '@babylonjs/core/Engines/constants',
+      '@babylonjs/core/Materials/Textures/rawTexture3D',
+    ],
   },
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
   build: { target: 'es2022', chunkSizeWarningLimit: 3000 },

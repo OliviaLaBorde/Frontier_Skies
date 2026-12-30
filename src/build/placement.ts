@@ -46,17 +46,26 @@ export type Options = Style & {
   tool: Tool
   digit?: number
   rot: number
+  angle?: number
+  ignoring?: ReadonlySet<string>
   offset: number
   finish: number
   snap: 'Join' | 'Grid' | 'Free'
 }
-export function aim(site: Structures, p: XYZ, yaw: number, pitch: number): Aim {
+export function aim(
+  site: Structures,
+  p: XYZ,
+  yaw: number,
+  pitch: number,
+  ignoring?: ReadonlySet<string>,
+): Aim {
   const dir = { x: Math.sin(yaw) * Math.cos(pitch), z: Math.cos(yaw) * Math.cos(pitch), y: -Math.sin(pitch) }
   let distance = 26,
     hit: Part | undefined,
     box: Block | undefined
   for (const entry of site.near(p.x, p.z, 26))
     for (const b of entry.boxes) {
+      if (ignoring?.has(entry.part.id)) continue
       const t = rayBox(p, dir, b)
       if (t < distance) {
         distance = t
@@ -96,7 +105,14 @@ export function aim(site: Structures, p: XYZ, yaw: number, pitch: number): Aim {
   return fallback
 }
 
-function terrainTop(site: Structures, x: number, z: number, r: number, level: number, triangleRot?: number) {
+export function terrainTop(
+  site: Structures,
+  x: number,
+  z: number,
+  r: number,
+  level: number,
+  triangleRot?: number,
+) {
   let high = 0
   for (let i = -r; i <= r; i++)
     for (let j = -r; j <= r; j++) {
@@ -401,7 +417,7 @@ export function proposal(
     let closest: Part | undefined,
       dist = 1.3
     for (const e of site.near(x, z, 2)) {
-      if (!slab(e.part.kind) || Math.abs(e.part.y - a.y) > 4) continue
+      if (options.ignoring?.has(e.part.id) || !slab(e.part.kind) || Math.abs(e.part.y - a.y) > 4) continue
       const d = Math.min(...e.boxes.map((b) => distanceTo(b, a.x, a.z)))
       if (d < dist) {
         dist = d
@@ -564,10 +580,11 @@ export function validate(
   items: Part[],
   player: Explorer,
   craft: Aircraft,
-  ignore?: string,
+  ignore?: string | ReadonlySet<string>,
   stationary?: Block[],
 ) {
   const site = player.structures
+  const ignored = (id: string) => (typeof ignore === 'string' ? ignore === id : ignore?.has(id))
   for (const p of items) {
     if ((p.kind === 'column' || p.kind === 'ladder') && (p.rise < 0.24 || p.rise > 36))
       return 'No room for support'
@@ -613,6 +630,7 @@ export function validate(
             ) &&
             ![...site.near(x, z, 0)].some(
               (e) =>
+                !ignored(e.part.id) &&
                 slab(e.part.kind) &&
                 Math.abs(e.part.y - p.y) < 0.002 &&
                 e.boxes.some((v) => distanceTo(v, x, z) < 0.001),
@@ -642,7 +660,7 @@ export function validate(
       const reason = protectedArea(b, player, craft)
       if (reason) return reason
       for (const other of nearby) {
-        if (other.part.id === ignore) continue
+        if (ignored(other.part.id)) continue
         for (const existing of other.boxes)
           if (conflict(p, b, other.part, existing)) return 'Overlaps ' + other.part.kind
       }
@@ -668,6 +686,7 @@ export function replacement(old: Part, options: Options): Part | undefined {
   return {
     ...styled(old, options),
     kind: k,
+    ...(old.angle && k !== old.kind ? { angle: undefined } : {}),
     ...(k === 'number' ? { digit: options.digit ?? 1 } : {}),
     rot: mounted(k) || (furnishing(k) && stock[k].fit === 'wall') ? old.rot : (old.rot + options.rot) % 4,
     finish: options.finish,

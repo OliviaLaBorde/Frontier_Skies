@@ -245,15 +245,31 @@ Try [a rainy flight](http://127.0.0.1:5173/?weather=Rain&hour=16&day=6) or [a fi
 - Aim a print, curtain or instrument panel at a straight wall or window. It faces you automatically. Move the reticle to set its height.
 - Remove loose items before removing their support. Clear the lid before opening a hatch. Right-click or **Delete** removes the targeted part. **Ctrl + Z / Y** undo and redo. Wait for **Saved** before reloading. The new furnishings are decorative. Sitting, sleeping and operating equipment are planned for Stage 4.8.
 
+### Copy a furnished outpost
+
+1. Press **B** and **Tab**. In **Assembly** choose the Observatory. Use the free camera (**F**) to look down at an open site and place it with **Enter**.
+2. Aim at the building and press **Shift + V**. Check the selection count and cyan corners. Connected parts include furnishings and nearby trim, so this can pick up a neighbouring structure. Use **V** to adjust the selection one piece at a time.
+3. Press **Ctrl + S**, enter a unique name and press **Enter**. **Tab** returns to the world. Clear the selection with right-click. For an immediate copy without saving, use **Ctrl + D** instead.
+4. At the new site choose **Tab → Blueprints** and click a card. **R** turns the assembly. Use **+ / −** to fit it to the ground. A red preview explains what blocks placement. Confirm a green preview with **Enter**. **Ctrl + Z** undoes the entire placement.
+
+[Blueprints](screenshots/stage46f/library.jpg), favourites and hotbar assignments are shared by seeds within this browser and origin. Your built world is saved separately. Deleting a blueprint leaves placed copies intact. Multi-piece copies allocate unused circuits from the twelve available. A single duplicated fixture keeps its circuit. Terrain, vegetation and excavation stay at the original site. Check approach ramps after copying onto a different slope.
+
 ### Build controls
 
 | Input | Action |
 | --- | --- |
 | B · Tab | Toggle building · open or close the catalogue |
-| Wheel · 1–9 | Cycle parts · select the first nine parts |
+| Wheel · 1–9 | Cycle parts · select a hotbar slot. In the catalogue hover a tile and press a digit to assign it |
+| Catalogue | Filter by fit or category. Click the star or right-click to toggle a favourite |
+| V · Shift + V | Toggle one target · add its connected assembly. With a selection, left click toggles a piece and Delete removes the selection |
+| M · Ctrl + D | Move · duplicate the selection or aimed piece. Right-click or Esc cancels without removing originals |
+| Y or middle click · P | Sample the target and its finishes · repaint the target or selection. For a group, adjust materials in Tab and return with Tab |
+| Ctrl + S | Name and save the selection or target. Choose a saved design in Tab → Blueprints |
+| Z · arrows · Shift | Pin or release the preview · nudge 5 cm relative to the camera, automatically pinning. Shift reduces nudge and + / − to 1 cm |
+| [ / ] | Rotate loose furniture, decor and supported lighting in 15° steps, or 1° with Shift. Number markings still use brackets to change the digit |
 | Left click / right click | Place preview / remove the piece under the reticle. Enter / Delete also work without mouse capture |
 | R · C | Turn 90° · cycle Ember, Glacier, Ochre and Juniper trim |
-| + / − · Shift + wheel · 0 | Adjust height in 20 cm steps · reset offset with 0. Selecting a part resets height and rotation |
+| + / − · Shift + wheel · 0 | Adjust height in 20 cm steps · reset height, pin, nudges and fine angle with 0. Selecting a part resets height and rotation |
 | G | Cycle Join, Grid (1 m) and Free (5 cm precision) for architecture. Furnishings use finer spacing as described above |
 | I | Adjust the targeted light or switch. Use E on foot to operate it after leaving construction |
 | X | Replace a compatible target or repaint it using the current finish. Select a wall, window, doorway, sliding door or rail to swap between those types |
@@ -341,6 +357,7 @@ npm.cmd run smoke:architecture
 npm.cmd run smoke:furniture
 npm.cmd run smoke:infrastructure
 npm.cmd run smoke:lighting
+npm.cmd run smoke:creative
 ```
 
 The lighting check places fixtures through the catalogue, previews and cancels a tint, links and reloads a circuit, operates the switch on foot and checks dawn and dusk. It compares lit and unlit hangar frames and samples the light reaching the far side of a door. Append `-- gpu` or `-- gl` to test a single renderer.

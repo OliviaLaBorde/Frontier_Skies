@@ -1,5 +1,5 @@
 import { validLight } from './lighting/kit.ts'
-import { catalogue, fixture, type Part } from './parts.ts'
+import { catalogue, freeTurn, fixture, type Part } from './parts.ts'
 import { station } from './infrastructure/kit.ts'
 import { isRoom } from './furniture/inventory.ts'
 import { validStyle } from './materials.ts'
@@ -68,6 +68,8 @@ export function valid(item: Part) {
     typeof item.active === 'boolean' &&
     item.rise > 0 &&
     item.rise <= 36 &&
+    (item.angle === undefined ||
+      (freeTurn(item.kind) && Number.isInteger(item.angle) && item.angle >= 0 && item.angle < 90)) &&
     validStyle(item) &&
     validLight(item) &&
     (item.support === undefined || typeof item.support === 'string') &&
