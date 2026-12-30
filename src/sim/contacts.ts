@@ -1,5 +1,13 @@
 import type { Structures } from '../build/structures.ts'
-export type Obstacle = { x: number; y: number; z: number; radius: number; height: number; trunk: boolean }
+export type Obstacle = {
+  mineral?: boolean
+  x: number
+  y: number
+  z: number
+  radius: number
+  height: number
+  trunk: boolean
+}
 type Walker = { x: number; z: number; y: number }
 
 // A local broad phase, independent of Babylon meshes. Short rocks are
@@ -34,7 +42,8 @@ export class Contacts {
             dz = player.z - item.z
           const limit = item.radius + 0.29
           const d2 = dx * dx + dz * dz
-          if (d2 >= limit * limit || player.y < item.y - (item.trunk ? 0.18 : item.height)) continue
+          if (d2 >= limit * limit || player.y < item.y - (item.trunk || item.mineral ? 0.18 : item.height))
+            continue
           const d = Math.sqrt(d2)
           const top = item.y + item.height * (item.trunk ? 1 : Math.sqrt(Math.max(0, 1 - (d / limit) ** 4)))
           if (feet + 0.36 >= top) {

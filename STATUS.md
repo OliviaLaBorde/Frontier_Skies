@@ -1,4 +1,42 @@
-# Stage 4.9A · Alien ecology
+# Stage 4.9B · Alien geology
+
+**Ready for review.** Stage 4.9A is preserved at `c447e87`. No push, deployment or work on 4.9C. [Launch locally](http://127.0.0.1:5173/) and use **U → Prism Reach**. The [flight guide](README.md#fly-to-prism-reach) covers the 637 m route. Clear the highest fragments before turning southwest.
+
+## What to look for
+
+- The default seed adds 169 detached bodies, including stepped landing terraces and a belt of smaller fragments. They have top and bottom surfaces with open sky between them. Prism Reach is at X −1120, Z −1792 with a level centre at 156 m. Try a foundation near X −1132, a cut near X −1104 and a landing in the middle.
+- Mineral layers carry through from cliffs to freshly excavated walls and lower faces. The chart distinguishes the new shelves. Crystal fans and basalt columns have separate collision and removal targets. **0** breaks a cluster, **8** excavates the host rock and **Ctrl + Z** undoes the last edit in the active tool.
+- [Launch](screenshots/stage49b/start.jpg) · [Field atlas](screenshots/stage49b/atlas.jpg) · [Belt](screenshots/stage49b/belt.jpg) · [Sunrise](screenshots/stage49b/dawn.jpg) · [Noon](screenshots/stage49b/noon.jpg) · [Night](screenshots/stage49b/night.jpg) · [Cliffs](screenshots/stage49b/peak.jpg) · [Below the rim](screenshots/stage49b/rim.jpg) · [Excavation](screenshots/stage49b/cut.jpg) · [Crystal fans](screenshots/stage49b/quartz.jpg) · [Terrace](screenshots/stage49b/shelf.jpg) · [Final approach](screenshots/stage49b/approach.jpg)
+
+## Verification
+
+- Windows, Node 24.14, headless Chrome 159.0.8154.113 on an NVIDIA GTX 1660 Ti. 124 tests passed. Both builds and the local GitHub Pages subpath check passed.
+- `smoke:geology` on WebGPU and WebGL 2 checked the atlas, crystal recognition, rock contacts, clearing, undo/redo, a foundation, an excavation crossing a patch boundary and persistence across reload. The floor near X −1104 dropped from 156 to 153.01 m. The test flew the Peregrine from the starting apron with normal controls, fixed ticks accelerated between captures and Havok enabled. It came within 0.45 m of the waypoint, landed, disembarked at 157.73 m eye height and reboarded on both renderers.
+- `smoke:botany` and `smoke:island` passed on both renderers during development, covering the existing forest, open southbound launch, underside mining, suspended bay construction, landing and Kestrel save isolation. These checks use fresh profiles. A separate sweep over ten seeds found 151–183 new fragments per seed and no unsupported outcrop centres after adding a thickness check. The sweep used the island rim generator on a flat test interior.
+- Visual review covered the apron, surface, underside, cut, crystal faces and multiple hours of day. No new external assets or runtime hotlinks.
+
+## Performance
+
+The final 1600 × 900 run used a GTX 1660 Ti with Chrome WebGPU (NVIDIA Turing) and WebGL 2 (ANGLE D3D11). Each sample covers 120 browser frames on Balanced. The results vary substantially. During this run Windows showed the GPU at 100% and, in one sample, another Chrome process started hours earlier accounted for 80% utilization while the test browser accounted for 16%. I left it running. Overall GPU utilization still read 91% after the test browsers closed. The measurements below include that contention. They cannot establish standalone performance or a sustained 60 FPS.
+
+| View | WebGPU FPS / p95 frame time | WebGL 2 FPS / p95 frame time |
+| --- | ---: | ---: |
+| Moving across the belt | 54.1 / 32.4 ms | 54.9 / 31.4 ms |
+| Beside the crystal fan | 12.9 / 178.0 ms | 60.0 / 18.1 ms |
+| Moving along cliffs | 10.6 / 123.5 ms | 27.9 / 63.8 ms |
+
+Before the distant mesh optimization the same three WebGPU samples averaged 60 FPS with p95 frame times of 17.5–18.4 ms. WebGL 2 ranged from 36.7 to 60 FPS. The belt counters dropped from about 545k to 313k triangles in exchange for four additional draws. A separate final WebGPU forest traverse averaged 59.3 FPS on the outbound pass, 60.0 returning and 48.1 on a repeat. Recheck both renderers with an idle GPU before comparing them. For profiling, inspect moving views, full-detail shelf tile costs and contact refreshes at cell boundaries.
+
+## Limits
+
+The belt uses static, separated shells. It cannot stack two bodies at one X/Z coordinate. Existing solid terrain and forest roots are preserved. A pre-existing player-built bridge reaching far out into previously empty sky could intersect a new fragment. I did not test the personal browser save. Large outcrops use approximate contact envelopes. Clear a whole cluster to free its site. Smooth or excavate the terrain separately. Travel corridors vary across seeds. Keep a little room between the rotors and pointed formations.
+
+Review shelf approaches, exposure of pale crust in midday light, night contrast and cliff pacing. The next checkpoint is **4.9C · Biomes and bioluminescence**, pending authorization.
+
+<details>
+<summary>Stage 4.9A · Alien ecology</summary>
+
+## Stage 4.9A · Alien ecology
 
 **Ready for review.** [Aether Rift](http://127.0.0.1:5173/) now opens by default. The floating island baseline is `7bfb38e`. Use **H → World → Kestrel Basin** or the [legacy link](http://127.0.0.1:5173/?world=kestrel) with the original seed and browser origin to reach existing basin saves. No migration, push or deployment.
 
@@ -32,6 +70,8 @@ These short runs approach the browser's 60 Hz cadence. The moving view had frame
 
 - The island retains its original terrain, placement and seed scheme. Habitat rules approximate exposure and moisture. Changing seeds still preserves the broad layout. The distant canopy blends two projections and can change silhouette when detailed geometry takes over. Collision uses trunk proxies, so branches and leaves can overlap buildings.
 - Lantern pods reflect daylight. Night emission and full habitats are planned for 4.9C. Review the forests from flight altitude, shoreline color and clearance around existing builds before authorizing [4.9B, alien geology](ROADMAP.md#49b--alien-geology). Stage 5 and wildlife remain on hold.
+
+</details>
 
 <details>
 <summary>Floating island checkpoint</summary>

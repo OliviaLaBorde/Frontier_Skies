@@ -40,6 +40,7 @@ function baseMap(region: Region) {
       }
       const u = relief[k * 4] / 127.5 - 1,
         v = relief[k * 4 + 1] / 127.5 - 1
+      const mineral = !!region.keel && cover[k * 4 + 1] === 255
       const forest = (cover[k * 4 + 1] / 255) * 0.52 + (cover[k * 4 + 2] / 255) * 0.2
       const t = Math.max(
         1,
@@ -59,7 +60,9 @@ function baseMap(region: Region) {
       const grain = (hash(i, j, region.seed) % 10) - 5
       for (let ch = 0; ch < 3; ch++) {
         const rgb = mix(a[ch + 1], b[ch + 1], ratio)
-        pixels.data[dst + ch] = (h > 1 ? mix(rgb, [26, 70, 58][ch], forest) : rgb) * brightness + grain
+        pixels.data[dst + ch] =
+          (h > 1 ? (mineral ? [133, 185, 194][ch] : mix(rgb, [26, 70, 58][ch], forest)) : rgb) * brightness +
+          grain
       }
       pixels.data[dst + 3] = 255
     }

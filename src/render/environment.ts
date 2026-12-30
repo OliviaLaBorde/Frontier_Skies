@@ -27,6 +27,7 @@ import { celestial, type Climate } from '../living/climate'
 import { specimen } from './specimens'
 import { species } from '../world/botany'
 import { foliageAtlas } from './atlas'
+import geology from './geology.glsl?raw'
 import lighting from './lighting.glsl?raw'
 import landVert from './land.vert?raw'
 import type { Stamp } from '../terraform/refine'
@@ -183,7 +184,14 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     const mat = new ShaderMaterial(
       name,
       scene,
-      { vertexSource, fragmentSource: depth ? fragment : lighting + fragment },
+      {
+        vertexSource,
+        fragmentSource: depth
+          ? fragment
+          : lighting +
+            (region.keel && (fragment.endsWith(landFrag) || fragment === floraFrag) ? geology : '') +
+            fragment,
+      },
       {
         needAlphaBlending:
           defines.includes('LAKE') || defines.includes('PREVIEW') || defines.includes('GLASS'),

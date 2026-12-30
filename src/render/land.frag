@@ -29,7 +29,10 @@ void main(){
   vec3 detailed=vec3(xz.x,sqrt(max(.0,1.-dot(xz,xz))),xz.y);
   vec3 n=normalize(mix(N,detailed,.88*inside*surface.a*(1.-smoothstep(.0,.09,excavation))));
   #ifdef AETHER
-  float exposed=1.-smoothstep(-94.,17.,h+14.*noise2(uv*.017));
+  float reef=smoothstep(.994,1.,mask.g);
+  mask.g*=1.-reef;
+  float inverted=(1.-smoothstep(-.33,.04,N.y))*(1.-smoothstep(.02,.29,excavation));
+  float exposed=max(inverted,1.-smoothstep(-94.,17.,h+14.*noise2(uv*.017)));
   n=normalize(mix(n,N,exposed));
   #endif
   if(brushStart.z>0. && mirrorPass<.5){
@@ -83,6 +86,15 @@ void main(){
     smoothstep(.28,.79,fold*.32+plates.g*.62+.19*noise2(vec2(layer*.59,3.8*plates.g))));
   stone*=1.-.24*fissure+.08*shelf;
   float layerBump=rock.g*.19+plates.g*.15-.03*fracture*(1.-smoothstep(.008,.11,fault));
+  #ifdef AETHER
+  float opal,joint;
+  vec3 bedrock=strata(pos,rock,opal,joint);
+  layerBump+=joint;
+  float travertine=smoothstep(.57,.83,fine*.52+drift.y*.29+plates.r*.52);
+  vec3 crust=mix(bedrock,vec3(1.21,1.17,1.08)*(.24+.65*gravel.r),travertine*.78);
+  stone=mix(bedrock,crust,reef*smoothstep(.64,.96,n.y));
+  face=max(face,reef);
+  #endif
   vec3 terrainDx=dFdx(pos),terrainDy=dFdy(pos);
   vec3 txRock=cross(terrainDy,n),tyRock=cross(n,terrainDx);
   float area=dot(terrainDx,txRock);
@@ -138,6 +150,9 @@ void main(){
   n=normalize(mix(n,ledgeNormal,face*(1.-snow)*(1.-depth)*.79));
   float seam=sin(1.8*h+pos.x*.23+pos.z*.12+6.*plates.r+2.1*rock.r+1.8*noise2(vec2(uv.x+uv.y,h)*.64));
   vec3 granite=rock*mix(vec3(.71,.79,.92),vec3(1.07,.964,.82),smoothstep(-.95,.6,seam));
+  #ifdef AETHER
+  granite=bedrock;
+  #endif
   vec4 sky=daylight(pos,n,depth);
   float enclosed=depth*(1.-sky.g);
   float seep=0.;
@@ -148,9 +163,13 @@ void main(){
     float grainBand=h*.61+pos.x*.082-pos.z*.16+plates.r*1.9+rock.g*.92;
     float veins=1.-smoothstep(.018,.096,abs(sin(grainBand*2.7+mica*.84)));
     float iron=smoothstep(.07,.64,sin(grainBand+1.4)) * smoothstep(.18,.53,plates.b);
+    #ifndef AETHER
     granite*=mix(vec3(.73,.88,1.02),vec3(1.13,.76,.52),iron);
     granite*=clamp(.31+mica*1.58,.52,1.57);
     granite+=vec3(.23,.205,.165)*veins*smoothstep(.24,.53,mica);
+    #else
+    granite*=clamp(.55+mica*.96,.7,1.46);
+    #endif
     float damp=noise2(uv*.31+vec2(h*.027,-h*.041))*.47+plates.g*.7+mica*.17;
     seep=smoothstep(.58,.79,damp)*enclosed;
     granite*=1.-.27*seep;
@@ -203,18 +222,21 @@ void main(){
   color=mix(color,vec3(.84,.88,.82)*exposureTint(),shoreFade*crest*.71);
   color*=.84+.16*smoothstep(-.15,1.,h);
   #ifdef AETHER
+  // Copper-rich strata continue onto the keel. The same seam catches
+  // skylight on the face and a faint mineral emission on sheltered rock.
+  color+=vec3(.042,.41,.37)*opal*max(face*(1.-snow),depth)*(.17+.41*darkness);
   // Dark columnar stone and fine luminous fractures on the lower mantle.
   {
     vec2 faultUV=vec2(uv.x*.52+uv.y*.41+h*.23,h*.79-uv.x*.31+uv.y*.17);
     float fissure=noise2(faultUV*.017)+.55*noise2(faultUV*.039)+.18*noise2(faultUV*.103);
     float beds=sin(h*.064+uv.x*.029+uv.y*.012+plates.r*4.+fissure*6.);
     float veins=abs(beds+.37+.37*(rock.r-.5));
-    float mineral=smoothstep(.89,1.26,fissure*.89+plates.r*.48+fine*.13);
+    float mineral=smoothstep(.94,1.31,fissure*.89+plates.r*.48+fine*.13);
     float edge=1.-smoothstep(.0,.052+min(.14,fwidth(veins)),veins);
     float sheen=.26+.51*max(0.,-N.y)+.54*max(0.,dot(N,sun));
-    vec3 wall=rock*mix(vec3(.39,.49,.64),vec3(.89,.68,.65),smoothstep(-.3,.8,beds))*(.71+plates.r);
+    vec3 wall=bedrock*(.83+plates.r*.58);
     vec3 fill=vec3(.58,.79,1.)*sheen*mix(1.,.126,darkness);
-    color=mix(color,wall*(fill+localLight)+vec3(.077,.93,.93)*min(1.,mineral*mineral*(edge+.105/(.11+veins)))*(.71+.29*darkness),exposed*(1.-smoothstep(.02,2.4,excavation)));
+    color=mix(color,wall*(fill+localLight)+vec3(.061,.52,.5)*opal+vec3(.077,.93,.93)*min(1.,mineral*mineral*(edge+.105/(.11+veins)))*(.43+.57*darkness),exposed*(1.-smoothstep(.02,2.4,excavation)));
   }
   if(basin(eye.xz) && eye.y> -64. && land(eye).r<.51)
   #endif

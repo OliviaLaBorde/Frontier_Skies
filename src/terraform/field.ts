@@ -101,7 +101,13 @@ export class Earth {
   }
   private write(key: number, offset: number) {
     const [x, z] = point(key)
-    if (keels.has(this.heights) && coarse(this.original, x, z) < seam + 10) return
+    const keel = keels.get(this.heights)
+    if (keel) {
+      const base = coarse(this.original, x, z),
+        lower = coarse(keel, x, z)
+      if (base < seam + 10 || base <= lower + 0.5) return
+      offset = Math.max(offset, lower + 0.5 - base)
+    }
     const present = this.offsets.has(key)
     if (offset) this.offsets.set(key, offset)
     else this.offsets.delete(key)
@@ -162,7 +168,9 @@ export class Earth {
           old = this.offsets.get(key) ?? 0
         const base = coarse(this.original, x, z),
           h = base + old
-        if (keels.has(this.heights) && base < seam + 10) continue
+        const keel = keels.get(this.heights)
+        const bottom = keel ? coarse(keel, x, z) + 0.5 : -Infinity
+        if (keel && (base < seam + 10 || base <= bottom)) continue
         const weight = 1 - smooth(hardness, 1, d)
         let target = h
         switch (tool) {
@@ -190,7 +198,11 @@ export class Earth {
         }
         const blend = tool === 'Raise' || tool === 'Lower' ? weight : weight * clamp(strength * amount)
         const out = Math.fround(
-          clamp(mix(h, target, blend) - base, Math.max(-limit, -70 - base), Math.min(limit, 1180 - base)),
+          clamp(
+            mix(h, target, blend) - base,
+            Math.max(-limit, -70 - base, bottom - base),
+            Math.min(limit, 1180 - base),
+          ),
         )
         const next = Math.abs(out) < 0.0005 ? 0 : out
         if (Math.abs(next - old) < 0.00001) continue

@@ -19,8 +19,8 @@
 | 4.6F · Creative tools | Precise placement, selection and reusable blueprints | Approved |
 | 4.8 · Interactive facilities | Functional interiors, instruments, remote controls, forest and shoreline detail | Committed locally |
 | Aether Rift · Floating island | Separate playable world, underside flight and excavation, suspended hangars, dense outpost performance | Committed locally |
-| 4.9A · Alien ecology | Default island, tree families, shrubs, grasses, ground cover and foliage materials | Implemented · awaiting review |
-| 4.9B · Alien geology | Formations, mineral surfaces and suspended debris | Awaiting authorization |
+| 4.9A · Alien ecology | Default island, tree families, shrubs, grasses, ground cover and foliage materials | Approved · `c447e87` |
+| 4.9B · Alien geology | Formations, mineral surfaces and suspended debris | Implemented · awaiting review |
 | 4.9C · Biomes and bioluminescence | Habitat transitions and nocturnal ecology | Awaiting authorization |
 | 4.9D · Procedural generation overhaul | Seed-driven geography and climate, versioned worlds | Awaiting authorization |
 | 4.9E · World management | Selection, creation, map preview and portable saves | Awaiting authorization |
@@ -117,6 +117,9 @@ Keep human engineering familiar and the biosphere unfamiliar. Use coherent growt
 
 ### 4.9B · Alien geology
 
+[Prism Reach flight guide](README.md#fly-to-prism-reach) · [Verification and limits](STATUS.md) · [First light](screenshots/stage49b/dawn.jpg)
+
+- The default seed has 169 new fragments. Existing solid terrain and tree placements remain in place. Use the field atlas to mark the first shelf. Break outcrops with Clear, sculpt the upper surface or mine through to the underside.
 - Establish a geological material library with layered pigments, pale mineral crusts, dark volcanic substrate, columnar basalt, exposed veins, jagged crystal clusters and mineral terraces. Blend new rock into natural and freshly cut faces, including the underside.
 - Prototype fractured shelves and suspended debris fields at varied scales. Provide readable safe flight corridors, physical landing and building surfaces on substantial fragments, and test excavation and support checks at seams. Preserve existing outposts. Plan natural arches, narrow gorges and large detached cave systems with 4.9D.
 - Evaluate formations at sunrise, overhead light and night. Measure repeated mesh costs, streaming at speed and collision near cliffs.

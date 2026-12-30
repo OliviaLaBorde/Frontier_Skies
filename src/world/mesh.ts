@@ -1,4 +1,4 @@
-import { keels, seam } from './island.ts'
+import { keels } from './island.ts'
 import { STEP, TILE, ground, refinements } from './field.ts'
 
 export function normalAt(
@@ -50,7 +50,6 @@ export function tileData(
     // thickness field. Blend into the independent slopes away from it.
     const thickness = (x: number, z: number) => ground(h, x, z) - ground(keel, x, z)
     for (let j = 0; j < p.length; j += 3) {
-      if (p[j + 1] > seam) continue
       const x = p[j],
         z = p[j + 2]
       if (thickness(x, z) > 0) continue

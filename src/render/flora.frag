@@ -31,6 +31,47 @@ void main(){
     base=mix(base,vec3(.89,.92,.97),frost);
     lit=sat(lit+(lichen.g-.36)*.38);
     ao=.53+.47*smoothstep(-.16,.48,up);
+    #ifdef AETHER
+    float mineral,crack;
+    vec3 stone=strata(pos,base,mineral,crack);
+    float faceUV=fract(atlasUV.x);
+    float distEdge=min(faceUV,1.-faceUV);
+    float footprint=min(.28,fwidth(atlasUV.x));
+    float bevel=1.-smoothstep(.006,.027+footprint,distEdge);
+    float spire=atlasUV.y;
+    base=mix(base,stone,.73);
+    if(atlasUV.x>3.5){
+      vec3 view=normalize(eye-pos);
+      float facet=pow(1.-sat(abs(dot(view,n))),2.);
+      float reflection=sat(dot(reflect(-view,n),sun));
+      float inc=.57*lichen.r+.43*lichen.g;
+      float cut=smoothstep(.69,.95,spire+.22*(inc-.46));
+      float axis=smoothstep(.03,.85,spire);
+      float inclusion=sin(spire*41.+7.*inc);
+      float glass=sat(.51*axis+.24*cut+.24*inc+.19*facet+.075*inclusion);
+      float core=1.-smoothstep(.06,.44,abs(faceUV-.44-.24*inc));
+      vec3 dark=vec3(.037,.135,.22), middle=vec3(.05,.74,.72);
+      if(seed>.74){
+        dark=vec3(.19,.071,.14);middle=vec3(1.12,.42,.095);
+      }else if(seed<.24){
+        dark=vec3(.075,.032,.24);middle=vec3(.365,.298,.97);
+      }
+      base=mix(dark,middle,smoothstep(.08,.77,glass));
+      base=mix(base,vec3(.95,1.18,1.18),smoothstep(.69,1.06,glass)*.91);
+      base*=.57+.56*inc+.27*facet+.18*core;
+      base+=vec3(.06,.081,.105)*smoothstep(.75,.94,inc+.07*inclusion);
+      base*=mix(.72,1.,smoothstep(.09,.53,spire));
+      base+=vec3(.34,.55,.62)*bevel*(1.-smoothstep(.044,.18,footprint))*axis;
+      base+=(.56*pow(reflection,12.)+1.6*pow(reflection,77.))*solar();
+      lit=.17+.68*abs(dot(n,sun))+.15*cut;
+      ao=.61+.54*axis;
+    }else if(atlasUV.x>1.5){
+      float weathering=smoothstep(.39,.95,n.y+.17*lichen.g);
+      base=mix(base*vec3(.53,.69,.87),base*vec3(.99,1.,1.06),weathering);
+      base+=vec3(.19,.21,.23)*bevel*(1.-smoothstep(.04,.19,footprint))*(.31+.63*lichen.g);
+      ao=.42+.64*sat(spire);
+    }
+    #endif
   #else
     vec4 sampleColor=texture2D(atlas,atlasUV);
     #if defined(AETHER) && defined(STAND)
@@ -116,6 +157,9 @@ void main(){
   // occlude the sky and appear as detached dark islands on the lake.
   if(cut || (mirrorPass>.5 && pos.y<0.)) discard;
   color=color*exposureTint()+base*(beam(pos,n)+siteLight(pos,n))*ao*1.2;
+  #if defined(AETHER) && defined(STONE)
+  if(atlasUV.x>3.5)color+=base*(.096+.29*darkness)*smoothstep(.16,.88,atlasUV.y);
+  #endif
   if(picked>.5 && mirrorPass<.5)color+=vec3(.94,.43,.06)*(.23+.45*pow(1.-abs(dot(n,normalize(eye-pos))),3.));
   gl_FragColor=vec4(atmosphere(color,pos),1.);
 }

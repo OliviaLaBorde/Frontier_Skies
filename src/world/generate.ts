@@ -1,3 +1,4 @@
+import { growReefs } from './reefs.ts'
 import { suspend, rimApron } from './island.ts'
 import { shoreByte, geography, ground, HALF, SIZE, STEP, START, type Region, slope } from './field.ts'
 import { relief } from './relief.ts'
@@ -81,7 +82,8 @@ export function generate(seed: number, floating = false): Region {
     [69, 65, 12],
   ])
     plant(START.x + dx, START.z + dz, h, rng(), true)
-  return { seed, keel, relief: relief(heights), heights, cover, trees: new Float32Array(trees) }
+  const reefs = keel ? growReefs(heights, keel, cover, seed) : undefined
+  return { seed, keel, reefs, relief: relief(heights), heights, cover, trees: new Float32Array(trees) }
 }
 
 // Sweep orthogonal to the dominant sunlight axis. Carry the upstream horizon
@@ -103,7 +105,8 @@ export function shade(region: Region, sx: number, sy: number, sz: number) {
         l = Math.floor(p),
         r = Math.min(SIZE - 1, l + 1)
       const horizon = prev[l] + (prev[r] - prev[l]) * (p - l) - rise
-      next[i] = Math.max(heights[k], horizon)
+      // An elevated common lip has no mass to cast a shadow.
+      next[i] = region.keel && region.keel[k] >= heights[k] ? horizon : Math.max(heights[k], horizon)
       cover[k * 4 + 3] = 255 * smooth(0, 9, horizon - heights[k])
     }
     ;[prev, next] = [next, prev]

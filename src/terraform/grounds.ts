@@ -295,7 +295,7 @@ export function grounds(
           f.kind === 'Trees'
             ? 'Fell ' + plants.nameOf(f) + '　·　' + f.height.toFixed(1) + ' m'
             : f.kind === 'Rocks'
-              ? 'Break rock　·　' + (f.radius * 2).toFixed(1) + ' m'
+              ? 'Break ' + plants.nameOf(f) + '　·　' + (f.radius * 2).toFixed(1) + ' m'
               : 'Remove ' + plants.nameOf(f)
       } else if (!reason && at) {
         const old = nearest(at)

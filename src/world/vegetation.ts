@@ -4,6 +4,8 @@ import type { Bounds } from '../terraform/field'
 import type { Contacts } from '../sim/contacts'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { crownProfiles, groveSpecies, species } from './botany'
+import { outcrops } from './outcrops'
+import { mineralModel } from '../render/minerals'
 import { specimen } from '../render/specimens'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
@@ -89,6 +91,23 @@ export function vegetation(
   )
   const canopy = batch('far forest', cards(false), env.stands, true)
   const stones = batch('glacial erratics', boulder(), env.rocks, true, true)
+  const mineralBatches = (distant: boolean) =>
+    alien
+      ? [false, true].map((crystal) =>
+          batch(
+            (distant ? 'distant ' : '') + (crystal ? 'rift crystals' : 'basalt organ pipes'),
+            Object.assign(new VertexData(), mineralModel(crystal, distant)),
+            env.rocks,
+            true,
+            !distant,
+          ),
+        )
+      : []
+  const nearbyMinerals = mineralBatches(false),
+    distantMinerals = mineralBatches(true)
+  const deposits =
+    region.keel && region.reefs ? outcrops(original, region.keel, region.reefs, region.seed) : []
+  const exposed: Feature[] = []
   const rosettes = alien
     ? batch('fan rosettes', Object.assign(new VertexData(), specimen(0, true)), env.herbs, false)
     : undefined
@@ -164,7 +183,7 @@ export function vegetation(
   function features() {
     if (targets) return targets
     if (!Number.isFinite(lastX)) return []
-    const result: Feature[] = []
+    const result: Feature[] = [...exposed]
     const px = lastX * 16 + 8,
       pz = lastZ * 16 + 8
     for (let j = Math.floor((pz - 80) / 64); j <= (pz + 80) / 64; j++)
@@ -244,7 +263,7 @@ export function vegetation(
         z = (cz + rng()) * 16
       const y = ground(original, x, z),
         grade = slope(original, x, z)
-      if (y < -1 || y > 900) continue
+      if (y < -1 || y > 900 || (alien && cover[coverAt(x, z) + 1] === 255)) continue
       const patch = n(x / 32, z / 32) + 0.34 * n(x / 8, z / 8)
       if (i < 20 && (grade > 0.38 || y < 2.9 || patch > 0.06 || rng() < 0.24)) {
         const w =
@@ -276,6 +295,37 @@ export function vegetation(
           transform(herbs, x, y - 0.075, z, h * 1.75, h, h * 1.75, angle, 4)
       }
     }
+    // Collect loose scree in pockets on bare terraces. A separate stream
+    // keeps the old island scatter stable even across mixed boundary cells.
+    if (region.keel && cover[coverAt(cx * 16 + 8, cz * 16 + 8) + 1] === 255) {
+      const rubble = random(hash(cx, cz, seed + 6228))
+      for (let j = 0; j < 9; j++) {
+        const u = (cx + rubble()) * 16,
+          v = (cz + rubble()) * 16
+        if (n(u / 21, v / 21) < -0.11) continue
+        for (let k = 0; k < 7; k++) {
+          const x = u + (rubble() - 0.5) * 5,
+            z = v + (rubble() - 0.5) * 5
+          if (Math.floor(x / 16) !== cx || Math.floor(z / 16) !== cz) continue
+          const y = ground(original, x, z)
+          if (y < 1 || cover[coverAt(x, z) + 1] !== 255 || y - ground(region.keel, x, z) < 1) continue
+          const grade = siteGrade(original, x, z)
+          if (grade >= limits.Rocks) continue
+          const w = (0.049 + rubble() ** 3 * (0.27 + 0.42 * grade)) * (k === 0 ? 1.27 : 0.71)
+          if (!supported(original, x, z, y, w, limits.Rocks)) continue
+          transform(
+            rock,
+            x,
+            y - w * 0.16,
+            z,
+            w,
+            w * (0.47 + 0.45 * rubble()),
+            w * (0.7 + 0.48 * rubble()),
+            rubble() * 6.28,
+          )
+        }
+      }
+    }
     const grassRng = random(hash(cx, cz, seed + 7))
     const gradient = { slope2: 0 }
     for (let i = 0; i < 1024 * density; i++) {
@@ -283,6 +333,7 @@ export function vegetation(
         z = (cz + grassRng()) * 16
       const y = ground(original, x, z, gradient)
       if (y < 1.67 || y > 420) continue
+      if (alien && cover[coverAt(x, z) + 1] === 255) continue
       const mask = coverAt(x, z),
         shade = originalShade[mask / 4] / 255
       const patch = n(x / 12, z / 14) + 0.44 * n(x / 4, z / 4)
@@ -418,12 +469,25 @@ export function vegetation(
     }
     target.push(...herbs)
   }
+  function occupied({ x, z, height, radius }: Feature, y: number) {
+    for (const e of contacts.structures!.near(x, z, radius + 1))
+      for (const b of e.boxes)
+        if (
+          b.y + b.h / 2 > y - 0.25 &&
+          b.y - b.h / 2 < y + height &&
+          Math.abs(x - b.x) < radius + b.w / 2 &&
+          Math.abs(z - b.z) < radius + b.d / 2
+        )
+          return true
+    return false
+  }
   let lastRevision = -1
   let lastX = Infinity,
     lastZ = Infinity,
     lastY = Infinity,
     previousDensity = 0,
-    count = 0
+    count = 0,
+    depositsDrawn = 0
   function update(p: Vector3, range: number, density: number) {
     const cx = Math.floor(p.x / 16),
       cz = Math.floor(p.z / 16)
@@ -469,6 +533,55 @@ export function vegetation(
         trunk: false,
       })
     }
+    exposed.length = 0
+    if (alien) {
+      // The shared crystal and basalt batches also carry weathered mineral
+      // nodules in existing scatter. Preserve those rocks' contact envelopes.
+      const columns: number[] = [],
+        crystals: number[] = [],
+        farColumns: number[] = [],
+        farCrystals: number[] = []
+      let write = 0
+      for (let i = 0; i < rock.length; i += 16) {
+        const w = Math.hypot(rock[i], rock[i + 2])
+        const v = hash(Math.round(rock[i + 12] * 8), Math.round(rock[i + 14] * 8), seed + 175) / 4294967296
+        if (w > 0.36 && v < 0.31) {
+          const into = v < 0.093 ? crystals : columns
+          for (let j = i; j < i + 16; j++) into.push(rock[j])
+        } else {
+          if (write !== i) rock.copyWithin(write, i, i + 16)
+          write += 16
+        }
+      }
+      rock.length = write
+      for (const f of deposits) {
+        const { x, z, radius, height, angle } = f
+        const d2 = (p.x - x) ** 2 + (p.z - z) ** 2
+        if ((d2 > 1090 ** 2 && height < 8) || landscape.removed.has(featureId('Rocks', x, z))) continue
+        const y = ground(heights, x, z)
+        if (
+          (fine?.topology || mine?.columns.size) &&
+          !fitsEdit(heights, 'Rocks', x, z, y, radius * 0.86, unsupported)
+        )
+          continue
+        if (mask && Math.hypot(x - mask.x, z - mask.z) < mask.r) continue
+        // Never materialize a new cluster through a pre-existing outpost.
+        if (contacts.structures?.entries.size && occupied(f, y)) continue
+        const detailed = d2 + (p.y - y) ** 2 < (range * Math.max(124, height * 18)) ** 2
+        const into =
+          f.mineral === 'crystal' ? (detailed ? crystals : farCrystals) : detailed ? columns : farColumns
+        transform(into, x, y, z, radius, height, radius, angle)
+        if (d2 < 105 ** 2) {
+          exposed.push({ ...f, y })
+          contacts.add({ x, y, z, radius, height, trunk: false, mineral: true })
+        }
+      }
+      nearbyMinerals[0](columns)
+      nearbyMinerals[1](crystals)
+      distantMinerals[0](farColumns)
+      distantMinerals[1](farCrystals)
+      depositsDrawn = (columns.length + crystals.length + farColumns.length + farCrystals.length) / 16
+    }
     stones(rock)
     if (rosettes) {
       const fans: number[] = []
@@ -486,7 +599,7 @@ export function vegetation(
       count = fans.length / 16
     } else count = 0
     undergrowth(herbs)
-    count += (rock.length + herbs.length) / 16 + trees.length / 5 - hiddenTrees
+    count += depositsDrawn + (rock.length + herbs.length) / 16 + trees.length / 5 - hiddenTrees
     return true
   }
   let dirty = false,
@@ -581,7 +694,8 @@ export function vegetation(
     features,
     crown: alien ? (f: Feature) => crownProfiles[treeVariant(f.x, f.z)] : undefined,
     nameOf(f: Feature) {
-      if (f.kind === 'Rocks') return 'rock'
+      if (f.kind === 'Rocks')
+        return f.mineral === 'crystal' ? 'crystal fan' : f.mineral === 'basalt' ? 'basalt columns' : 'rock'
       if (f.kind === 'Shrubs') return alien ? 'fan rosette' : 'shrub'
       return alien ? species[treeVariant(f.x, f.z)] : 'spruce'
     },

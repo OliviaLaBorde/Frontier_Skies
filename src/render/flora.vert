@@ -54,6 +54,13 @@ void main(){
       p.y+=p.x*.27*(seed-.5);
     #endif
   #endif
+  #if defined(AETHER) && defined(STONE)
+    // Shear the growth direction per root, keeping footings embedded.
+    if(uv.x>1.5){
+      p.xz+=vec2(seed-.5,.45*sin(seed*21.))*max(0.,p.y)*.39;
+      p.y*=1.+.095*sin(p.x*4.7+seed*9.)*clamp(1.-p.y,0.,1.);
+    }
+  #endif
   mat3 basis=mat3(world0.xyz,world1.xyz,world2.xyz);
   // Rotation and independent scale only, so inverse transpose is cheap.
   vec3 scale2=vec3(dot(world0.xyz,world0.xyz),dot(world1.xyz,world1.xyz),dot(world2.xyz,world2.xyz));

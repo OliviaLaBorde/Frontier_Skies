@@ -8,6 +8,7 @@ import { HALF, STEP, TILE, geography, ground, type Region } from './field'
 import { noise, smooth } from './noise'
 import { overlaps, type Bounds } from '../terraform/field'
 import { refinements } from './field'
+import { intersectsReef } from './reefs'
 import { tileData, normalAt } from './mesh'
 
 function skyline(region: Region) {
@@ -40,7 +41,15 @@ function skyline(region: Region) {
 
 export function terrain(scene: Scene, region: Region, env: Environment) {
   const mine = mines.get(region.heights)
-  const tiles: { x: number; z: number; level: number; mesh: Mesh; detailed: boolean; topology: number }[] = []
+  const tiles: {
+    x: number
+    z: number
+    level: number
+    mesh: Mesh
+    detailed: boolean
+    topology: number
+    reef: boolean
+  }[] = []
   function apply(mesh: Mesh, data: ReturnType<typeof tileData>, dynamic = false) {
     mesh.setEnabled(data.indices.length > 0)
     if (!data.indices.length) return
@@ -59,7 +68,15 @@ export function terrain(scene: Scene, region: Region, env: Environment) {
   if (!region.keel) apply(create('outer range'), skyline(region))
   for (let z = -HALF; z < HALF; z += TILE)
     for (let x = -HALF; x < HALF; x += TILE)
-      tiles.push({ x, z, level: -1, topology: -1, detailed: false, mesh: create('terrain ' + x + ',' + z) })
+      tiles.push({
+        x,
+        z,
+        reef: !!region.reefs?.some((a) => intersectsReef(a, x, z, TILE)),
+        level: -1,
+        topology: -1,
+        detailed: false,
+        mesh: create('terrain ' + x + ',' + z),
+      })
   type Tile = (typeof tiles)[number]
   let hole: { x: number; z: number; size: number } | undefined
   function refresh(t: Tile) {
@@ -135,7 +152,8 @@ export function terrain(scene: Scene, region: Region, env: Environment) {
         hole.z < t.z + TILE &&
         hole.x + hole.size > t.x &&
         hole.z + hole.size > t.z
-      const level = t.detailed || cut || d < 212 * range ? 0 : d < 580 * range ? 1 : d < 1280 * range ? 2 : 3
+      const level =
+        t.reef || t.detailed || cut || d < 212 * range ? 0 : d < 580 * range ? 1 : d < 1280 * range ? 2 : 3
       if (t.level === level || (budget <= 0 && d > 128 && t.level >= 0)) continue
       apply(
         t.mesh,

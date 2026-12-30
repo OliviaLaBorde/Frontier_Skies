@@ -33,7 +33,7 @@ export function pickFeature(
   for (const f of items) {
     if (filter !== 'All' && f.kind !== filter) continue
     const h = f.height
-    const pad = crown && f.kind === 'Trees' ? Math.max(4, h * 0.33) : 4
+    const pad = f.mineral ? f.radius : crown && f.kind === 'Trees' ? Math.max(4, h * 0.33) : 4
     if (Math.abs(f.x - p.x) > limit + pad || Math.abs(f.z - p.z) > limit + pad) continue
     if (f.kind === 'Trees') {
       if (crown) {
@@ -45,6 +45,9 @@ export function pickFeature(
       ellipsoid(f, f.y + h * 0.24, f.radius + 0.14, h * 0.29)
       ellipsoid(f, f.y + h * 0.48, h * 0.105, h * 0.29)
       ellipsoid(f, f.y + h * 0.79, h * 0.055, h * 0.21)
+    } else if (f.mineral) {
+      ellipsoid(f, f.y + h * 0.29, f.radius, h * 0.42)
+      ellipsoid(f, f.y + h * 0.73, f.radius * 0.57, h * 0.295)
     } else if (f.kind === 'Rocks') ellipsoid(f, f.y, f.radius + 0.038, h * 0.89)
     else ellipsoid(f, f.y + h * 0.46, f.radius * 0.77, h * 0.5)
   }

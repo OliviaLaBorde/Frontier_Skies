@@ -5,7 +5,13 @@ import { empty, include, type Target } from './field.ts'
 export const finishes = ['Meadow', 'Earth', 'Sand', 'Gravel', 'Granite'] as const
 export const filters = ['All', 'Trees', 'Rocks', 'Shrubs', 'Grass'] as const
 export type Kind = 'Trees' | 'Rocks' | 'Shrubs'
-export type Feature = Target & { kind: Kind; radius: number; height: number; angle: number }
+export type Feature = Target & {
+  mineral?: 'crystal' | 'basalt'
+  kind: Kind
+  radius: number
+  height: number
+  angle: number
+}
 export const pageSize = 32,
   channels = 6,
   pageBytes = pageSize * pageSize * channels

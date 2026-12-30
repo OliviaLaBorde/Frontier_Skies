@@ -23,6 +23,17 @@ Open [Frontier Skies](http://127.0.0.1:5173/) on the same machine. Click **Click
 - [Try a different seed at sunrise](http://127.0.0.1:5173/?seed=1618&hour=7). The default seed is `71403`. Hours use decimal local scene time from 0 to 24. [Start at night](http://127.0.0.1:5173/?hour=22.5) or press **N** in the game.
 - `npm.cmd run build` checks types and builds `dist/`. Run `npm.cmd run preview` for a local production preview. Serve from the site root over localhost or HTTPS. Opening the HTML file directly does not support the worker and module loading.
 
+## Fly to Prism Reach
+
+On [Aether Rift](http://127.0.0.1:5173/), press **U** and choose **Prism Reach** in the field notes. The blue-grey islands on the chart are mineral shelves. The route below uses seed `71403`.
+
+1. Close the chart with **U**, board with **E** and choose Relaxed flight with **M** if needed. Climb with **Space** to about 420 m above lake level. Turn southwest toward the waypoint, roughly 232°, and fly with **W**. Keep above the taller shards.
+2. Brake with **X** as the range falls below 45 m. Use **Q** for precision flight. Descend with **Shift** over the open centre of the terrace. Ground elevation is 156 m at X −1120, Z −1792. Check the landing readout, press **G** and wait for touchdown before pressing **E**.
+3. Use **0** to break a crystal fan or basalt cluster. **Ctrl + Z** restores it. Use **8** to excavate the shelf itself or **B** then **1** for a foundation. Leave clearance for your aircraft. The smaller shards have very little rock between the surface and open sky.
+4. Try the [sunrise approach](http://127.0.0.1:5173/?hour=7&weather=Clear&day=0) and use **N** to compare night lighting. **L** toggles the torch. The **F** free camera and **F3** coordinates also work here.
+
+![Prism Reach in early light](screenshots/stage49b/dawn.jpg)
+
 ## Explore the alien forests
 
 [Start in clear afternoon light](http://127.0.0.1:5173/?day=0&hour=15.75&weather=Clear). Aether Rift is the default, including links with just a seed. A seed changes local terrain detail, planting and species mixes. The major peaks, lake and launch site still follow a shared layout.
@@ -418,6 +429,7 @@ npm.cmd run smoke:lighting
 npm.cmd run smoke:creative
 npm.cmd run smoke:facilities
 npm.cmd run smoke:island
+npm.cmd run smoke:geology
 npm.cmd run bench:dense
 ```
 
@@ -430,6 +442,8 @@ The furniture check generates every object, places the three furnished buildings
 The facilities smoke test uses isolated profiles on both renderers. It checks daytime and nighttime reflections, footstep levels, seating, rest, storage, navigation, blinds, terminal and cockpit gate commands, then reloads and samples frame intervals. Append `-- gpu` or `-- gl` to select one renderer.
 
 The architecture check uses an isolated Vite server and fresh Chrome profiles. It imports legacy records, places the lake house, walks through its door, changes both sides of a wall, reloads the save, operates the shutters and climbs through a new roof hatch. It records 120 exterior frame intervals per renderer. Append `-- gpu` or `-- gl` to check just one.
+
+The geology check visits the southern belt, captures three lighting conditions, samples moving and stationary frame times and checks clearing, a foundation and a rock cut after reload. It exercises the atlas and the Peregrine landing controls on both renderers. Add `-- gpu` or `-- gl` to test one.
 
 The botany check starts on the default island, compares streamed vegetation, tests terrain edits and verifies tree identification, felling, undo, redo and a saved removal after reload. It captures ground and aerial views on both renderers. Use `npm.cmd run smoke:botany -- gpu` or `-- gl` to limit the run.
 

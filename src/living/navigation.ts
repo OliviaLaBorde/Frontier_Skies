@@ -93,6 +93,22 @@ export function navigation(
         refresh()
       }
       list.prepend(card)
+      const reach = region.reefs?.find((r) => r.pad >= 25)
+      if (reach) {
+        const landing = document.createElement('div')
+        landing.className = 'entry'
+        landing.innerHTML =
+          '<button id="prism-reach" class="site-name"><small>MINERAL SHELF　/　' +
+          reach.height +
+          ' m</small><strong>Prism Reach</strong><b>↗</b></button><p>Approach from above the southwest belt. Descend between the crystal fans onto the broad basalt terrace.</p>'
+        landing.querySelector('button')!.onclick = () => {
+          const { x, z, height: altitude } = reach
+          book.mark({ x, z, altitude, label: 'Prism Reach' })
+          map.locate(x, z)
+          refresh()
+        }
+        list.prepend(landing)
+      }
     }
     for (const s of book.sites)
       if (book.visited.has(s.id)) {
