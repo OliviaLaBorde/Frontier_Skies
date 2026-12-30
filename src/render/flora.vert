@@ -11,6 +11,7 @@ uniform vec3 ship;
 uniform vec3 rotorState;
 #endif
 #ifdef HERBS
+uniform float grassRange;
 #ifdef AETHER
 uniform vec4 tracks[8];
 #endif
@@ -18,6 +19,7 @@ uniform vec4 tracks[8];
 #ifdef STAND
 uniform vec3 detailOrigin;
 uniform float detailRadius;
+uniform float canopyRange;
 #endif
 uniform float clockTime;
 #ifdef AETHER
@@ -92,6 +94,7 @@ void main(){
   plantData=vec3(seed,p.y,dst);
   #ifdef STAND
     if(length(root-detailOrigin)<detailRadius)h=0.;
+    if(canopyRange>0.)h*=1.-smoothstep(.8*canopyRange,canopyRange,dst);
     vec3 toEye=eye-root;
     vec3 right=normalize(vec3(-toEye.z,0.,toEye.x)+vec3(.00001,0.,0.));
     #ifdef AETHER
@@ -125,7 +128,7 @@ void main(){
       atlasUV=kind<4.?vec2((kind+uv.x)*.25,.75+uv.y*.25):vec2(.5+.5*uv.x,.5+.25*uv.y);
       #endif
       p.x+=(kind>4.5?.028:.13)*sin(clockTime*1.45+root.x*.81+root.z*.32)*p.y*p.y;
-      p.y*=1.-smoothstep(37.,53.,dst)*step(kind,3.5);
+      p.y*=1.-smoothstep(grassRange*(37./53.),grassRange,dst)*step(kind,3.5);
       plantData.y=position.y;
     #endif
     pos=root+basis*p;

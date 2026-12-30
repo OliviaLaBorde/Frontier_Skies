@@ -25,8 +25,10 @@
 | 4.9D · Procedural generation overhaul | Seven V2 terrain types, versioned seed links, natural tunnels and buildable Elders | Approved |
 | 4.9E · World management | Continue, named saves, adjustable worlds, relief previews, backups and file transfer | Approved |
 | 4.9F · Environmental immersion | Soundscapes, atmospheric detail, wind and downwash | Approved · `eef4b8d` |
-| Before 5 · Creative follow-ups | Seven glow patterns, quieter aircraft, cockpit comfort and free-camera collision | Camera changes in review |
-| 5 · Optimization and polish | Profiling, streaming, controls, saves, usability and final visual polish | Awaiting authorization |
+| Before 5 · Creative follow-ups | Seven glow patterns, quieter aircraft, cockpit comfort and free-camera collision | Approved |
+| 5A · Performance investigation | Frame diagnostics, controlled routes and hardware baselines | Approved |
+| 5B · Graphics controls and draw distance | Independent Custom settings, Long views, Ultra at native and matched comparisons | In review |
+| 5C–5L · Optimization and polish | Streaming, controls, saves, usability and final visual polish | Awaiting authorization |
 
 Free camera supports everyday exploration and an optional pass-through mode for inspection. Keep a separate authorization checkpoint after every stage.
 
@@ -167,7 +169,7 @@ Approved on completion of the audio listening pass. Built on 4.9E commit `bef412
 
 ## 5 · Optimization and polish
 
-**5A at review. 5B awaits authorization.** Keep each letter as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
+**5A approved. 5B at review. 5C awaits authorization.** Keep each letter as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
 
 **A peaceful creative world to spend time in.** Protect the freedom to sit out a rainstorm, drift through a glowing cave, fly with no destination or spend an evening arranging a room. Keep goals voluntary. Avoid urgency, compulsory tutorials, repeated prompts, rewards for staying online or new resource chores. Preserve quiet stretches in the soundscape, true darkness, low-strength pigments and the sense of scale. Prefer steady motion, readable interfaces that recede and reversible actions. Keep creation tools deep without requiring the player to learn every control to enjoy a first flight.
 
@@ -199,7 +201,7 @@ Alongside the stress routes, repeat a quiet visit at each relevant checkpoint. W
 
 #### 5B · Graphics controls and draw distance
 
-The 5A daylight grove at Ultra rendered 2,258 × 1,270 into a 1080p window. Separate scale from distance first. Repeat the grove with native scale and Ultra geometry before settling on a default.
+[Controls](README.md#graphics-and-draw-distance) · [Measured results](PERFORMANCE.md#stage-5b--graphics-controls). Balanced remains the default. Long views extends terrain and Ultra at native removes supersampling. Both shortcuts populate Custom. The 1440p grove comparison favours Long views for exploration.
 
 - Keep Economy, Balanced and Ultra. Add Custom with persistent independent terrain range, vegetation range, full-detail tree distance, grass range and density, shadow range and resolution, water reflections, lighting quality, render scale, adaptive resolution and frame limit.
 - Make the cost of supersampling visible. The current Ultra scale of 0.85 renders roughly 38% more pixels than native. Allow longer sightlines at native or adaptive resolution. Preserve a simple reset and test transitions without losing the current world.

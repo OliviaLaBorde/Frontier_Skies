@@ -27,7 +27,9 @@ import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstr
 import { ResolutionBudget } from './render/response'
 import { FrameProfile } from './render/profile'
 import { graphics } from './render/engine'
-import { environment, presets, type Quality } from './render/environment'
+import { environment } from './render/environment'
+import { activeGraphics, readGraphics, treeRadius, type Graphics } from './render/graphics'
+import { graphicsPanel } from './ui/graphics'
 import { type Region } from './world/field'
 import { clamp } from './world/noise'
 import { terrain } from './world/terrain'
@@ -123,7 +125,6 @@ async function start() {
   body.sync(player.structures)
   const book = await openJournal(saveKey, sites)
   const plants = vegetation(scene, region, env, player.contacts, store.earth.original, store.landscape)
-  let quality: Quality = 'balanced'
   const requested = Number(url.get('hour') ?? book.restHour ?? 15.75)
   const climate = new Climate(
     region.formation?.seeds.climate ?? seed,
@@ -138,36 +139,13 @@ async function start() {
   const drift = driftField(scene, region)
   const rain = rainField(scene, player.structures)
   const budget = new ResolutionBudget()
-  const resolution = element<HTMLSelectElement>('#resolution')
-  try {
-    if (localStorage.getItem('frontier.resolution') === 'native') resolution.value = 'native'
-  } catch {
-    /* Browsing with storage disabled. */
-  }
+  const preferences = readGraphics()
+  let preset = activeGraphics(preferences)
+  let pendingGraphics: Graphics | undefined = preset
   let pendingScale: number | undefined
-  function scaleScene(scale: number) {
-    engine.setHardwareScalingLevel(1 / scale)
-    engine.resize()
-  }
-  resolution.onchange = () => {
-    try {
-      localStorage.setItem('frontier.resolution', resolution.value)
-    } catch {
-      /* Session only. */
-    }
-    budget.reset()
-    pendingScale = undefined
-    if (quality === 'balanced') scaleScene(1)
-  }
-  function settings(q: Quality) {
-    if (q !== quality) {
-      budget.reset()
-      pendingScale = undefined
-      resolution.disabled = q !== 'balanced'
-      quality = q
-      env.setQuality(q)
-    }
-  }
+  const controls = graphicsPanel(preferences, !!region.keel, (next) => {
+    pendingGraphics = next
+  })
   const atlas = navigation(region, book, player, aircraft, climate, () => audio.construction('switch'))
   build.connect(book, climate, atlas)
   const earthworks = terraform(
@@ -200,9 +178,8 @@ async function start() {
     player,
     aircraft,
     build,
-    quality,
+    controls,
     climate,
-    settings,
     atlas,
     earthworks,
     audio.desk,
@@ -241,8 +218,21 @@ async function start() {
     }
     // A resize invalidates the WebGPU canvas texture. Wait until the
     // previous frame has been submitted, before acquiring the next one.
+    if (pendingGraphics) {
+      preset = pendingGraphics
+      pendingGraphics = undefined
+      budget.reset()
+      pendingScale = 1
+      engine.maxFPS = preset.cap || undefined
+      env.setQuality(preset)
+      build.setLightLimit(preset.lights)
+    }
     if (pendingScale !== undefined) {
-      scaleScene(pendingScale)
+      const divisor = preset.scale / pendingScale
+      if (engine.getHardwareScalingLevel() !== divisor) {
+        engine.setHardwareScalingLevel(divisor)
+        engine.resize()
+      }
       pendingScale = undefined
     }
     const now = performance.now(),
@@ -282,11 +272,16 @@ async function start() {
     aircraft.survey = aircraft.occupied && ui.input.keys.has('KeyB')
     view.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1), accumulator / DT, elapsed)
     earthworks.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
-    const preset = presets[quality]
     trace?.mark('tools')
-    const rebuilt = land.update(camera.position, preset.range, first)
+    const rebuilt = land.update(camera.position, preset.terrain / 100, first)
     trace?.mark('terrain')
-    const changed = plants.update(camera.position, preset.range, preset.grass)
+    const changed = plants.update(
+      camera.position,
+      preset.terrain / 100,
+      preset.density / 100,
+      treeRadius(!!region.keel, preset.trees),
+      preset.grassRange,
+    )
     trace?.mark('plants')
     env.setLamp(ui.lamp, aircraft.occupied, aircraft.survey, aircraft.landing)
     const edited = build.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
@@ -302,7 +297,7 @@ async function start() {
       aircraft,
       night,
       cavern.listener.shelter,
-      quality === 'economy',
+      !preset.atmosphere,
       ui.paused ? 0 : Math.min(ms * 0.001, 0.1),
     )
     dust(camera, ui.lamp && !aircraft.occupied, night, build.glow, ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
@@ -368,20 +363,20 @@ async function start() {
         !ui.paused &&
         !document.hidden &&
         period < 1400 &&
-        quality === 'balanced' &&
-        resolution.value === 'auto' &&
-        (build.count >= 48 || cavern.active || budget.scale < 1)
+        preset.adaptive &&
+        (preset.adaptive === 2 || build.count >= 48 || cavern.active || budget.scale < 1)
       ) {
-        const next = budget.sample(period / 1000, frames)
+        const next = budget.sample(period / 1000, frames, preset.cap)
         if (next) pendingScale = next
       }
+      controls.meter(renderer, engine.getRenderWidth(), engine.getRenderHeight(), (frames * 1000) / period)
       ui.panel.readings.textContent = [
         renderer +
           '   ' +
           engine.getRenderWidth() +
           ' × ' +
           engine.getRenderHeight() +
-          (budget.scale < 1 ? ' · Auto ' + Math.round(100 * budget.scale) + '%' : ''),
+          (budget.scale < 1 ? ' · Auto ' + Math.round((100 * budget.scale) / preset.scale) + '%' : ''),
         ((frames * 1000) / period).toFixed(1) + ' FPS   ' + (period / frames).toFixed(2) + ' ms',
         'XYZ    ' +
           (aircraft.occupied ? [aircraft.x, aircraft.y, aircraft.z] : [player.x, player.y, player.z])

@@ -7,17 +7,22 @@ import { createServer } from 'vite'
 import { pacing } from '../src/render/profile.ts'
 import { outpost, lamps, litCave } from './dense-fixture.mjs'
 import { rift, vault, isolate } from './profile-routes.mjs'
+import { graphics, views, lightLevels } from './graphics-browser.mjs'
 
 const args = process.argv.slice(2)
 const gl = args.includes('gl')
 const mode = args.includes('ultra') ? 'ultra' : args.includes('adaptive') ? 'adaptive' : 'native'
 const height = args.includes('1440') ? 1440 : 1080
 const viewport = { width: (height * 16) / 9, height }
-const selected = ['dense', 'rift', 'vault', 'isolate'].filter((name) => args.includes(name))
+const selected = ['dense', 'rift', 'vault', 'isolate', 'graphics', 'views', 'lightLevels'].filter((name) =>
+  args.includes(name),
+)
 if (!selected.length) selected.push('dense', 'rift', 'vault')
 const samples = args.includes('quick') ? 45 : 150
 const dir =
-  'tests/output/5a-' +
+  (selected.some((s) => ['views', 'graphics', 'lightLevels'].includes(s))
+    ? 'tests/output/5b-'
+    : 'tests/output/5a-') +
   [gl ? 'gl' : 'gpu', mode, height, ...selected, samples].join('-') +
   (args.includes('host') ? '-host' : '')
 mkdirSync(dir, { recursive: true })
@@ -56,7 +61,7 @@ const vite = await createServer({
         if (id.endsWith('/src/main.ts'))
           return source.replace(
             'engine.runRenderLoop(frame)',
-            'window.sim={profile,player,store,aircraft,patches,build,scene,engine,region,env,camera,climate,settings,presets,ui,land,cavern,plants};engine.runRenderLoop(frame)',
+            'window.sim={profile,player,store,aircraft,patches,build,scene,engine,region,env,camera,climate,settings:controls.settings,ui,land,cavern,plants};engine.runRenderLoop(frame)',
           )
         if (id.endsWith('/src/build/builder.ts'))
           return source.replace('const canvas =', 'window.project=project;const canvas =')
@@ -170,11 +175,30 @@ async function run(route) {
           weather: climate.weather,
           hour: climate.hour,
           lights: build.lights,
+          graphics: document.querySelector('#quality').value,
+          options: Object.fromEntries(
+            [...document.querySelectorAll('#graphics [id^="gfx-"]')]
+              .filter((e) => e instanceof HTMLInputElement || e instanceof HTMLSelectElement)
+              .map((e) => [e.id.slice(4), +e.value]),
+          ),
+          detail: landCounts(),
           build: build.count,
           shelter: cavern.listener.shelter,
           buffer: [engine.getRenderWidth(), engine.getRenderHeight()],
           heap: performance.memory?.usedJSHeapSize,
           meshes: scene.meshes.length,
+        }
+        function landCounts() {
+          const { land, env } = window.sim
+          const count = (material) =>
+            scene.meshes
+              .filter((m) => m.material === material && m.isEnabled())
+              .reduce((n, m) => n + m.thinInstanceCount, 0)
+          return {
+            tiles: land.tiles.filter((t) => t.level === 0).length,
+            trees: count(env.trees),
+            herbs: count(env.herbs),
+          }
         }
       },
       { samples, motion, capture },
@@ -229,7 +253,12 @@ async function run(route) {
     return data
   }
   try {
-    const world = route === 'dense' ? 'kestrel' : route === 'vault' ? 'aether-v2&type=archipelago' : 'aether'
+    const world =
+      route === 'dense' || route === 'lightLevels'
+        ? 'kestrel'
+        : route === 'vault'
+          ? 'aether-v2&type=archipelago'
+          : 'aether'
     const url = '?seed=71403&hour=15.75&day=0&weather=Clear&world=' + world + (gl ? '&renderer=webgl' : '')
     await page.addInitScript(
       (mode) => localStorage.setItem('frontier.resolution', mode === 'adaptive' ? 'auto' : 'native'),
@@ -299,7 +328,7 @@ async function run(route) {
         await cave()
         await bench('cave-repeat')
       }
-    } else await { rift, vault, isolate }[route](api)
+    } else await { rift, vault, isolate, graphics, views, lightLevels }[route](api)
     assert.deepEqual(errors, [])
   } finally {
     await page.close()

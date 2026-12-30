@@ -49,6 +49,15 @@ export class LightRig {
   private slots: (Slot | undefined)[] = Array(capacity)
   private focused = ''
   private stale = true
+  private limit = steadyLights
+  setLimit(limit: number) {
+    if (limit === this.limit) return
+    // Pack active fixtures into the first shader groups when reducing
+    // quality. Leave four extra atlas slots for the usual crossfades.
+    if (limit < this.limit) this.slots.fill(undefined)
+    this.limit = limit
+    this.stale = true
+  }
   private lastNight = -1
   private revision = -1
   private elapsed = 1
@@ -158,7 +167,7 @@ export class LightRig {
       this.lastEye = { x: eye.x, y: eye.y, z: eye.z }
       this.lastAim = { ...look }
       const prior = new Set(this.slots.map((s) => s?.lamp.part.id))
-      const localBoxes = this.sources.length > steadyLights ? blockers(this.site, eye) : []
+      const localBoxes = this.sources.length > this.limit ? blockers(this.site, eye) : []
       const candidates = []
       for (const lamp of this.sources) {
         const x = lamp.x - eye.x,
@@ -185,8 +194,9 @@ export class LightRig {
       // slots for distinct areas ahead so one bright room cannot starve a corridor.
       const cells = new Set<string>()
       const cell = (p: XYZ) => [Math.floor(p.x / 12), Math.floor(p.y / 6), Math.floor(p.z / 12)].join(',')
-      if (candidates.length > steadyLights) {
-        for (const { lamp } of candidates.slice(0, steadyLights - 10)) {
+      if (candidates.length > this.limit) {
+        const reserve = Math.round((10 * this.limit) / steadyLights)
+        for (const { lamp } of candidates.slice(0, this.limit - reserve)) {
           cells.add(cell(lamp))
           wanted.set(lamp.part.id, lamp)
         }
@@ -194,17 +204,18 @@ export class LightRig {
           if (!ahead || cells.has(cell(lamp))) continue
           cells.add(cell(lamp))
           wanted.set(lamp.part.id, lamp)
-          if (wanted.size === steadyLights) break
+          if (wanted.size === this.limit) break
         }
       }
       for (const { lamp } of candidates) {
-        if (wanted.size === steadyLights) break
+        if (wanted.size === this.limit) break
         wanted.set(lamp.part.id, lamp)
       }
       // Pair every outgoing slot with a free slot for the incoming lamp.
       // Turning around between two full banks should never dim the entire room.
       const leaving: Slot[] = []
-      const maxLeaving = capacity - wanted.size
+      const slotLimit = this.limit + (capacity - steadyLights)
+      const maxLeaving = slotLimit - wanted.size
       const ranks = new Map(candidates.map(({ lamp }, i) => [lamp.part.id, i]))
       for (let i = 0; i < capacity; i++) {
         const slot = this.slots[i]
@@ -230,7 +241,7 @@ export class LightRig {
       })
       for (const lamp of wanted.values()) {
         const i = this.slots.findIndex((v) => !v)
-        if (i === -1) {
+        if (i === -1 || i >= slotLimit) {
           this.elapsed = 1
           break
         }

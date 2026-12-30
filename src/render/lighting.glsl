@@ -46,6 +46,8 @@ uniform sampler2D field;
 uniform sampler2D shadowMap;
 uniform mat4 lightVP;
 uniform vec3 lightCenter;
+uniform float shadowRadius;
+uniform float shadowOffset;
 float sat(float x){return clamp(x,0.,1.);}
 uniform vec4 caveOrigin;
 uniform vec4 caveEye;
@@ -306,10 +308,10 @@ float shadowTap(vec2 uv,float depth) {
 }
 float shadow(vec3 p,vec4 info){
   vec2 coord=(lightVP*vec4(p,1.)).xy*.5+.5;
-  float nearWeight=1.-smoothstep(50.,76.,length(p-eye));
+  float nearWeight=1.-smoothstep(shadowRadius*(50./76.),shadowRadius,length(p-eye));
   
   float d=.5-dot(p-lightCenter,sun)/512.;
-  vec2 e=vec2(.00033,0.);
+  vec2 e=vec2(shadowOffset,0.);
   float occluded=(shadowTap(coord+e.xy,d)+shadowTap(coord-e.xy,d)+shadowTap(coord+e.yx,d)+shadowTap(coord-e.yx,d))*.25;
   return (1.-.72*skyState.x)*mix(info.a,max(occluded,info.a*smoothstep(.2,.9,info.a)*.46),nearWeight);
 }

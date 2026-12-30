@@ -729,6 +729,7 @@ export async function builder(
       return palette || tuning
     },
     glow: () => view.rig.ambient(camera.position),
+    setLightLimit: (limit: number) => view.rig.setLimit(limit),
     get lights() {
       return view.rig.count + ' / ' + view.rig.total + ' powered'
     },

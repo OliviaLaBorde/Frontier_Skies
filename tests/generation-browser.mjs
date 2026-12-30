@@ -14,7 +14,7 @@ const vite = await createServer({
         if (id.endsWith('/src/main.ts'))
           return source.replace(
             'engine.runRenderLoop(frame)',
-            'window.sim={player,store,patches,aircraft,plants,engine,climate,book,region,settings,camera,scene,build};engine.runRenderLoop(frame)',
+            'window.sim={player,store,patches,aircraft,plants,engine,climate,book,region,settings:controls.settings,camera,scene,build};engine.runRenderLoop(frame)',
           )
         if (id.endsWith('/src/build/builder.ts'))
           return source.replace('const canvas =', 'window.project=project;const canvas =')

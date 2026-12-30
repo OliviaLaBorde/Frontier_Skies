@@ -20,6 +20,7 @@ import { rimApron } from './island'
 import { ground, slope, refinements, HALF, SIZE, STEP, START, APRON, type Region } from './field'
 import { hash, random, noise, smooth } from './noise'
 import type { Environment } from '../render/environment'
+import { treeRadius } from '../render/graphics'
 import {
   chance,
   fitsEdit,
@@ -250,12 +251,12 @@ export function vegetation(
     }
     return (targets = result)
   }
-  function forest(p: Vector3, range: number) {
-    const radius = (alien ? 99 : 83) * range
+  function forest(p: Vector3, radius: number) {
+    const search = Math.max(64, radius)
     env.stands.setVector3('detailOrigin', p.clone()).setFloat('detailRadius', radius)
     const detail: number[][] = variants.map(() => [])
-    for (let j = Math.floor((p.z - radius) / 64); j <= (p.z + radius) / 64; j++) {
-      for (let l = Math.floor((p.x - radius) / 64); l <= (p.x + radius) / 64; l++) {
+    for (let j = Math.floor((p.z - search) / 64); j <= (p.z + search) / 64; j++) {
+      for (let l = Math.floor((p.x - search) / 64); l <= (p.x + search) / 64; l++) {
         for (const i of grove.get(l + j * 128) ?? []) {
           const x = trees[i],
             y = trees[i + 1],
@@ -487,7 +488,20 @@ export function vegetation(
     }
     return result
   }
-  function appendHerbs(target: number[], herbs: number[], cx: number, cz: number) {
+  function appendHerbs(
+    target: number[],
+    herbs: number[],
+    cx: number,
+    cz: number,
+    shrubs: boolean,
+    grass: boolean,
+  ) {
+    // Shrubs precede grass in every scatter cell, including after projection.
+    if (!shrubs || !grass) {
+      let boundary = 0
+      while (boundary < herbs.length && herbs[boundary + 7] === 4) boundary += 16
+      herbs = shrubs ? herbs.slice(0, boundary) : herbs.slice(boundary)
+    }
     if (contacts.structures?.entries.size) {
       const decks = [...contacts.structures.near(cx * 16 + 8, cz * 16 + 8, 9)].flatMap((e) =>
         e.boxes.filter((b) => b.w >= 1.9 && b.d >= 1.9),
@@ -530,13 +544,27 @@ export function vegetation(
     lastZ = Infinity,
     lastY = Infinity,
     previousDensity = 0,
+    previousRange = 0,
+    previousRadius = 0,
+    previousGrass = 0,
     count = 0,
     depositsDrawn = 0
-  function update(p: Vector3, range: number, density: number) {
+  function update(
+    p: Vector3,
+    range: number,
+    density: number,
+    radius = treeRadius(alien, range * 100),
+    grassRange = 53,
+  ) {
     const cx = Math.floor(p.x / 16),
       cz = Math.floor(p.z / 16)
     const revision = contacts.structures?.coverRevision ?? 0
-    const changed = density !== previousDensity || lastRevision !== revision
+    const changed =
+      density !== previousDensity ||
+      lastRevision !== revision ||
+      range !== previousRange ||
+      radius !== previousRadius ||
+      grassRange !== previousGrass
     lastRevision = revision
     if (cx === lastX && cz === lastZ && Math.abs(p.y - lastY) < 12 && !changed) return false
     if (density !== previousDensity) cells.clear()
@@ -544,9 +572,12 @@ export function vegetation(
     lastZ = cz
     lastY = p.y
     previousDensity = density
+    previousRange = range
+    previousRadius = radius
+    previousGrass = grassRange
     targets = undefined
     contacts.clear()
-    const detailedTrees = forest(p, range)
+    const detailedTrees = forest(p, radius)
     const herbs: number[] = [],
       rock: number[] = []
     const active = new Set<string>()
@@ -561,7 +592,9 @@ export function vegetation(
           cells.set(key, cell)
           const data = (cell.projected ??= project(cell.base, x, z))
           rock.push(...data.rock)
-          if (d < 4.45) appendHerbs(herbs, data.herbs, x, z)
+          // Allow a diagonal cell of slack as the camera moves inside its cell.
+          const grass = d <= grassRange / 16 + Math.SQRT2
+          if (d < 4.45 || grass) appendHerbs(herbs, data.herbs, x, z, d < 4.45, grass)
         }
     }
     for (const key of cells.keys()) if (!active.has(key)) cells.delete(key)

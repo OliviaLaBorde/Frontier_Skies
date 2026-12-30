@@ -1,3 +1,53 @@
+# Stage 5B · Graphics controls
+
+**Try Long views first.** At 1440p on this machine, it held 60 FPS in the grove with all 73 Ultra fine terrain tiles, 318 full trees and Balanced ground cover. Ultra at native kept all 450 Ultra trees and reached 53.9 FPS. Balanced remains the default to leave room for construction, weather and movement.
+
+## Matched grove pans
+
+Chrome 159.0.8154.113, Windows, hardware WebGPU on a GTX 1660 Ti with an i7-11700F. Headless Chrome, 60 Hz observed ceiling, seed 71403, Aether Rift, clear 15:45, camera at (−244, 82, −632). Same initial yaw, pitch and 0.002 radian turn per frame as 5A. The harness selects each setting through the menu and resumes before sampling 150 frames per pan. Adaptive resolution is off for the comparisons. Screenshots come after each measurement.
+
+| Profile | 1080p scene size | 1080p GPU ms | 1440p scene size | 1440p GPU ms | 1440p FPS | 1440p p95 ms |
+| --- | --- | ---: | --- | ---: | ---: | ---: |
+| Economy | 1422 × 800 | 5.44 | 1896 × 1066 | 7.55 | 60.0 | 16.9 |
+| Balanced | 1920 × 1080 | 9.72 | 2560 × 1440 | 15.38 | 60.0 | 16.8 |
+| Long views | 1920 × 1080 | 10.18 | 2560 × 1440 | 15.71 | 60.0 | 16.8 |
+| Ultra at native | 1920 × 1080 | 12.96 | 2560 × 1440 | 18.83 | 53.9 | 33.3 |
+| Ultra | 2258 × 1270 | 16.37 | 3011 × 1694 | 23.21 | 42.5 | 33.4 |
+
+All five 1080p pans averaged 60 FPS. The Balanced repeats measured 9.77 and 15.16 GPU ms at 1080p and 1440p respectively. These are short, settled views. The test excludes slider-release costs and travel across streaming boundaries. Small differences within a few tenths of a millisecond can be noise. GPU timers are asynchronous and returned 22–150 samples per run. Host GPU load was 2% before both suites, 1% after 1080p and 26% after 1440p.
+
+## Individual controls
+
+Each row starts with Balanced at 1080p. Compare shadow rows with the forced refresh row, and the night pair with each other.
+
+| Change | GPU ms | Visible or measured difference |
+| --- | ---: | --- |
+| Terrain 212 → 286 m | 10.18 | 69 → 73 fine tiles. Farther ridges keep their shape longer. |
+| Full trees 99 → 134 m | 9.89 | 318 → 450 full tree instances, with about 655k more submitted triangles. |
+| Distant vegetation 400 m | 9.05 | Fewer silhouettes across the lake. The vertex fade leaves the global card count unchanged. |
+| Grass reach 25 m | 9.15 | 29,687 → 12,889 instances on the shared herbs material. |
+| Grass density 50% | 9.26 | 15,065 instances on that material, retaining the 53 m reach. |
+| Sky only | 7.34 | About 258 → 134 draws. Compare [scene reflections](screenshots/stage5b/long-views.jpg) and [sky colour](screenshots/stage5b/sky.jpg). The example with scene reflections uses Long views. |
+| Force shadow refresh | 10.20 | 76 m radius, 1536² map. |
+| Force refresh at 120 m | 10.06 | Wider, softer coverage with the same number of texels. |
+| Force refresh at 2048² | 10.40 | Denser samples over the original 76 m. |
+| Night marsh, Full / Light | 10.75 / 10.62 | Light removes bloom and thins the drifting particles. Little measurable difference here. |
+
+The separate Kestrel lamp room uses the 5A fixture of 735 pieces and 140 powered fixtures. High, Medium and Low allowed 28, 20 and 12 steady lights. At 1080p they averaged **57.3, 60 and 60 FPS** (17.25, 16.13 and 14.50 GPU ms). At 1440p they reached **36.0, 38.1 and 42.1 FPS** (27.70, 26.12 and 23.88 GPU ms). The high repeat was 35.7 FPS at 1440p. A pan may show up to four fading lights above budget. Each settled count was checked. Lower lighting helps, but native 1440p still strains this scene. Keep adaptive resolution available.
+
+In separate graphics checks the 30 FPS limit averaged 30.2 FPS on WebGPU at 1440p and 30.0 on WebGL 2 at 1080p. Neither intentionally limited run triggered downscaling. At maximum distance and 125% scene scale, adaptive resolution on Everywhere reached 95% on WebGPU at 1440p. Turning adaptive off restored the requested 125%. The WebGL 2 check remained at 125% in its smaller viewport.
+
+[38 recorded runs](tests/baselines/stage-5b.csv) · [Graphics panel](screenshots/stage5b/graphics.jpg) · [Player controls](README.md#graphics-and-draw-distance)
+
+Run one command at a time. The 1440p suite now also includes the two night atmosphere pans added during the 1080p repeat. Only the 1080p set includes those two rows in this baseline. The graphics checks use their own temporary saves.
+
+```powershell
+npm.cmd run bench:profile -- host views lightLevels photos
+npm.cmd run bench:profile -- host views lightLevels 1440 photos
+npm.cmd run bench:profile -- graphics 1440 photos
+npm.cmd run bench:profile -- gl graphics photos
+```
+
 # Stage 5A · Frame pacing baseline
 
 These numbers describe a specific desktop and test profile. Use repeated runs at matching buffer sizes before accepting a performance change. The game retains the original lighting, streaming budgets, simulation and quality defaults.

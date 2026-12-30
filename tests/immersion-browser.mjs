@@ -14,7 +14,7 @@ const vite = await createServer({
         if (id.endsWith('/src/main.ts'))
           return source.replace(
             'engine.runRenderLoop(frame)',
-            'window.sim={player,store,patches,aircraft,plants,engine,climate,book,region,settings,camera,scene,build,cavern,air,drift,ui,worlds};engine.runRenderLoop(frame)',
+            'window.sim={player,store,patches,aircraft,plants,engine,climate,book,region,settings:controls.settings,camera,scene,build,cavern,air,drift,ui,worlds};engine.runRenderLoop(frame)',
           )
         if (id.endsWith('/src/audio/sound.ts'))
           return source.replace(

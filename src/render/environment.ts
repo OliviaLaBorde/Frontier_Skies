@@ -51,12 +51,7 @@ import vehicleFrag from './airframe.frag?raw'
 import structureFrag from './outpost.frag?raw'
 import grade from './grade.frag?raw'
 
-export type Quality = 'economy' | 'balanced' | 'ultra'
-export const presets = {
-  economy: { scale: 1.35, water: 512, shadow: 1024, range: 0.72, grass: 0.5 },
-  balanced: { scale: 1, water: 896, shadow: 1536, range: 1, grass: 1 },
-  ultra: { scale: 0.85, water: 1280, shadow: 2048, range: 1.35, grass: 1.4 },
-}
+import type { Graphics } from './graphics'
 export type Environment = ReturnType<typeof environment>
 
 export function environment(scene: Scene, camera: FreeCamera, region: Region) {
@@ -255,6 +250,11 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
           'mirrorPass',
           'lightVP',
           'lightCenter',
+          'shadowRadius',
+          'shadowOffset',
+          'planar',
+          'canopyRange',
+          'grassRange',
           'reflectionVP',
           'detailOrigin',
           'detailRadius',
@@ -601,15 +601,29 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     maskHour = -10
     shadow.resetRefreshCounter()
   }
-  function setQuality(q: Quality) {
-    economical = q === 'economy'
-    const setting = presets[q]
-    const engine = scene.getEngine()
-    engine.setHardwareScalingLevel(setting.scale)
-    engine.resize()
-    mirror.resize({ width: setting.water, height: (setting.water * 9) / 16 })
-    shadow.resize(setting.shadow)
-    shadow.resetRefreshCounter()
+  let planar = true
+  function setQuality(setting: Graphics) {
+    economical = !setting.atmosphere
+    // Retain the render list and sampler when switching to sky reflection.
+    // Removing the target skips the second scene pass entirely.
+    planar = setting.water > 0
+    const index = scene.customRenderTargets.indexOf(mirror)
+    if (!planar && index >= 0) scene.customRenderTargets.splice(index, 1)
+    if (planar && index < 0) scene.customRenderTargets.push(mirror)
+    if (planar && mirror.getSize().width !== setting.water)
+      mirror.resize({ width: setting.water, height: (setting.water * 9) / 16 })
+    if (planar) mirror.resetRefreshCounter()
+    lake.setFloat('planar', +planar)
+    stands.setFloat('canopyRange', setting.canopy)
+    for (const mat of [herbs, glassLeaves]) mat?.setFloat('grassRange', setting.grassRange)
+    if (shadow.getSize().width !== setting.shadow) shadow.resize(setting.shadow)
+    // The shadow camera can trail the eye by 12 m between refreshes.
+    const extent = setting.shadowRange + 12
+    light.orthoLeft = light.orthoBottom = -extent
+    light.orthoTop = light.orthoRight = extent
+    for (const mat of all)
+      mat.setFloat('shadowRadius', setting.shadowRange).setFloat('shadowOffset', 0.5 / setting.shadow)
+    center.setAll(1e5)
   }
   function viewpoint(isMirror: boolean) {
     for (const mat of all)
@@ -645,6 +659,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     if (region.keel) water.setEnabled(camera.position.y >= -64)
     const now = performance.now()
     if (
+      planar &&
       !enclosed &&
       (!region.keel || camera.position.y >= -64) &&
       (now - lastMirror >= 48 ||

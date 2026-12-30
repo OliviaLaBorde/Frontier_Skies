@@ -1,5 +1,9 @@
 # Assets and licensing
 
+## Stage 5B
+
+The graphics panel and lake views in `screenshots/stage5b/` are original in-game Chrome captures on the seeded Aether Rift. The lightweight sky reflection reuses the game's existing procedural sky colours and noise. No new external assets or licences.
+
 ## Stage 5A
 
 `tests/fixtures/seven-lights.frontier.json.gz` is a compressed, original test world from the seven-pattern painting route in `tests/landscape-browser.mjs`. It contains the Archipelago recipe, a viewpoint and luminous paint. The images in `screenshots/stage5a/` are original browser captures. No personal save or third-party assets were added.

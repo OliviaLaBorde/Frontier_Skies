@@ -1,5 +1,15 @@
 # Architecture
 
+## Graphics preferences
+
+`render/graphics.ts` defines stock profiles and validates each stored field against the same ranges and choices used by `ui/graphics.ts`. The local key `frontier.graphics.v1` holds the active profile, the Balanced adaptive switch and one Custom snapshot. The legacy `frontier.resolution` preference supplies the initial switch. There are no world schema changes. The panel previews slider values during a drag and queues changes on release.
+
+`main.ts` applies the latest request before the next scene frame. It resets adaptive pressure, sets Babylon's render cap and divides the chosen hardware scaling level by the adaptive fraction. Low caps adjust pressure thresholds so an intentional 30 FPS limit does not force a resolution drop. The fixed simulation tick stays at 90 Hz. Adaptive samples exclude paused play and follow the existing outpost (48+ parts) and active cave gate, or run everywhere by choice.
+
+Terrain scales the three existing tile thresholds and mineral detail. Forest mesh selection and the matching crown shader share one tree radius, with a separate minimum 64 m contact search. Grass range changes the selected cells and vertex fade. Density rebuilds deterministic scatter. Shrubs keep their original extent. The distant forest control fades the existing card batch in the vertex shader, so it can cut pixel work while the global instance buffer stays resident.
+
+The sun camera covers the selected radius plus 12 m of travel slack. Changing quality refreshes its matrix and filter spacing. Sky-only water removes the mirror target from the scene schedule and keeps its sampler and render list ready to restore. The lighting rig limits direct contributors to 12, 20 or 28 plus four transition slots. Reduced limits repack the active shader groups without modifying powered fixtures or shortening the light selection range.
+
 ## Frame profiling
 
 `render/profile.ts` owns a bounded 240-frame history. F3 controls collection and Babylon GPU timer queries. WebGPU requests the timestamp feature through Babylon's adapter-supported feature filter. WebGL uses the engine query extension. Count a GPU result only when its counter advances, convert nanoseconds to milliseconds and keep it independent from the CPU frame it arrives in. A GPU timestamp interval can include stalls and idle time between submissions. Missing samples remain absent.
@@ -156,7 +166,7 @@ The base grid is 1,025² samples, 4 m apart. `terrain.ts` keeps 16 × 16 terrain
 
 ## Graphics
 
-`src/render/engine.ts` prefers Babylon WebGPU and falls back to WebGL 2 at initialization. Vite copies the installed Babylon shader compiler scripts and WASM to the local public directory. Both renderers use the same GLSL sources. `environment.ts` owns texture loading, pass registration, graphics presets, sun direction, reflection camera, shadow camera and post-process.
+`src/render/engine.ts` prefers Babylon WebGPU and falls back to WebGL 2 at initialization. Vite copies the installed Babylon shader compiler scripts and WASM to the local public directory. Both renderers use the same GLSL sources. `environment.ts` owns texture loading, pass registration, sun direction, reflection camera, shadow camera and post-process.
 
 - Surface shading blends texture samples by height, slope, cover and noise. Rock uses triplanar projection. Lighting uses a directional sun, sky fill, height-dependent haze, terrain occlusion and distant crown shadows. Changing the hour recomputes the terrain horizon sweep.
 - A cached orthographic map covers 176 m around the observer for local tree and rock shadows. A reflected camera draws scenery to a second target for the lake. Animated wave gradients perturb the reflection and view angle controls its weight.

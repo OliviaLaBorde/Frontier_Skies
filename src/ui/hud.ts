@@ -3,7 +3,7 @@ import type { navigation } from '../living/navigation'
 import type { Climate, Mode } from '../living/climate'
 import type { Builder } from '../build/builder'
 import type { Explorer } from '../sim/explorer'
-import type { Quality } from '../render/environment'
+import type { graphicsPanel } from './graphics'
 import { cameraClear } from '../sim/freeCamera'
 import { controls } from '../sim/input'
 import { ASSISTS, type Aircraft, type Assist } from '../flight/aircraft'
@@ -22,9 +22,8 @@ export function hud(
   player: Explorer,
   aircraft: Aircraft,
   build: Builder,
-  quality: Quality,
+  graphics: ReturnType<typeof graphicsPanel>,
   climate: Climate,
-  settings: (q: Quality) => void,
   atlas: ReturnType<typeof navigation>,
   earthworks: ReturnType<typeof terraform>,
   desk: SoundMixer,
@@ -96,8 +95,7 @@ export function hud(
     modeSwitch(false, false)
   }
   scheme.onchange = () => modeSwitch(scheme.value === 'Relaxed')
-  const selector = element<HTMLSelectElement>('#quality'),
-    slider = element<HTMLInputElement>('#sun')
+  const slider = element<HTMLInputElement>('#sun')
   const clock = element('time'),
     output = element('label[for="sun"] output'),
     mode = element('#mode'),
@@ -113,7 +111,6 @@ export function hud(
     }
     tape.append(tick)
   }
-  selector.value = quality
   const weather = element<HTMLSelectElement>('#weather'),
     cycle = element<HTMLSelectElement>('#cycle')
   const air = element('#airflow'),
@@ -141,15 +138,15 @@ export function hud(
     else dayHour = h
     time()
   }
-  selector.onchange = () => settings(selector.value as Quality)
   function show(open: boolean) {
     if (open && document.pointerLockElement) document.exitPointerLock()
+    if (!open) graphics.close()
     body.classList.toggle('settings', open)
     input.clear()
   }
   let returnToGame = false
   const mixer = soundPanel(desk, diag, toggleDiagnostics)
-  const panel = performancePanel(diag, profile)
+  const panel = performancePanel(diag, profile, graphics.describe)
   function toggleDiagnostics() {
     diag.hidden = !diag.hidden
     panel.reset()

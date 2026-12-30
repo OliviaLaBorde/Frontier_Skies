@@ -1,6 +1,17 @@
+# Stage 5B · Graphics controls and draw distance
+
+**Ready for review.** Stage 5A is committed locally as `3cb74e3`. Stage 5B is uncommitted. No push or deployment. Stop here before 5C.
+
+- [Launch locally](http://127.0.0.1:5173/) and try **H → Tune graphics → Long views → Resume**. This keeps Balanced trees and extends the terrain bands to Ultra distances. Try **Ultra at native** for more detailed trees. The meter separates scene size from pixel cost. **F3 → Copy stats** includes graphics choices.
+- [Controls](README.md#graphics-and-draw-distance) · [Panel](screenshots/stage5b/graphics.jpg) · [Long views](screenshots/stage5b/long-views.jpg) · [Measurements](PERFORMANCE.md#stage-5b--graphics-controls) · [38-run CSV](tests/baselines/stage-5b.csv).
+- Balanced is still the default. Settings persist per browser origin, independent of saves. Switching presets keeps one Custom slot. Each edit or shortcut replaces it. Reset clears the slot and restores Balanced with adaptive scaling for construction and caves.
+- Hardware WebGPU on the GTX 1660 Ti, 1440p grove pan, 150 frames each. Long views averaged 60 FPS, Ultra at native 53.9 and stock Ultra 42.5. At 1080p all three reached the 60 Hz ceiling. In the 735-part synthetic Kestrel cave the 1440p average went from 36 FPS at 28 steady lights to 42.1 at 12. This is a stress fixture. The player's own coastal world was not tested.
+- Passed 165 Node tests, both production builds, local Pages preview including named saves, and Chrome graphics checks on hardware WebGPU and WebGL 2. Browser checks cover 720p panel scrolling, reflection and shadow targets, stationary contacts, zero density, Custom restoration, reload with 65 saved parts and reset. At a 30 FPS cap the two checks averaged 30.2 and 30.0 FPS with native scale retained. Under high load WebGPU at 1440p reduced a 125% ceiling to 95% and returned to 125% on disabling adaptive.
+- Known limits include a possible pause while rebuilding scatter on density edits, a resident distant forest buffer even when fading distant trees, and lower visual accuracy with Sky only. Full trees still switch in batches. Scope 5C around streaming and canopy transitions after approval. The dense lighting case remains a 5D target.
+
 # Stage 5A · Performance investigation and diagnostics
 
-**Ready for review.** The preceding camera and roadmap checkpoint is local commit `61fd9cf`. Stage 5A changes are uncommitted. No push or deployment. Wait for approval before 5B.
+**Approved** and committed locally as `3cb74e3` following camera and roadmap checkpoint `61fd9cf`.
 
 - [Open the local game](http://127.0.0.1:5173/) and press **F3** during play. The new chart shares the overlay with the mixer. **Copy stats** includes recent pacing, render sizes, GPU samples, scene counts and location. See [controls](README.md#frame-diagnostics), [the captured panel](screenshots/stage5a/diagnostics.jpg) and [the measurement report](PERFORMANCE.md).
 - The profiler is opt-in. No change to gameplay, graphics defaults, lighting range, simulation frequency, audio mix or save data. The harness builds isolated synthetic outposts and uses a compressed Seven Lights review fixture.
@@ -8,7 +19,7 @@
 - Mixer checks passed on both renderers, including isolation, recording and reloading. Keep the two Babylon timer query modules in Vite's dependency list. Late discovery during the first mixer run invalidated in-flight module requests. The startup fix passed the rerun and both production builds.
 - On the GTX 1660 Ti the 1080p native WebGPU lamp room averaged 56.6 FPS and fell to 35.7 FPS at 1440p. Adaptive at 1440p averaged 54.9 FPS at a 1945 × 1094 internal resolution. The 1% low remained around 30 FPS. On Ultra at 1080p the lamp room averaged 43.5 FPS. The day grove used 16.50 GPU ms on Ultra and 13.41 ms at the same detail with native scale.
 - Early runs shared the GPU with a busy desktop Chrome process and produced extreme stalls. The later repeats in the CSV are the comparison set. The 1080p native WebGPU repeat began at 40% utilization and finished at 1%. All other comparison runs began at 2% and finished at 1%. Refresh limits, short samples and differing background load rule out a general 60 FPS guarantee. Test the player's own coastal layout separately. No personal browser sessions were changed.
-- Next proposed work is 5B. Decouple supersampling from range, retain the current presets and compare on the same camera route. Recheck reflection submissions, terrain, foliage and shadow refreshes in 5C. Revisit input response and the 100 ms cap in 5E.
+- Recheck reflection submissions, terrain, foliage and shadow refreshes in 5C. Revisit input response and the 100 ms cap in 5E.
 
 # Stage 4.9F · Environmental immersion
 

@@ -1,7 +1,7 @@
 import { pacing, type FrameProfile } from '../render/profile'
 import './performance.css'
 
-export function performancePanel(host: HTMLElement, profile: FrameProfile) {
+export function performancePanel(host: HTMLElement, profile: FrameProfile, graphics: () => string) {
   const readings = document.createElement('div')
   const panel = document.createElement('section')
   panel.id = 'timings'
@@ -94,20 +94,12 @@ export function performancePanel(host: HTMLElement, profile: FrameProfile) {
         ' active meshes   JS heap ' +
         (heap ? '≈ ' + Math.round(heap.usedJSHeapSize / 1048576) + ' MiB' : 'n/a'),
     ].join('\n')
-    const option = (id: string) => document.querySelector<HTMLSelectElement>(id)?.value
     snapshot = [
       'Frontier Skies · ' +
         document.querySelector('#world-name')?.textContent +
         ' · ' +
         document.querySelector('time')?.textContent,
-      option('#quality') +
-        ' · ' +
-        option('#resolution') +
-        ' · ' +
-        innerWidth +
-        ' × ' +
-        innerHeight +
-        ' window',
+      graphics() + ' · ' + innerWidth + ' × ' + innerHeight + ' window',
       readings.innerText,
       stats.n +
         ' frames · ' +

@@ -4,7 +4,23 @@ uniform vec3 ship;
 uniform vec3 rotorState;
 uniform mat4 reflectionVP;
 uniform sampler2D reflection;
+uniform float planar;
 uniform sampler2D sandTex;
+// Sky-only mode follows the same sun, moon and wind as the sky dome.
+// Approximate the broad cloud layer with two taps instead of a reflected scene.
+vec3 skyReflection(vec3 d){
+  float y=max(.001,d.y);
+  float edge=exp(-4.5*y);
+  vec3 zenith=mix(vec3(.152,.21,.38),vec3(.162,.356,.553),noon());
+  vec3 day=mix(zenith,horizon(d),edge);
+  day+=solar()*.27*pow(sat(dot(d,sunDisk)),18.);
+  vec2 uv=d.xz/(y+.036)*2.2+vec2(2.03,41.7)-breeze.zw*.00185;
+  float cloud=.68*noise2(uv)+.32*noise2(mat2(.83,.56,-.56,.83)*uv*2.16+31.7);
+  float cover=smoothstep(.54,.8,cloud)*smoothstep(.01,.29,y);
+  vec3 night=mix(vec3(.025,.043,.102),nightHorizon(d),edge);
+  vec3 sky=mix(mix(day,vec3(.86,.87,.9),cover*.69),night,darkness);
+  return mix(sky,weatherColor(),sat(skyState.x*.74+skyState.y*.27+skyState.z*.95));
+}
 // Sample the same diagonal as field.coarse. Bilinear interpolation across
 // four heights can draw a sharp triangle of opaque water on a shallow bank.
 float bankDepth(vec2 p){
@@ -61,7 +77,7 @@ void main(){
   vec2 offset=wave*vec2(.013,.039)*(.38+smoothstep(0.,65.,dist));
   vec2 margin=min(screen,1.-screen);
   offset*=smoothstep(vec2(0.),vec2(.038,.085),margin);
-  vec3 refl=texture2D(reflection,clamp(screen+offset,.002,.998)).rgb;
+  vec3 refl=planar>.5 ? texture2D(reflection,clamp(screen+offset,.002,.998)).rgb : skyReflection(reflect(d,n));
   vec3 deep=mix(vec3(.112,.464,.425),vec3(.034,.247,.308),smoothstep(.55,8.,depth));
   #ifdef SURVEY
   deep=mix(deep,mix(vec3(.015,.41,.35),vec3(.155,.17,.42),.5+.5*worldTint),.64);

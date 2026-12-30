@@ -23,6 +23,27 @@ Open [Frontier Skies](http://127.0.0.1:5173/) on the same machine. Click **Click
 - [Try a different seed at sunrise](http://127.0.0.1:5173/?seed=1618&hour=7). The default seed is `71403`. Hours use decimal local scene time from 0 to 24. [Start at night](http://127.0.0.1:5173/?hour=22.5) or press **N** in the game.
 - `npm.cmd run build` checks types and builds `dist/`. Run `npm.cmd run preview` for a local production preview. Serve from the site root over localhost or HTTPS. Opening the HTML file directly does not support the worker and module loading.
 
+## Graphics and draw distance
+
+Press **H → Tune graphics**. The simulation pauses while you preview the scene. Drag a slider and release to apply it. **Resume** returns to play, and **F3 → Copy stats** includes the selected graphics values.
+
+- Try **Long views** first for flight. It extends the fine terrain band from 212 to 286 m and pushes out the two farther bands. It keeps Balanced trees, grass, shadows, water and your Balanced resolution preference.
+- **Ultra at native** keeps Ultra geometry, including full 3D trees out to about 134 m on Aether Rift, with a 100% render scale. Stock **Ultra** supersamples at about 118% per axis, shading 38% more scene pixels. The meter compares the selected pixel budget with the browser viewport. The live dimensions above it show the actual scene buffer.
+- **Custom** remembers the last adjustment or shortcut across worlds and reloads on this browser origin. Switching among stock presets preserves that slot. **Reset to Balanced** clears Custom and restores the adaptive default. Graphics preferences stay separate from world saves and exports.
+
+| Control | What to look for |
+| --- | --- |
+| Terrain detail | Tile edges determine when slopes gain finer geometry. Distant island silhouettes stay visible. |
+| Full 3D trees / Distant vegetation | The first moves the switch to simplified crowns. The second fades those crowns at 400–3,200 m or keeps them to the horizon. Landmark trees stay visible. |
+| Grass reach / density | Adjust meadow coverage from 20 to 65 m and blade density from 0 to 150%. Shrubs and collision remain in place. |
+| Sun shadow reach / Shadow map | Spread the map over 36–140 m or increase resolution for sharper nearby edges. Only nearby 3D objects can cast detailed shadows. |
+| Water reflections | Choose a 512, 896 or 1,280 px reflected view. **Sky only** keeps moving water and sky colour but omits terrain, trees and buildings in the reflection. |
+| Outpost lighting / Atmosphere | Try 12 or 20 steady lights in a crowded build. High keeps 28. Light atmosphere reduces drifting particles and disables bloom while keeping luminous plants. |
+| Render scale / Adaptive resolution | Set the maximum scene scale. Adaptive can step down during play in outposts and caves, or everywhere. The HUD stays sharp. |
+| Frame limit | Choose 30, 45, 60, 90, 120 or 144 FPS, or leave it unlimited. Browser and display refresh still apply. |
+
+[Graphics panel](screenshots/stage5b/graphics.jpg) · [Long views over the lake](screenshots/stage5b/long-views.jpg) · [Performance comparisons](PERFORMANCE.md#stage-5b--graphics-controls)
+
 ## Frame diagnostics
 
 Open **F3** during play and leave it open while moving around. The left panel tracks the latest 240 gameplay frames. The sound mixer stays on the right. Press **F3** again to stop profiling. The normal HUD and quality presets are unchanged.

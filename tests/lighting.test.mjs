@@ -160,6 +160,24 @@ test('lamp depth covers six directions, nearest wall wins, windows and doors tra
   }
 })
 
+test('graphics lighting budgets reselect stationary fixtures without changing power or saved parts', () => {
+  const fixtures = Array.from({ length: 42 }, (_, i) => make('lamp', 'lamp' + i, i % 7, 2, Math.floor(i / 7)))
+  const rig = new LightRig(setup(...fixtures), () => {})
+  rig.sync(fixtures)
+  const parts = structuredClone(fixtures)
+  for (const count of [28, 12, 20, 28]) {
+    rig.setLimit(count)
+    rig.update({ x: 0, y: 2, z: 0 }, { x: 0, y: 0, z: 1 }, 1, 0)
+    assert.equal(rig.count, count)
+    assert.equal(rig.total, 42)
+    for (let i = 0; i < 100; i++) {
+      rig.update({ x: 0, y: 2, z: 0 }, { x: Math.sin(i * 0.2), y: 0, z: Math.cos(i * 0.2) }, 1, 0.016)
+      assert.ok(rig.count <= count + 4 && rig.frame.end <= count + 4)
+    }
+    assert.deepEqual(fixtures, parts)
+  }
+})
+
 test('stationary lamps retain their slots, preview reverts and dusk fades fully to zero', () => {
   const lights = Array.from({ length: steadyLights * 2 }, (_, i) => ({
     ...make('inset', 'id' + i, (i % steadyLights) * 0.3 - 4, 0, i < steadyLights ? 11 : -11),

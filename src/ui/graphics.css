@@ -1,0 +1,226 @@
+#tune-graphics {
+  margin: 5px 0 9px;
+  padding: 10px 12px;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  border: 1px solid #a1c8cb46;
+  background: #669ea018;
+  border-radius: 7px;
+}
+#tune-graphics span,
+#graphics output {
+  color: #9be2d9;
+}
+#tune-graphics:hover,
+#graphics .graphics-quick button:hover {
+  background: #58868c52;
+}
+aside label[hidden],
+aside:has(#graphics:not([hidden])) > :not(#graphics) {
+  display: none;
+}
+aside:has(#graphics:not([hidden])) {
+  width: min(546px, 96vw);
+  padding: 18px 24px;
+  background: linear-gradient(145deg, #142c36f2, #09191ff5);
+  z-index: 8;
+}
+#graphics {
+  font-variant-numeric: tabular-nums;
+}
+#graphics button {
+  font-size: 13px;
+  border-radius: 6px;
+  padding: 7px 11px;
+}
+#graphics .heading:first-child {
+  margin: 0 0 12px -10px;
+}
+#graphics-back {
+  color: #c7dfe4;
+}
+#graphics-resume {
+  background: #fac57a;
+  color: #182428;
+  font-weight: 600;
+  min-width: 92px;
+}
+#graphics-resume:hover {
+  background: #ffd796;
+}
+#graphics-preset {
+  width: 151px;
+}
+.graphics-meter {
+  margin: 13px 0 12px;
+  font-size: 13px;
+  color: #e0ecf1;
+}
+.graphics-meter > div {
+  display: flex;
+  position: relative;
+  justify-content: space-between;
+}
+.graphics-meter > div:last-child {
+  font-size: 12px;
+  color: #a6bcc8;
+}
+.graphics-meter span:last-child:not(#graphics-rate) {
+  position: absolute;
+  left: 64%;
+  transform: translateX(-50%);
+}
+#graphics-cost {
+  color: #9be2d9;
+}
+.pixel-track {
+  height: 5px;
+  background: #ffffff1c;
+  border-radius: 4px;
+  margin: 10px 0 6px;
+}
+.pixel-track::after {
+  content: '';
+  position: absolute;
+  left: 64%;
+  top: -3px;
+  height: 11px;
+  width: 1px;
+  background: #fff;
+}
+.pixel-track div {
+  height: 100%;
+  background: #85dace;
+  border-radius: 4px;
+  width: var(--pixel-load);
+}
+.supersampled .pixel-track div {
+  background: #ffbf70;
+}
+.supersampled #graphics-cost {
+  color: #ffcb89;
+}
+.graphics-quick,
+.graphics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 22px;
+}
+#graphics .graphics-quick button {
+  border: 1px solid #9acacb42;
+  background: #80b7b810;
+  text-align: left;
+  color: #f2fbff;
+  font-weight: 600;
+}
+.graphics-quick span {
+  display: block;
+  font-size: 12px;
+  color: #aec4cd;
+  font-weight: 400;
+  margin-top: 2px;
+}
+#graphics h2 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border: 0;
+  padding: 0;
+  margin: 19px 0 11px;
+}
+#graphics h2::after {
+  content: '';
+  height: 1px;
+  background: #abc7cf38;
+  flex: 1;
+}
+#graphics label {
+  font-size: 14px;
+  margin: 0 0 5px;
+  font-weight: 500;
+}
+#graphics input {
+  display: block;
+  height: 28px;
+}
+#graphics select {
+  height: 31px;
+  font-size: 13px;
+  padding: 4px 6px;
+}
+.graphics-grid select {
+  width: 100%;
+}
+.graphics-tip,
+.graphics-footer {
+  color: #acc3cd;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.graphics-tip {
+  margin-top: 4px;
+}
+#graphics-render {
+  grid-template-columns: 1fr 1.18fr 0.9fr;
+  gap: 12px;
+}
+.graphics-footer {
+  border-top: 1px solid #fff2;
+  margin-top: 19px;
+  padding-top: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#graphics-reset {
+  border: 1px solid #fff3;
+}
+@media (max-height: 980px) {
+  #graphics .heading:first-child {
+    margin-bottom: 6px;
+  }
+  #graphics .graphics-meter {
+    margin: 9px 0;
+  }
+  #graphics h2 {
+    margin: 13px 0 8px;
+  }
+  #graphics .graphics-grid {
+    row-gap: 8px;
+  }
+  #graphics label {
+    margin-bottom: 2px;
+  }
+  #graphics input {
+    height: 23px;
+  }
+  #graphics .graphics-footer {
+    margin-top: 12px;
+  }
+}
+@media (max-height: 860px) {
+  /* Keep the meter in view while tuning render scale at laptop heights. */
+  #graphics .graphics-meter {
+    position: sticky;
+    top: -18px;
+    z-index: 1;
+    padding: 10px 24px;
+    margin: 4px -24px;
+    background: #142b35;
+  }
+  #graphics input,
+  #graphics select {
+    scroll-margin-top: 78px;
+  }
+}
+@media (max-width: 540px) {
+  #graphics .graphics-grid,
+  #graphics .graphics-quick {
+    grid-template-columns: 1fr;
+  }
+  #graphics-rate {
+    display: none;
+  }
+}

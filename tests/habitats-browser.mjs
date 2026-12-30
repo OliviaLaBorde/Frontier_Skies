@@ -14,7 +14,7 @@ const vite = await createServer({
         if (id.endsWith('/src/main.ts'))
           return source.replace(
             'engine.runRenderLoop(frame)',
-            'window.sim={player,store,aircraft,plants,engine,climate,book,region,settings,camera};engine.runRenderLoop(frame)',
+            'window.sim={player,store,aircraft,plants,engine,climate,book,region,settings:controls.settings,camera};engine.runRenderLoop(frame)',
           )
         if (id.endsWith('/src/living/wake.ts'))
           return source.replace(/const a\s*=\s*this.samples/, 'const a = this.samples;window.samples=a')
