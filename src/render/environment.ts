@@ -403,7 +403,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   highlight()
   const depthTree = vegetation('TREE', true),
     depthStone = vegetation('STONE', true)
-  const receivers = [lake, terrain, herbs]
+  const receivers = [lake, terrain, herbs, trees, depthTree]
   if (glassLeaves) receivers.push(glassLeaves)
   function respond(t: number, p: { x: number; y: number; z: number }, flight: boolean, active: boolean) {
     if (!fieldLife) return

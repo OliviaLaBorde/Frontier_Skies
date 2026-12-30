@@ -2,6 +2,10 @@
 
 ## Aether Rift
 
+The F3 mixer and WAV capture use native Web Audio. Heel and forefoot bursts, scuffs, cave rumble and stereo reflections are synthesized at runtime in `src/audio/sound.ts` and `src/audio/stone.ts`. They require no external recordings. The [mixer screenshot](screenshots/stage49f/mixer.jpg) shows the live game with Wave wash isolated.
+
+Stage 4.9F synthesizes original seed-pod impacts, leaf grains, water and resonances locally with Web Audio in `src/audio/habitats.ts`. The animated motes, mist and rotor spray in `src/render/drift.ts` use procedural geometry and shaders. No samples, third-party assets, dependencies or licenses were added. `screenshots/stage49f/` contains captures of the running game.
+
 Stage 4.9E draws original shaded-relief maps, contour lines, launch markers and thumbnails from the generated region in `src/worlds/chart.ts`. The menu uses system fonts, CSS and inline SVG. No new external assets or licenses. `screenshots/stage49e/` contains captures from the running game.
 
 Stage 4.9D adds locally generated landforms, lakes and half-metre rock volumes in `src/world/formation.ts` and `vaults.ts`. The Elders reuse the original Ironwood mesh. Mineral gardens reuse the game's crystal and basalt geometry. The survey, atmospheric colour variations and observation deck attachments use existing project assets. No new third-party assets or runtime downloads. `screenshots/stage49d/` contains in-game captures.

@@ -15,6 +15,8 @@ import { navigation } from './living/navigation'
 import { installSites } from './living/landmarks'
 import { Climate, skies, type Weather } from './living/climate'
 import { caveAir } from './render/caveAir'
+import { LocalAir, gustAt } from './living/air'
+import { driftField } from './render/drift'
 import { rainField } from './render/rain'
 import { builder } from './build/builder'
 import { sound } from './audio/sound'
@@ -111,7 +113,7 @@ async function start() {
   const patches = await caveMeshes(scene, store.mine, land, env, body.invalidateTerrain)
   const aircraft = new Aircraft(PEREGRINE, region.heights, body, player.contacts)
   const view = flightView(scene, camera, env, aircraft)
-  const audio = sound(aircraft, player)
+  const audio = sound(aircraft, player, seed)
   const build = await builder(scene, camera, env, player, aircraft, saveKey, audio.construction)
   const baseline = { ...region, heights: store.earth.original }
   const sites = installSites(scene, baseline, player.structures, build)
@@ -131,6 +133,8 @@ async function start() {
   const rate = url.get('day')
   if (rate && ['0', '6', '24', '48'].includes(rate)) climate.dayMinutes = Number(rate)
   const dust = caveAir(scene, player.structures, cavern, seed, audio.drip)
+  const air = new LocalAir()
+  const drift = driftField(scene, region)
   const rain = rainField(scene, player.structures)
   const budget = new ResolutionBudget()
   const resolution = element<HTMLSelectElement>('#resolution')
@@ -199,6 +203,7 @@ async function start() {
     settings,
     atlas,
     earthworks,
+    audio.desk,
   )
   const worlds = manager(
     currentWorld,
@@ -227,6 +232,7 @@ async function start() {
   element('#progress').textContent = 'Preparing the light'
   function frame() {
     if (worlds.dialog.open && document.body.classList.contains('ready')) {
+      audio.silence()
       last = performance.now()
       return
     }
@@ -250,8 +256,9 @@ async function start() {
       previous.copyFrom(current)
       view.beforeStep()
       climate.tick(DT)
-      aircraft.windX = climate.windX
-      aircraft.windZ = climate.windZ
+      const gust = gustAt(aircraft.x, aircraft.z, climate)
+      aircraft.windX = climate.windX * gust
+      aircraft.windZ = climate.windZ * gust
       aircraft.step(ui.input.keys)
       if (!aircraft.occupied && !build.seat) {
         player.step(ui.input.keys, ui.input.takeJump())
@@ -275,6 +282,17 @@ async function start() {
     const night = env.weather(climate, Math.min(ms * 0.001, 0.1))
     cavern.update(camera.position, env.sun, ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
     env.subsurface(cavern)
+    air.update(region, player.contacts, camera.position, climate, changed || edited)
+    drift.update(
+      camera,
+      air,
+      climate,
+      aircraft,
+      night,
+      cavern.listener.shelter,
+      quality === 'economy',
+      ui.paused ? 0 : Math.min(ms * 0.001, 0.1),
+    )
     dust(camera, ui.lamp && !aircraft.occupied, night, build.glow, ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
     if (aircraft.occupied && aircraft.cockpit && !aircraft.survey) {
       const c = camera.position
@@ -305,7 +323,18 @@ async function start() {
     scene.render()
     ui.update(cavern.listener.shelter > 0.65)
     atlas.update()
-    audio.update(ui.volume, ui.footsteps, ui.paused, climate, sites, camera, cavern.listener)
+    audio.update(
+      ui.volume,
+      ui.footsteps,
+      ui.paused,
+      climate,
+      sites,
+      camera,
+      cavern.listener,
+      air,
+      night,
+      ui.ambience,
+    )
     frames++
     period += ms
     if (period > 450) {
@@ -362,6 +391,12 @@ async function start() {
         'Structures   ' + build.count,
         'Lights       ' + build.lights,
         'Landmarks   ' + book.visited.size + ' / ' + sites.length + '  Samples ' + book.samples.size,
+        'Air    ' +
+          drift.stats.pollen +
+          ' motes · ' +
+          drift.stats.mist +
+          ' wisps · ' +
+          (air.cabin ? 'Roof' : Math.round(air.lift * 100) + '% lift'),
         climate.reading + ' to ' + climate.bearing + '°',
         aircraft.occupied
           ? 'XV-7   ' +

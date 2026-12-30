@@ -6,6 +6,8 @@ import type { Explorer } from '../sim/explorer'
 import type { Quality } from '../render/environment'
 import { controls } from '../sim/input'
 import { ASSISTS, type Aircraft, type Assist } from '../flight/aircraft'
+import type { SoundMixer } from '../audio/mixer'
+import { soundPanel } from './mixer'
 import { flightHUD } from './instruments'
 
 export const element = <T extends HTMLElement = HTMLElement>(selector: string) =>
@@ -22,6 +24,7 @@ export function hud(
   settings: (q: Quality) => void,
   atlas: ReturnType<typeof navigation>,
   earthworks: ReturnType<typeof terraform>,
+  desk: SoundMixer,
 ) {
   const hour = climate.hour
   const body = document.body,
@@ -32,23 +35,28 @@ export function hud(
   volume.oninput = () => {
     element('#level').textContent = volume.value + '%'
   }
-  const steps = element<HTMLInputElement>('#footsteps')
-  const label = element('#step-level')
-  try {
-    const value = localStorage.getItem('frontier.steps')
-    if (value !== null) steps.value = value
-  } catch {
-    /* Keep the default level. */
-  }
-  label.textContent = steps.value + '%'
-  steps.oninput = () => {
-    label.textContent = steps.value + '%'
+  function rememberedLevel(control: string, output: string, key: string) {
+    const slider = element<HTMLInputElement>(control)
+    const label = element(output)
     try {
-      localStorage.setItem('frontier.steps', steps.value)
+      const value = localStorage.getItem(key)
+      if (value !== null) slider.value = value
     } catch {
-      /* Session only. */
+      /* Keep the default level. */
     }
+    label.textContent = slider.value + '%'
+    slider.oninput = () => {
+      label.textContent = slider.value + '%'
+      try {
+        localStorage.setItem(key, slider.value)
+      } catch {
+        /* Session only. */
+      }
+    }
+    return slider
   }
+  const steps = rememberedLevel('#footsteps', '#step-level', 'frontier.steps')
+  const ambience = rememberedLevel('#ambience', '#ambient-level', 'frontier.ambience')
   const assist = element<HTMLSelectElement>('#assist')
   assist.onchange = () => {
     aircraft.assist = assist.value as Assist
@@ -135,6 +143,24 @@ export function hud(
     body.classList.toggle('settings', open)
     input.clear()
   }
+  let returnToGame = false
+  const mixer = soundPanel(desk, diag, toggleDiagnostics)
+  function toggleDiagnostics() {
+    diag.hidden = !diag.hidden
+    if (!diag.hidden) {
+      returnToGame = document.pointerLockElement === canvas
+      if (returnToGame) document.exitPointerLock()
+    } else if (
+      returnToGame &&
+      !document.pointerLockElement &&
+      !build.paused &&
+      !atlas.paused &&
+      !earthworks.paused
+    ) {
+      input.capture()
+    }
+    mixer.toggle()
+  }
   function action(key: string) {
     switch (key) {
       case 'KeyH':
@@ -203,7 +229,7 @@ export function hud(
         body.classList.toggle('clean')
         break
       case 'F3':
-        diag.hidden = !diag.hidden
+        toggleDiagnostics()
     }
   }
   const input = controls(
@@ -235,6 +261,7 @@ export function hud(
     air.style.transform = 'rotate(' + Math.round(climate.bearing - angle) + 'deg)'
     tape.style.transform = 'translateX(' + -angle * 3.8 + 'px)'
     flight()
+    mixer.update()
     const indicator = element('#lamp')
     indicator.hidden = !lamp && (!underCover || aircraft.occupied)
     if (lamp) {
@@ -259,6 +286,9 @@ export function hud(
     diag,
     get lamp() {
       return lamp
+    },
+    get ambience() {
+      return Number(ambience.value) / 100
     },
     get footsteps() {
       return Number(steps.value) / 100

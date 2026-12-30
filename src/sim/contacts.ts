@@ -23,11 +23,11 @@ export class Contacts {
     if (!this.cells.has(key)) this.cells.set(key, [])
     this.cells.get(key)!.push(obstacle)
   }
-  nearby(x: number, z: number, visit: (item: Obstacle) => void) {
+  nearby(x: number, z: number, visit: (item: Obstacle) => void, cells = 1) {
     const cx = Math.floor(x / 8),
       cz = Math.floor(z / 8)
-    for (let i = cx - 1; i <= cx + 1; i++)
-      for (let j = cz - 1; j <= cz + 1; j++) this.cells.get(i + j * 1024)?.forEach(visit)
+    for (let i = cx - cells; i <= cx + cells; i++)
+      for (let j = cz - cells; j <= cz + cells; j++) this.cells.get(i + j * 1024)?.forEach(visit)
   }
   resolve(player: Walker, feet: number) {
     let support = -Infinity

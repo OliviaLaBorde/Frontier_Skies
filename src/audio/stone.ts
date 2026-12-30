@@ -1,10 +1,12 @@
+import type { Route } from './mixer'
 import type { Shelter } from '../living/subsurface'
 
 // Keep direct sounds present. Only local impacts feed the two stereo tails.
 // Synthetic impulses use decorrelated early reflections and a diffuse decay.
-export function stone(ctx: AudioContext, destination: AudioNode, noise: AudioBuffer) {
+export function stone(ctx: AudioContext, destination: AudioNode, noise: AudioBuffer, route: Route) {
   const local = ctx.createGain()
   local.connect(destination)
+  const drips = route('drips', local)
   const outside = ctx.createGain()
   const rock = ctx.createBiquadFilter()
   rock.type = 'lowpass'
@@ -19,43 +21,75 @@ export function stone(ctx: AudioContext, destination: AudioNode, noise: AudioBuf
       const data = impulse.getChannelData(c)
       const src = noise.getChannelData(c)
       let filtered = 0
+      const delay = 0.014 * seconds + 0.006
       for (let i = 0; i < data.length; i++) {
         const t = i / ctx.sampleRate
-        if (t < 0.014 * seconds + 0.006) continue
-        filtered += 0.39 * (src[i] - filtered)
-        data[i] = filtered * Math.exp((-6 * t) / seconds) * Math.min(1, t * 18)
+        if (t < delay) continue
+        // High frequencies die away before the body of the reflection.
+        const decay = Math.exp((-5.7 * t) / seconds)
+        filtered += (0.075 + 0.26 * decay) * (src[i] - filtered)
+        data[i] = filtered * decay * Math.min(1, (t - delay) * 26)
       }
-      for (let j = 1; j <= 5; j++)
-        data[Math.floor(ctx.sampleRate * (0.009 + (0.013 * j + 0.003 * c) * seconds))] += 1.7 / j
+      // Uneven wall returns stand out from the tail, particularly on boots.
+      // Scale with the diffuse energy before Web Audio normalizes the impulse.
+      const strength = 6.5 * Math.sqrt((ctx.sampleRate / 48000) * seconds)
+      for (const [offset, skew, level] of [
+        [0.018, 0.002, 1],
+        [0.036, -0.003, 0.78],
+        [0.059, 0.005, -0.57],
+        [0.094, -0.006, 0.35],
+      ]) {
+        const at = 0.012 + seconds * (offset + c * skew)
+        data[Math.floor(ctx.sampleRate * at)] += strength * level
+      }
     }
     convolver.buffer = impulse
     local.connect(send).connect(convolver).connect(destination)
     return send.gain
   }
-  const small = response(0.54),
-    large = response(2.05)
+  const small = response(1.05),
+    large = response(3.3)
   const rumble = ctx.createBufferSource()
   rumble.buffer = noise
   rumble.loop = true
   const band = ctx.createBiquadFilter()
   band.type = 'bandpass'
-  band.frequency.value = 112
-  band.Q.value = 2
+  band.frequency.value = 60
+  band.Q.value = 1.6
+  const upper = ctx.createBiquadFilter()
+  upper.type = 'bandpass'
+  upper.frequency.value = 120
+  upper.Q.value = 3.4
+  const body = ctx.createGain()
+  body.gain.value = 0.58
+  const damp = ctx.createBiquadFilter()
+  damp.type = 'lowpass'
+  damp.frequency.value = 185
+  damp.Q.value = -3
   const bed = ctx.createGain()
   bed.gain.value = 0
-  rumble.connect(band).connect(bed).connect(destination)
+  rumble.connect(band).connect(damp)
+  rumble.connect(upper).connect(body).connect(damp)
+  damp.connect(bed).connect(route('cave', destination))
   rumble.start()
-  function update({ shelter: s, openness: r }: Shelter) {
+  let environment = 1
+  function update({ shelter: s, openness: r }: Shelter, ambience: number) {
+    environment = ambience
     const t = ctx.currentTime
     outside.gain.setTargetAtTime(1 - 0.947 * s, t, 0.11)
     rock.frequency.setTargetAtTime(460 + 19000 * (1 - s) ** 2, t, 0.12)
-    small.setTargetAtTime(0.52 * s * (1 - r), t, 0.12)
-    large.setTargetAtTime(0.66 * s * r, t, 0.17)
-    bed.gain.setTargetAtTime(s * (0.021 + 0.011 * r + 0.004 * Math.sin(t * 0.74)), t, 0.2)
-    band.frequency.setTargetAtTime(115 - 37 * r + 7 * Math.sin(t * 0.38), t, 0.2)
+    small.setTargetAtTime(0.84 * s * Math.cos((r * Math.PI) / 2), t, 0.12)
+    large.setTargetAtTime(1.05 * s * Math.sin((r * Math.PI) / 2), t, 0.17)
+    // Slow, overlapping swells around a low fundamental and a more audible
+    // upper band. The bed never feeds its own room response.
+    const swell = 1 + 0.17 * Math.sin(t * 0.74) + 0.12 * Math.sin(t * 0.31 + 1.1)
+    bed.gain.setTargetAtTime(ambience * s * (0.048 + 0.022 * r) * swell, t, 0.24)
+    band.frequency.setTargetAtTime(69 - 20 * r + 5 * Math.sin(t * 0.38), t, 0.3)
+    upper.frequency.setTargetAtTime(128 - 27 * r + 9 * Math.sin(t * 0.52), t, 0.33)
   }
   // One short, pitched water impact per visible or nearby drip.
   function drip(pan: number, level: number, pitch: number) {
+    if (!environment) return
     const t = ctx.currentTime
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
@@ -64,9 +98,9 @@ export function stone(ctx: AudioContext, destination: AudioNode, noise: AudioBuf
     osc.frequency.setValueAtTime(pitch, t)
     osc.frequency.exponentialRampToValueAtTime(1.78 * pitch, t + 0.045)
     gain.gain.setValueAtTime(0, t)
-    gain.gain.linearRampToValueAtTime(level * 0.023, t + 0.002)
+    gain.gain.linearRampToValueAtTime(environment * level * 0.023, t + 0.002)
     gain.gain.exponentialRampToValueAtTime(0.00001, t + 0.104)
-    osc.connect(gain).connect(stereo).connect(local)
+    osc.connect(gain).connect(stereo).connect(drips)
     osc.start(t)
     osc.stop(t + 0.11)
   }

@@ -78,6 +78,38 @@ On [Aether Rift](http://127.0.0.1:5173/), press **U** and choose **Prism Reach**
 
 ![Prism Reach in early light](screenshots/stage49b/dawn.jpg)
 
+## Listen to Aether Rift
+
+Try [dawn on Aether Rift](http://127.0.0.1:5173/?world=aether&seed=71403&hour=6.45&day=0&weather=Clear) with stereo headphones. Click to start sound. **H → Ambience** controls weather, wind, water, habitats, landmarks and cave ambience. It starts at 80% and is remembered in this browser. **Sound level** is the master control and starts at 65%. **Footsteps** starts at 64%.
+
+1. Open **U → Field notes → Luminous Marsh** and follow the pin. Face across the [lake at sunrise](screenshots/stage49f/dawn.jpg), then turn along the shore. Listen for the direction of the water. Walk inland to hear the leaves and seed pods take over. Compare Clear, Mist and Rain with **J**.
+2. Set the time to 22:00 in **H**. Watch the [lantern grove](screenshots/stage49f/lantern.jpg) for airborne spores. Follow the wind through the crowns or look for rising particles on slopes facing into the wind. A built roof softens the outdoor sound and the air clears inside.
+3. **R** returns you to the apron. **E** boards the aircraft. Use **Space** to lift just a few metres and **V** to compare the cockpit and chase views. Try [a low hover over water](screenshots/stage49f/spray.jpg). Cross the rim and descend in open sky to hear the lower resonance below the island. Wind gusts affect lateral drift according to flight assistance. Updrafts move the particles and leave altitude under pilot control.
+
+For a quick free-camera tour press **F**, use **WASD**, **E / Q** and **Shift**, then check coordinates with **F3**. Try X −417, Y 6, Z −324 looking west for the shore, or X −490, Y 9, Z −366 looking north and up for the canopy. The Air line counts the new visible mote and mist candidates and reports windward lift or roof cover. **P** hides the interface.
+
+### Isolate a sound with F3
+
+Press **F3** during play to open the [live sound mixer](screenshots/stage49f/mixer.jpg) alongside diagnostics. The mouse unlocks and the game continues at its normal volume. Click the landscape to look around with the panel visible, then press **Esc** to release the mouse again. Press **F3** to close. The mix stays active while you walk or fly. A reminder appears if you leave a solo, mute or bypass active.
+
+- **Find a noise.** Watch the green input meters. By the lake, try the **S** buttons beside **Wind**, **Leaves**, **Wave wash** and **Water laps** in turn. Solo plays the actual source at this location, including any natural silences. Shift-click **S** to add or remove a layer. Click **M** to mute a channel. **Clear S/M** returns all channels to the mix.
+- **Adjust.** Drag a fader in 0.5 dB steps. The left stop cuts it completely. Click a channel name and lower **Low-pass** to soften the highs. Move it fully right to turn the extra filter off. A gold dot marks a filtered channel. Double-click either slider for its default. **Bypass edits** compares with the original levels and filters, keeping your solos and mutes.
+- **Keep or undo.** Gains and filters are remembered in this browser across worlds. Reset and bypass use the shared listening mix below. Solo, mute and bypass clear on reload. **Reset channel** restores its fader and filter. Click **Reset** twice to clear all mixer edits. The main settings under **H** remain separate.
+- **Capture.** **Copy mix** copies the channel changes, coordinates and conditions to your clipboard. **10 s WAV** records the next ten seconds from the game output, including your edits, and downloads a stereo 32-bit float WAV. No microphone or upload is involved. For a clean sample, wait for any old echoes to fade and keep the tab active. A soloed sound that isn't playing will record silence. Capture needs a browser supporting AudioWorklet on localhost or HTTPS.
+
+The same starting mix applies to every biome, seed and world. Other channels start at 0 dB with the extra low-pass off.
+
+| F3 channel | Gain | Low-pass |
+| --- | ---: | ---: |
+| Leaves | −17.5 dB | 2.34 kHz |
+| Water laps | +6.0 dB | Off |
+| Seed pods | −6.5 dB | Off |
+| Rock resonance | +6.0 dB | Off |
+| Raindrops | −4.5 dB | 1.70 kHz |
+| Footfalls | −10.0 dB | 2.41 kHz |
+
+Listen to **Footfalls** with **Shoe scuff** for the whole boot sound. **Cave rumble** controls the low background layer. The echo follows each local sound, so soloing **Footfalls** inside a chamber also lets you hear its reflections.
+
 ## Tour the seven habitats
 
 Open [Aether Rift at night](http://127.0.0.1:5173/?world=aether&seed=71403&hour=22&day=0&weather=Clear). Press **U**, choose a habitat under **Field notes**, then press **U** to return to the world. The atlas plots a course with an elevation, and the lower left HUD identifies the current region. Pins are viewpoints. Check the terrain and canopy before descending.
@@ -144,7 +176,7 @@ Choose **B → Tab → Assembly** and place a furnished retreat or observatory, 
 
 Press **Esc** to return from a panel. In the Peregrine press **K** for the nearest hangar gate within 160 m. Check the message before flying through. Move clear of the doorway before closing. This control leaves pedestrian and blast doors alone.
 
-Under **H → Footsteps**, adjust the walking sound independently of the main mix. It starts at 35% and remembers the setting in this browser.
+Under **H → Footsteps**, adjust the walking sound independently of the main mix. It starts at 64% and remembers the setting in this browser.
 
 ## Light an outpost
 
@@ -454,7 +486,7 @@ Speed is horizontal km/h. Radar altitude (AGL) measures skid clearance over terr
 | E on foot | Use the object in view, or board the aircraft nearby |
 | Q on foot | Collect a nearby sample outside build mode |
 | N · L | Switch day / night · toggle torch or aircraft light |
-| F3 · P | Toggle diagnostics · toggle normal HUD |
+| F3 · P | Toggle diagnostics and the sound mixer · toggle normal HUD |
 
 **H** pauses simulation and exposes sound level, flight assistance, time, weather and graphics presets. Choose **Explore** to recapture the mouse. Leaving the ±2,048 m bounds resets the explorer. Free camera is available on foot. Reloading starts a new session.
 
@@ -485,6 +517,8 @@ npm.cmd run smoke:creative
 npm.cmd run smoke:facilities
 npm.cmd run smoke:island
 npm.cmd run smoke:geology
+npm.cmd run smoke:mixer
+npm.cmd run smoke:immersion
 npm.cmd run smoke:worlds
 npm.cmd run smoke:generation
 npm.cmd run smoke:habitats
@@ -494,6 +528,8 @@ npm.cmd run bench:dense
 The island smoke test exercises both renderers. It accelerates fixed physics ticks for the long descent and stages a separate approach to a saved suspended hangar. The dense benchmark uses an isolated 2560 × 1440 WebGPU profile, 10 furnished assemblies, additional lamps and a carved room. Append `-- native` to compare fixed resolution. Record the actual buffer dimensions alongside each frame sample.
 
 The lighting check places fixtures through the catalogue, previews and cancels a tint, links and reloads a circuit, operates the switch on foot and checks dawn and dusk. It compares lit and unlit hangar frames and samples the light reaching the far side of a door. Append `-- gpu` or `-- gl` to test a single renderer.
+
+The mixer check verifies isolation at the master, gain and filter persistence, monitor reset, pointer lock and WAV downloads. The immersion check measures the browser audio graph, compares shelter, stereo direction, weather and flight, and samples frame intervals in both renderers. Append `-- gpu` or `-- gl` to select one.
 
 The furniture check generates every object, places the three furnished buildings from the catalogue, tests history, reloads each outpost and walks through its entrance. It checks worktop, wall and shelf placement, captures eye-level views and samples 120 frame intervals in the retreat. Append `-- gpu` or `-- gl` to target one renderer.
 
@@ -509,9 +545,7 @@ The world management check creates isolated saves on two local origins, includin
 
 The generation check uses isolated Chrome profiles to open V2 from the settings panel, copy a link to a simulated clipboard, navigate the atlas, build on an Elder and a landing site, reload a cave edit, switch seeds, take off and land. It captures each terrain type on WebGPU and repeats the core route on WebGL 2. Use `$env:SURVEY_SEEDS="Nova,1,Dawn,Rimward,0,-314"` before `npm.cmd test` in PowerShell to extend the seed sweep.
 
-The habitat check visits all seven regions on Aether Rift, exercises the atlas, clears and reloads a hanging grove, switches lighting quality, checks water and grass trails and times four 120-frame views. Run `npm.cmd run smoke:worlds
-npm.cmd run smoke:generation
-npm.cmd run smoke:habitats -- gpu` or `-- gl` for a single renderer. Browser tests use isolated profiles.
+The habitat check visits all seven regions on Aether Rift, exercises the atlas, clears and reloads a hanging grove, switches lighting quality, checks water and grass trails and times four 120-frame views. Run `npm.cmd run smoke:habitats -- gpu` or `-- gl` for a single renderer. Browser tests use isolated profiles.
 
 The Kestrel ecology check visits seven fixed camera positions, measures a stationary view and a moving traverse, checks placement angles, streams objects at different detail levels and checks collision and selection after sculpting and undo. Use `npm.cmd run smoke:ecology -- gpu` or `-- gl` for one renderer.
 

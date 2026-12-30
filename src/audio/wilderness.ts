@@ -1,3 +1,4 @@
+import type { Route } from './mixer'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import type { Climate } from '../living/climate'
@@ -6,7 +7,7 @@ import { smooth } from '../world/noise'
 
 // A stereo wash, discrete rain impacts, and one spatial emitter per site.
 // Reuse the continuous noise buffer. No per-frame voice allocations.
-export function wilderness(ctx: AudioContext, output: AudioNode, noise: AudioBuffer) {
+export function wilderness(ctx: AudioContext, output: AudioNode, noise: AudioBuffer, route: Route) {
   function band(buffer: AudioBuffer, freq: number, q: number, destination: AudioNode) {
     const src = ctx.createBufferSource()
     src.buffer = buffer
@@ -31,13 +32,14 @@ export function wilderness(ctx: AudioContext, output: AudioNode, noise: AudioBuf
       for (let j = 0; j < 2200; j++) data[start + j] += amp * (Math.random() - 0.5) * Math.exp(-j / decay)
     }
   }
-  const hiss = band(noise, 4120, 0.78, output),
-    drops = band(patter, 1900, 1.3, output)
+  const hiss = band(noise, 4120, 0.78, route('rain', output)),
+    drops = band(patter, 1900, 1.3, route('drops', output))
+  const landmarks = route('sites', output)
   function emitter(site: Site) {
     const pan = ctx.createPanner()
     pan.panningModel = 'equalpower'
     pan.refDistance = 12
-    pan.connect(output)
+    pan.connect(landmarks)
     const industrial = site.id === 'array' || site.id === 'light' || site.id === 'kiln'
     const freq = { array: 134, light: 244, kiln: 85, gate: 381, spire: 710, arches: 564 }[site.id]
     const source = band(noise, freq, industrial ? 13 : 4, pan)

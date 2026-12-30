@@ -23,8 +23,8 @@
 | 4.9B · Alien geology | Formations, mineral surfaces and suspended debris | Approved · `01a5d78` |
 | 4.9C · Biomes and bioluminescence | Habitat transitions and nocturnal ecology | Approved |
 | 4.9D · Procedural generation overhaul | Seven V2 terrain types, versioned seed links, natural tunnels and buildable Elders | Approved |
-| 4.9E · World management | Continue, named saves, adjustable worlds, relief previews, backups and file transfer | Ready for review |
-| 4.9F · Environmental immersion | Soundscapes, atmospheric detail, wind and downwash | Awaiting authorization |
+| 4.9E · World management | Continue, named saves, adjustable worlds, relief previews, backups and file transfer | Approved |
+| 4.9F · Environmental immersion | Soundscapes, atmospheric detail, wind and downwash | Ready for review |
 | 5 · Optimization and polish | Profiling, streaming, controls, saves, usability and final visual polish | Awaiting authorization |
 
 The free camera remains a separate inspection tool. Keep a separate authorization checkpoint after every stage.
@@ -151,10 +151,16 @@ Implemented on the approved 4.9D baseline `24ca173`. [My Worlds](README.md#manag
 
 ### 4.9F · Environmental immersion
 
+Approved on completion of the audio listening pass. Built on 4.9E commit `bef4120`. [Listen to Aether Rift](README.md#listen-to-aether-rift) covers the seven habitat mixes, local air currents, cockpit and cabin transitions and VTOL spray. The new effects use a fixed audio graph and one bounded transparent batch. No new save format.
+
+- Added a live [F3 sound mixer](README.md#isolate-a-sound-with-f3) for listening tests. Use solo, mute, gain, filtering and stereo WAV capture to identify abrasive layers before adjusting shared defaults.
+- Applied the listening pass across all worlds, including the softer canopy, revised water, rock and rain balance, paired boot impacts and deeper cave rumble with longer stereo reflections.
 - Give each habitat positional sound, distance falloff, weather and time variations. Include wind moving through canopies, resonant rock, hollow seed pods, shoreline ambience, cave occlusion and transitions through the rim.
 - Add drifting pollen, airborne spores, fine mist, localized wind and updraft cues. Coordinate canopy waves, leaf movement and aircraft downwash with the existing wind field. Test quiet exploration on foot, in a cabin, under the island and in the cockpit. Budget particle overdraw and audio voices, then review readiness for Stage 5.
 
 ## 5 · Optimization and polish
+
+The player reports a large performance drop on Ultra when increasing draw distance. Reproduce it on the same flight path and save as Balanced. Measure terrain and vegetation range separately from supersampling, reflection and shadow resolution. Evaluate an independent draw-distance control. Include the dense coastal prefabs and underground lighting stress case. Keep 4.9F settings unchanged until profiling.
 
 Deferred tree LOD review after content is in place. Retain Aether's current full-detail radii (71 / 99 / 134 m). Profile an intermediate 3D canopy between full meshes and distant silhouettes before considering a longer range. Compare ground and cockpit transitions, night lantern stability, frame times and GPU cost in dense forests. Doubling the radius can quadruple the number of detailed trees.
 

@@ -1,4 +1,61 @@
-# Stage 4.9E · World management
+# Stage 4.9F · Environmental immersion
+
+**Approved.** Built on 4.9E commit `bef4120`. [Launch Aether Rift at dawn](http://127.0.0.1:5173/?world=aether&seed=71403&day=0&hour=6.45&weather=Clear) · [Listening route and controls](README.md#listen-to-aether-rift) · [Implementation](ARCHITECTURE.md#local-wind-air-and-environmental-sound). Local 4.9F checkpoint. No push or deployment. Stage 5 awaits authorization.
+
+## Review route
+
+- Turn along the [shore at dawn](screenshots/stage49f/dawn.jpg). Moving inland changes the water and wind mix. Visit [Luminous Marsh](screenshots/stage49f/lantern.jpg) after dark to hear the hollow seed pods. Compare the [mist](screenshots/stage49f/mist.jpg), [night meadow](screenshots/stage49f/meadow.jpg) and [Undergrowth](screenshots/stage49f/roots.jpg).
+- Hover within a few metres of [the lake](screenshots/stage49f/spray.jpg), switch to [the cockpit](screenshots/stage49f/pilot.jpg) and listen below the rim. Stand in the rain and step inside a [lodge](screenshots/stage49f/cabin.jpg). Adjust **H → Ambience** independently of the master level and footsteps.
+- The same gust field moves leaves, airborne seeds and the aircraft's existing horizontal wind response. Windward lift is an environmental cue. Flight assistance, altitude control, terrain and save formats are unchanged.
+
+## F3 listening pass
+
+Open the [sound mixer](screenshots/stage49f/mixer.jpg) while playing at the lake. Try **S** on Wind, Leaves, Wave wash and Water laps in turn. Shift-click **S** to combine sounds. Muting the last solo leaves silence. Press F3 to move with the mix active. **Clear S/M** restores the other channels. See [mixer controls](README.md#isolate-a-sound-with-f3).
+
+Six of the 18 channels now use the [shared listening mix](README.md#isolate-a-sound-with-f3). Gains and optional low-pass filters persist locally across worlds. Solo, mute and bypass clear on reload. Input meters show activity even when a channel is muted. They disconnect when the panel closes. Cave echoes may briefly carry over after a solo change. **10 s WAV** saves the game output locally as a stereo 32-bit float file without microphone input. **Copy mix** collects settings and location for a follow-up. The abrasive layer was **Leaves**. Its new default is −17.5 dB with a 2.34 kHz low-pass. The master, ambience and footsteps start at 65%, 80% and 64%. Saved edits take precedence without adding a second gain change.
+
+### Footsteps and underground listening
+
+Footfalls now use a short heel resonance, a lighter toe contact and quieter scuff. Walking and sprinting use longer audible strides. Cave rumble swells at lower frequencies and room size controls the blend of two stronger stereo reflections.
+
+Local comparison clips in `tests/output/listen-{before,after}-{walk,cavern}.wav` are scripted 48 kHz Chrome Web Audio renders of the game graph with the same +26 dB preview gain. Raw levels for the isolated walk averaged −57.5 and −57.6 dBFS during seconds 1–3. The isolated cavern bed rose from −65 to −57 dBFS in that interval. A test footfall measured −68.9 and −61.9 dBFS 350–750 ms after contact in a large chamber. Real-time noise, placement and listener equipment vary. The WebGPU underground route verified rain occlusion and the drill tail in an excavated room.
+
+## Earlier sound follow-up
+
+The original capture made the water sound like steady hiss. In a replay of the route, the foam layer was the strongest noise by the lake. Leaf grains dominated in the grove. Wind continued through all three scenes. The revised mix reduces wind and rustle gains, lengthens the leaf grains, filters each noisy path separately and replaces the foam loop with sparse splashes and short water resonances. The same six habitat voices remain. Other sound paths and saved slider settings are unchanged.
+
+Compare the original clip with `tests/output/Aether-Rift-4.9F-Remix.webm` locally. The new capture follows the same camera path with 93% master and 80% ambience. Stereo RMS in the lake section (0.5–6.5 s) went from −37.7 to −48.0 dBFS, with the 2 kHz high-pass measurement falling from −40.7 to −64.2 dBFS. The grove (7.5–13.5 s) was 6.1 dB quieter and the underside (14.5–19.5 s) 3.5 dB quieter overall. These are observations of two real-time passes. Wind timing and random noise vary between sessions.
+
+## Verification
+
+- `npm.cmd run smoke:mixer` exercised all 18 channel connections on WebGPU and WebGL 2. The master went silent for soloed rain on a clear morning and returned when wind was added. Both renderers saved 10-second stereo WAVs at 48 kHz. A local Pages preview also recorded a soloed wind track and verified that muting a lone solo silences the output on WebGPU.
+- `npm.cmd test` passed 149 tests. Four new tests cover edited water and empty columns, seven habitat layers, contact removal, gust advection, slope exposure and rotor falloff.
+- `npm.cmd run smoke:immersion` passed WebGPU and WebGL 2. Isolated Chrome profiles exercised walking, stereo reversal, muting and restoring ambience, time and weather, highlands, mineral fields, the rim, open sky, underside, lantern canopy, Economy, roof shelter, takeoff, low hover, cockpit, water spray, V2 Archipelago tunnel and world manager pause/resume.
+- Before the sound follow-up, WebGPU master RMS sampled 0.0105 in rain and 0.0027 beneath a lodge roof. The V2 tunnel attenuated the outdoor bus to 0.053 and it recovered to 1 outside. The cockpit filter settled at 850 Hz. Muting ambience in a quiet spot measured zero to four decimal places. These checks measure the audio graph. Headphone balance still needs a listening pass.
+- Both production builds and `smoke:pages` passed. The Pages preview checked 19 WebGPU and 15 WebGL 2 paths, a named save and the map worker. No personal saves used.
+- Distant lanterns passed the stationary and moving 105–300 m checks on both renderers. WebGPU also passed the Kestrel weather, flight and excavation routes, including a landing, exit, reboarding, a lit room, rain attenuation and the drill reverb tail.
+- Local review media in ignored `tests/output/Aether-Rift-4.9F.webm` records a guided free-camera tour from the game canvas and mixer with the master set to 93%. Chrome replay verified 20 seconds at 1440 × 810, approximately 30 FPS and signal on both channels.
+
+## Observations and limits
+
+Windows, Core i7-11700F, GeForce GTX 1660 Ti, headless Chrome 159.0.8154.113. Hardware WebGPU reported Turing. WebGL 2 reported NVIDIA ANGLE Direct3D 11. Native 1600 × 900, Balanced. The harness recorded 120 animation-frame intervals after settling at each location, separately from video capture.
+
+| View | WebGPU FPS | p95 frame | WebGL 2 FPS | p95 frame |
+| --- | ---: | ---: | ---: | ---: |
+| Violet Highlands | 60 | 17.6 ms | 60 | 17.5 ms |
+| The Undergrowth | 60 | 17.2 ms | 60 | 17.1 ms |
+| Luminous Marsh, lanterns | 60 | 17.8 ms | 60 | 17.6 ms |
+| Cockpit hover | 60 | 17.2 ms | 60 | 17.3 ms |
+
+These are short, refresh-limited samples after loading. The initial Kestrel diagnostics included a 677 ms average frame during startup. They establish neither sustained flight performance nor Ultra headroom. Draw distances and preset resolutions were held constant. **Stage 5 priority** is to profile the reported Ultra slowdown, dense coastal builds and underground lights separately.
+
+- Six reusable habitat voices replace the single altitude-only shore loop. Stereo positioning uses local samples and the view matrix. A roof within 12 m acts as acoustic cover even above an open porch. Small pools can fall between 6 m probes. No per-wall sound propagation.
+- One depth-tested batch adds airborne particles and soft mist. The projected haze and wash area estimate is capped at 28% of the frame or 14% on Economy. Strips can intersect steep terrain. Inside rooms the outdoor field fades as a whole, including beyond windows. Tunnel dust and drips use the existing cave system.
+
+<details>
+<summary>Stage 4.9E · World management</summary>
+
+## Stage 4.9E · World management
 
 **Ready for review.** Local work on approved 4.9D commit `24ca173`. [Launch](http://127.0.0.1:5173/) · [World manager guide](README.md#manage-your-worlds) · [Try the test terrain](http://127.0.0.1:5173/?world=aether-v2&type=fractured&seed=Dawn&tune=100,50,40,50,60&weather=Clear&hour=15.75&day=0). No push or deployment. Stage 4.9F awaits authorization.
 
@@ -30,6 +87,8 @@ These are short 120-frame samples on a shared GPU. They do not establish sustain
 - The map represents the pristine region. Outposts group adjacent occupied 32 m cells. Empty or unplayed legacy records can lack a last-played timestamp. Pilot pose, in-flight state, history and shared field-kit data are outside the portable save.
 - Portable files have a 64 MiB limit plus per-layer validation bounds. Avoid simultaneous edits to one world across tabs. Browser backups share the origin's storage quota and lifetime.
 - Before changing generation or save formats, keep the existing recipes and add explicit compatibility paths. Repeat `smoke:worlds` and the local Pages preview before release.
+
+</details>
 
 <details>
 <summary>Stage 4.9D · Procedural generation overhaul</summary>
@@ -247,7 +306,7 @@ Stage 4.6F was already committed as `9b56084`. Stage 4.8 is a separate local che
 - Open [Kestrel Basin](http://127.0.0.1:5173/?seed=71403). Try **B → Tab → Assembly → Furnished retreat** on a cleared site. Exit build mode, aim at the sofa and press **E** for a [seated view](screenshots/stage48/seated.jpg). Stand with **Space**. Use a bed to [rest](screenshots/stage48/rest.jpg), a wardrobe to store cargo, or a shutter window with **[** and **]** to adjust the blinds.
 - Try a [weather station](screenshots/stage48/weather.jpg), a map or a [workstation](screenshots/stage48/terminal.jpg). **K** from the aircraft operates the nearest hangar gate within 160 m. See [controls and storage](README.md#use-an-outpost).
 - Compare the [shore](screenshots/stage48/shore.jpg) and [night](screenshots/stage48/night.jpg) near X 181, Z 790. Four conifer profiles break up the [forest](screenshots/stage48/forest.jpg). Seed 71403 drops from 79,184 to 57,191 trees before landmark exclusions, about 28% fewer. The existing terrain, build coordinates and retained tree IDs are stable.
-- **H → Footsteps** defaults to 35%. Pitch, gain, scuff and decay vary, with timbre influenced by deck support, lake level and shelter. The sound test checks gain variation, muting and reload. Judge the perceived balance on your own speakers.
+- **H → Footsteps** originally defaulted to 35%. The 4.9F listening pass raises this to 64% with a separate −10 dB footfall trim. Pitch, gain, scuff and decay vary, with timbre influenced by deck support, lake level and shelter. The sound test checks gain variation, muting and reload. Judge the perceived balance on your own speakers.
 
 ## Verification
 

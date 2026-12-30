@@ -6,9 +6,11 @@ attribute vec4 world1;
 attribute vec4 world2;
 attribute vec4 world3;
 uniform vec3 eye;
-#ifdef HERBS
+#if defined(HERBS) || defined(TREE)
 uniform vec3 ship;
 uniform vec3 rotorState;
+#endif
+#ifdef HERBS
 #ifdef AETHER
 uniform vec4 tracks[8];
 #endif
@@ -51,6 +53,10 @@ void main(){
       if(selection.w<.5 || (world1.w>=4. ? selection.w==3. : selection.w==4.))picked=1.;
     #endif
   }
+  #if !defined(STONE)
+    vec2 wave=root.xz-breeze.zw;
+    float gust=1.+.28*sin(dot(wave,vec2(.193,.071)))+.16*sin(dot(wave,vec2(.065,-.238)));
+  #endif
   float seed=fract(root.x*13.319+root.z*5.679);
   float h=world1.y;
   vec3 p=position;
@@ -140,17 +146,38 @@ void main(){
       }
       #endif
       vec2 radial=root.xz-ship.xz;
-      float wash=step(kind,6.5)*rotorState.z*(1.-smoothstep(4.,13.,length(root-ship)))*max(0.,position.y);
+      float flow=rotorState.z*(1.-smoothstep(4.,14.,length(root-ship)))*(1.-smoothstep(0.,3.,root.y-ship.y));
+      #ifdef AETHER
+      if(kind==7.)pos.xz+=radial/max(1.,length(radial))*flow*2.6+breeze.xy*gust*.13;
+      #endif
+      float wash=step(kind,6.5)*flow*max(0.,position.y);
       pos.xz+=radial/max(1.,length(radial))*wash*(.68+.15*sin(clockTime*23.+root.x*5.));
       pos.y-=wash*h*.63;
     #endif
   #endif
   #ifdef HERBS
-    pos.xz+=step(kind,6.5)*breeze.xy*position.y*position.y*h*.034*(.75+.21*sin(root.x*.51+root.z*.37+clockTime*2.8));
+    pos.xz+=step(kind,6.5)*breeze.xy*gust*position.y*position.y*h*.034*(.75+.21*sin(root.x*.51+root.z*.37+clockTime*2.8));
   #endif
   #if defined(TREE) || defined(STAND)
     float flex=position.y*position.y*(.74+.26*sin(1.67*clockTime+seed*6.28+root.x*.098));
-    pos.xz+=breeze.xy*flex*h*.0036*(h>70.?step(0.,uv.y)*.38:1.);
+    pos.xz+=breeze.xy*gust*flex*h*.0036*(h>70.?step(0.,uv.y)*.38:1.);
+    #ifdef TREE
+      // Flutter the tips without moving the bark or the suspended fruit.
+      if(uv.y>=0. && uv.y<=1. && dst<110.){
+        #ifdef AETHER
+        float tip=fract(uv.x*4.);
+        #else
+        float tip=uv.y;
+        #endif
+        float leaf=smoothstep(.0,.8,tip)*(1.-smoothstep(58.,110.,dst));
+        float ripple=sin(4.73*clockTime+dot(pos,vec3(1.41,.54,.87)));
+        pos.y+=ripple*leaf*(.016+.008*length(breeze.xy)*gust);
+        vec3 delta=pos-ship;
+        float wash=rotorState.z*leaf*(1.-smoothstep(4.,14.,length(delta)))*(1.-smoothstep(0.,3.,delta.y));
+        pos.xz+=wash*.43*delta.xz/max(1.,length(delta.xz));
+        pos.y-=wash*.46;
+      }
+    #endif
   #endif
   gl_Position=viewProjection*vec4(pos,1.);
 }

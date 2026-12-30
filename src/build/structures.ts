@@ -30,11 +30,11 @@ export class Structures {
     yield* this.near(x, z, r)
     yield* this.scenery(x, z, r)
   }
-  sheltered(x: number, y: number, z: number) {
+  sheltered(x: number, y: number, z: number, maxGap = Infinity) {
     for (const e of this.near(x, z, 0)) {
       if (!slab(e.part.kind) && !pitched(e.part.kind) && e.part.kind !== 'slope' && e.part.kind !== 'eave')
         continue
-      for (const b of e.boxes) if (covers(b, x, z) && b.y > y) return true
+      for (const b of e.boxes) if (covers(b, x, z) && b.y > y && b.y - y <= maxGap) return true
     }
     return false
   }
