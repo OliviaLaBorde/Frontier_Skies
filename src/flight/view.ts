@@ -1,3 +1,4 @@
+import { CabinMotion } from './cabinMotion'
 import { cameraReach } from './clearance'
 import { canopy } from '../render/canopy'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
@@ -30,6 +31,7 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
   skids.parent = airframe
   attach(skids)
   const interior = cabin().mesh('cockpit', scene, mat)
+  const motion = new CabinMotion()
   const eye = new Vector3(0, 0.654, 1.411)
   interior.parent = root
   interior.position.copyFrom(eye)
@@ -67,6 +69,8 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
     if (!active || switchView) beforeStep()
     Vector3.LerpToRef(prev, offset.set(a.x, a.y, a.z), t, root.position)
     Vector3.LerpToRef(prevRot, offset.set(a.pitch, a.yaw, a.roll), t, root.rotation)
+    const inside = active && cockpit && !a.survey
+    const seat = motion.update(inside, a, dt, root.position, root.rotation)
     const spd = a.speed
     const fold = smooth(5, 18, a.agl) * smooth(5, 24, spd)
     skids.position.y = fold * 0.673
@@ -80,7 +84,6 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
       housing.rotation.x = nacelle
       rotor.rotation.y += dt * sign * (a.thrust * 109)
     }
-    const inside = active && cockpit && !a.survey
     interior.setEnabled(inside)
     camera.layerMask = 0x0fffffff | (a.survey ? 0 : inside ? 0x60000000 : 0x50000000)
     if (inside || switchView) panel.update(a, time)
@@ -103,15 +106,12 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
     if (inside) {
       camera.fov = 1.065
       Quaternion.RotationYawPitchRollToRef(rot.y, rot.x, rot.z, pilotRot)
-      eye.rotateByQuaternionToRef(pilotRot, camera.position)
+      offset.set(eye.x, eye.y + seat, eye.z).rotateByQuaternionToRef(pilotRot, camera.position)
       camera.position.addInPlace(root.position)
-      camera.position.y += 0.007 * Math.sin(time * 57) * a.thrust + 0.045 * a.impact
       Quaternion.RotationYawPitchRollToRef(
         clamp(a.lookX, -1.27, 1.27),
         0.067 +
-          (a.relaxed
-            ? clamp(a.lookY - rot.x * smooth(0.45, 4.5, a.agl), -0.45, 0.33)
-            : clamp(a.lookY, -0.65, 0.55)),
+          (a.relaxed ? clamp(a.lookY - rot.x * motion.level, -0.45, 0.33) : clamp(a.lookY, -0.65, 0.55)),
         0,
         look,
       )

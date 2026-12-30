@@ -261,7 +261,7 @@ async function start() {
       aircraft.windZ = climate.windZ * gust
       aircraft.step(ui.input.keys)
       if (!aircraft.occupied && !build.seat) {
-        player.step(ui.input.keys, ui.input.takeJump())
+        player.step(ui.input.keys, ui.input.takeJump(), aircraft)
         aircraft.walkContact(player)
       }
       current.set(player.x, player.y + player.bob, player.z)

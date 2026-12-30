@@ -68,6 +68,7 @@ export function controls(
     if (document.body.classList.contains('settings')) return
     if (
       (e.code === 'KeyE' && !player.airborne) ||
+      (e.code === 'KeyO' && player.airborne) ||
       ['KeyV', 'KeyT', 'KeyG', 'KeyM', 'KeyL', 'KeyN'].includes(e.code)
     ) {
       if (!e.repeat) action(e.code)

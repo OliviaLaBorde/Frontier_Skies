@@ -6,6 +6,7 @@ import { generate } from '../src/world/generate.ts'
 import { DEFAULT_SEED, APRON } from '../src/world/field.ts'
 import { Explorer, DT } from '../src/sim/explorer.ts'
 import { Aircraft, PEREGRINE } from '../src/flight/aircraft.ts'
+import { CabinMotion } from '../src/flight/cabinMotion.ts'
 import { flightBody } from '../src/flight/body.ts'
 
 const hk = await Havok({
@@ -25,6 +26,60 @@ function vehicle(t) {
   assert.ok(a.occupied)
   return { p, a, fly }
 }
+
+test('cabin isolates sustained vibration, eases touchdown and resets when changing views', () => {
+  for (const fps of [30, 60, 120]) {
+    const m = new CabinMotion()
+    const a = { impact: 0, grounded: false, thrust: 1, agl: 7 }
+    let peak = 0
+    const pos = { y: 52 },
+      rot = { x: 0.12, z: 0.1 }
+    for (let i = 0; i < fps; i++) peak = Math.max(peak, Math.abs(m.update(true, a, 1 / fps, pos, rot)))
+    assert.ok(peak > 0.001 && peak <= 0.0014)
+    a.grounded = true
+    a.impact = 1
+    a.agl = 0
+    const seat = m.update(true, a, 1 / fps, { ...pos }, rot)
+    assert.ok(Math.abs(seat) < 0.005)
+    for (let i = 1; i < fps; i++) {
+      pos.y = 51.6
+      rot.x = rot.z = 0
+      m.update(true, a, 1 / fps, pos, rot)
+      if (i === 1) assert.ok(pos.y > 51.85 && rot.x > 0.075 && rot.z > 0.06)
+    }
+    assert.ok(Math.abs(pos.y - 51.6) < 0.00001 && rot.x < 0.00001 && rot.z < 0.00001)
+    m.update(false, a, 1 / fps, pos, rot)
+    pos.y = 120
+    assert.ok(Math.abs(m.update(true, a, 1 / fps, pos, rot)) <= 0.0014)
+    assert.equal(pos.y, 120)
+  }
+})
+
+test('inspection flight stops at the parked hull, lift ducts and nearby trunk', (t) => {
+  const { a, p } = vehicle(t)
+  a.interact(p)
+  assert.ok(!a.occupied)
+  p.toggle()
+  const keys = new Set(['KeyW', 'ShiftLeft'])
+  const approach = (lateral) => {
+    p.stop()
+    ;[p.x, p.z] = a.local(lateral, -18)
+    p.y = a.y
+    p.yaw = a.yaw
+    p.pitch = 0
+    for (let i = 0; i < 30; i++) p.step(keys, false, a)
+    return (p.x - a.x) * Math.sin(a.yaw) + (p.z - a.z) * Math.cos(a.yaw)
+  }
+  for (const lane of [0, a.config.span]) {
+    const stop = approach(lane)
+    assert.ok(stop < -3 && stop > -4, String(stop))
+  }
+  const [x, z] = a.local(0, -9)
+  p.contacts.add({ x, y: a.y - 1, z, radius: 0.24, height: 10, trunk: true })
+  assert.ok(approach(0) < -9)
+  p.noClip = true
+  assert.ok(approach(0) > 10)
+})
 
 test('Havok resolves free fall onto full-resolution ground', (t) => {
   const { a } = vehicle(t)

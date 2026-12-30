@@ -4,6 +4,7 @@ import type { Climate, Mode } from '../living/climate'
 import type { Builder } from '../build/builder'
 import type { Explorer } from '../sim/explorer'
 import type { Quality } from '../render/environment'
+import { cameraClear } from '../sim/freeCamera'
 import { controls } from '../sim/input'
 import { ASSISTS, type Aircraft, type Assist } from '../flight/aircraft'
 import type { SoundMixer } from '../audio/mixer'
@@ -221,6 +222,18 @@ export function hud(
           if (aircraft.landing) for (const key of input.keys) if (key !== 'KeyB') input.keys.delete(key)
         }
         break
+      case 'KeyO':
+        if (!player.airborne || player.study) break
+        if (player.noClip && !cameraClear(player, aircraft)) {
+          aircraft.signal('Move clear of solids to restore collision')
+          break
+        }
+        player.stop()
+        player.noClip = !player.noClip
+        aircraft.signal(
+          player.noClip ? 'Pass through solids · O to restore collision' : 'Camera collision on',
+        )
+        break
       case 'KeyF':
         if (!aircraft.occupied) player.toggle()
         else aircraft.signal('Exit to use the free camera')
@@ -274,7 +287,15 @@ export function hud(
       previous = text
     }
     const free = player.airborne
-    const status = build.seat ? 'Seated' : free ? 'Free camera' : player.swimming ? 'Swimming' : 'On foot'
+    const status = build.seat
+      ? 'Seated'
+      : free
+        ? player.noClip
+          ? 'Free camera · No clip'
+          : 'Free camera'
+        : player.swimming
+          ? 'Swimming'
+          : 'On foot'
     if (mode.textContent !== status) {
       mode.textContent = status
       hint.textContent = free ? 'On foot' : 'Free camera'

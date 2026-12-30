@@ -495,6 +495,8 @@ Select **H → World → Kestrel Basin** for this route.
 
 Classic offers three assists. **Stabilized** slows to a hover after releasing thrust. **Sport** turns and accelerates faster with more glide. **Direct** preserves momentum and reduces lateral and vertical damping. All three retain attitude stabilization. Pitch changes the flight path at speed. Landing assist cancels on new movement or attitude input other than yaw, or if the site becomes unsafe. At the region boundary horizontal movement stops. Turn back to continue. R resets both pilot and aircraft.
 
+The cockpit keeps a faint motor vibration and cushions the final settling motion on touchdown. Mouse look stays direct in both flight modes.
+
 Speed is horizontal km/h. Radar altitude (AGL) measures skid clearance over terrain, supporting decks or water. ASL is height above lake level. Vertical speed is in m/s. The amber bar indicates motor demand.
 
 ## Exploration and shared controls
@@ -503,7 +505,8 @@ Speed is horizontal km/h. Radar altitude (AGL) measures skid clearance over terr
 | --- | --- |
 | Mouse · WASD | Look and move. Deep water switches to surface swimming |
 | Shift · Space | Run or boost · jump |
-| F | Toggle the free inspection camera. Return in an open space to stand on the floor below |
+| F | Toggle free camera. It slides along solid surfaces by default. Return in open space to stand on the floor below |
+| O in free camera | Toggle pass-through for inspection. Move clear of solids before switching collision back on |
 | E / Q | Ascend / descend in free camera. Space also ascends |
 | R | Outside build and terrain modes, return pilot and aircraft to the starting overlook |
 | H · Esc | Toggle settings and controls · release mouse or close settings |
@@ -513,7 +516,7 @@ Speed is horizontal km/h. Radar altitude (AGL) measures skid clearance over terr
 | N · L | Switch day / night · toggle torch or aircraft light |
 | F3 · P | Toggle diagnostics and the sound mixer · toggle normal HUD |
 
-**H** pauses simulation and exposes sound level, flight assistance, time, weather and graphics presets. Choose **Explore** to recapture the mouse. Leaving the ±2,048 m bounds resets the explorer. Free camera is available on foot. Reloading starts a new session.
+**H** pauses simulation and exposes sound level, flight assistance, time, weather and graphics presets. Choose **Explore** to recapture the mouse. Leaving the ±2,048 m bounds resets the explorer. Free camera is available on foot. Each **F** session starts with collision on. **O** allows inspection through rock or walls and shows *No clip* on the HUD. Leaving free camera or resetting clears this override. The temporary bore study uses unrestricted movement inside its separate preview mesh. Reloading starts a new session.
 
 ## Verification
 

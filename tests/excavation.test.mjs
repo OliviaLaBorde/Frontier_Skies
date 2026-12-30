@@ -5,6 +5,8 @@ import { meshSection } from '../src/terraform/volume.ts'
 import { SIZE, ground } from '../src/world/field.ts'
 import { Earth } from '../src/terraform/field.ts'
 import { Explorer } from '../src/sim/explorer.ts'
+import { cameraClear } from '../src/sim/freeCamera.ts'
+import { keels } from '../src/world/island.ts'
 import { fits } from '../src/terraform/contact.ts'
 
 const flat = () => {
@@ -15,6 +17,80 @@ const flat = () => {
 }
 const near = (a, b, eps = 0.01) => assert.ok(Math.abs(a - b) < eps, a + ' versus ' + b)
 const at = (x, y, z) => ({ x, y, z })
+function fly(p, ticks, ...codes) {
+  const keys = new Set(codes)
+  for (let i = 0; i < ticks; i++) p.step(keys, false)
+}
+
+test('boosted free camera stays inside a bore and slides down the side instead of entering rock', () => {
+  const m = flat()
+  for (let z = -4; z <= 18; z += 0.5) m.stamp(at(0, 50, z), 2, false)
+  m.finish()
+  const p = new Explorer(m.h)
+  Object.assign(p, at(0, 50, 0), { yaw: 0, pitch: 0 })
+  p.toggle()
+  assert.equal(p.noClip, false)
+  fly(p, 12, 'KeyW', 'KeyD', 'ShiftLeft')
+  assert.ok(p.z > 5 && p.x > 1 && p.x < 1.9, JSON.stringify([p.x, p.y, p.z]))
+  assert.ok(cameraClear(p))
+  for (const [key, direction] of [
+    ['KeyE', 1],
+    ['KeyQ', -1],
+    ['KeyW', 0],
+  ]) {
+    p.stop()
+    Object.assign(p, at(0, 50, 0))
+    fly(p, 50, key, 'ShiftLeft')
+    assert.ok(cameraClear(p))
+    if (direction) assert.ok((p.y - 50) * direction > 1.4 && (p.y - 50) * direction < 1.9)
+    else assert.ok(p.z > 19 && p.z < 20)
+  }
+  p.noClip = true
+  fly(p, 8, 'KeyW', 'ShiftLeft')
+  assert.ok(p.z > 21 && !cameraClear(p))
+  p.reset()
+  assert.ok(!p.noClip && !p.airborne)
+})
+
+test('free camera respects the underside, a new opening and a restored thin shelf', () => {
+  const h = new Float32Array(SIZE * SIZE).fill(1)
+  keels.set(h, new Float32Array(h.length).fill(0.5))
+  const m = new Mine(h)
+  mines.set(h, m)
+  const p = new Explorer(h)
+  Object.assign(p, at(0, -25, 0), { airborne: true })
+  fly(p, 30, 'KeyE', 'ShiftLeft')
+  assert.ok(p.y < 0.26 && p.y > 0)
+  m.stamp(at(0, 0.75, 0), 2, false)
+  m.finish()
+  fly(p, 20, 'KeyE', 'ShiftLeft')
+  assert.ok(p.y > 12)
+  m.reverse(false, () => true)
+  fly(p, 60, 'KeyQ', 'ShiftLeft')
+  assert.ok(p.y > 1.2 && p.y < 1.5)
+})
+
+test('free camera stops at closed doors and decks and fits through open doors at full speed', () => {
+  const p = new Explorer(flat().h)
+  const start = at(0, 67, -24)
+  const door = { ...at(0, 65, 0), kind: 'door', rot: 0, rise: 3.2, finish: 0, active: false, id: 'a' }
+  p.structures.set([door])
+  Object.assign(p, start, { airborne: true, pitch: 0, yaw: 0 })
+  fly(p, 35, 'ShiftLeft', 'KeyW')
+  assert.ok(p.z < -0.3 && p.z > -0.5)
+  p.structures.set([{ ...door, active: true }])
+  fly(p, 35, 'ShiftLeft', 'KeyW')
+  assert.ok(p.z > 30)
+  p.stop()
+  p.structures.set([{ ...door, kind: 'platform', y: 68 }])
+  Object.assign(p, at(0, 100, 0))
+  fly(p, 45, 'ShiftLeft', 'KeyQ')
+  assert.ok(p.y > 68.2 && p.y < 68.5)
+  p.toggle()
+  near(p.y, 69.73)
+  assert.ok(!p.noClip && !p.airborne)
+})
+
 test('minimum sphere and stacked cavities leave uncut rock above, between and below', () => {
   const m = flat()
   for (const y of [53, 44]) {

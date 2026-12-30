@@ -160,7 +160,12 @@ async function verify(fallback) {
   await page.locator('#sun').fill('8.75')
   await page.click('#resume')
   await page.waitForSelector('body.locked', { state: 'attached' })
+  // Spawn faces the parked craft. Use the optional inspection mode for
+  // this straight-line lake route and the original low traverse benchmark.
   await press('f')
+  await page.waitForFunction(() => document.querySelector('#mode').textContent === 'Free camera')
+  await press('o')
+  await page.waitForFunction(() => document.querySelector('#mode').textContent.includes('No clip'))
   await hold(['w', 'Shift'], 1860)
   await press('f')
   await look(270, -23)
@@ -171,6 +176,8 @@ async function verify(fallback) {
   assert.equal(await altitude(), initialY)
   if (!fallback) {
     await press('f')
+    await page.waitForFunction(() => document.querySelector('#mode').textContent === 'Free camera')
+    await press('o')
     await measure('low traverse', ['Shift', 'w'], 5900)
     assert.ok((await xyz())[2] > 220)
     await press('r')

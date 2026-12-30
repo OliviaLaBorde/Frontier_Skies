@@ -1,3 +1,5 @@
+import type { Aircraft } from '../flight/aircraft.ts'
+import { moveCamera } from './freeCamera.ts'
 import { abyss, lakeBasin, rimStart } from '../world/island.ts'
 import { mines } from '../terraform/mine.ts'
 import { constrain, clearance } from '../terraform/contact.ts'
@@ -17,6 +19,7 @@ export class Explorer {
   study = false
   excavating = false
   airborne = false
+  noClip = false
   grounded = true
   climbing = false
   vx = 0
@@ -54,6 +57,7 @@ export class Explorer {
     // Choose the upper interval even when resetting from below the island.
     this.y = ground(this.heights, this.x, this.z) + EYE
     this.y = this.floor()
+    this.noClip = false
     this.airborne = false
     this.grounded = true
     this.stride = 0
@@ -87,9 +91,10 @@ export class Explorer {
               ) + EYE
       } else this.y = Math.max(this.floor(), support + EYE)
     }
+    this.noClip = false
     this.grounded = !this.airborne
   }
-  step(keys: Set<string>, jump: boolean) {
+  step(keys: Set<string>, jump: boolean, craft?: Aircraft) {
     const axis = (a: string, b: string) => Number(keys.has(a)) - Number(keys.has(b))
     const forward = axis('KeyW', 'KeyS'),
       right = axis('KeyD', 'KeyA')
@@ -120,15 +125,15 @@ export class Explorer {
       }
     }
     this.climbing = false
-    this.x += this.vx * DT
-    this.z += this.vz * DT
     if (this.airborne) {
       const lift =
         Math.max(Number(keys.has('Space')), Number(keys.has('KeyE'))) -
         Math.max(Number(keys.has('KeyQ')), Number(keys.has('ControlLeft')))
       this.vy += ((lift - forward * Math.sin(this.pitch)) * rate - this.vy) * accel
-      this.y += this.vy * DT
+      moveCamera(this, DT, craft)
     } else {
+      this.x += this.vx * DT
+      this.z += this.vz * DT
       if (jump && this.grounded && !this.swimming) {
         this.vy = 5.8
         this.grounded = false

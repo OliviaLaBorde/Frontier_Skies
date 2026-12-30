@@ -2,6 +2,14 @@
 
 **Approved.** Built on 4.9E commit `bef4120`. [Launch Aether Rift at dawn](http://127.0.0.1:5173/?world=aether&seed=71403&day=0&hour=6.45&weather=Clear) · [Listening route and controls](README.md#listen-to-aether-rift) · [Implementation](ARCHITECTURE.md#local-wind-air-and-environmental-sound). Local 4.9F checkpoint. No push or deployment. Stage 5 awaits authorization.
 
+## Before Stage 5 · Camera comfort
+
+The [5A–5L plan](ROADMAP.md#5--optimization-and-polish) is documented. Await explicit authorization before 5A. The previous local checkpoint is `d1ac5f4`. Camera changes are ready for review.
+
+- **F** enters free camera with solid contacts and the original speeds. **O** allows temporary pass-through and switches it off in clear air. Leaving free camera or resetting restores the default. The temporary bore study stays unrestricted. Rock contact uses density probes, and objects use simplified shapes. An edit can still enclose the eye. Use **O** to move clear in that case.
+- **V** in the Peregrine switches to the gentler cockpit. Motor displacement is reduced from 7 to 1.4 mm at full thrust. Touchdown easing is visual only. Review hover, turns and touchdown for comfort.
+- 159 Node tests, normal and Pages builds, and the exploration and Relaxed flight browser routes passed. On hardware WebGPU and WebGL 2, the isolated Chrome Archipelago route measured about 0.63–0.64 mm peak eye movement relative to the cockpit during a short hover. With collision enabled, boosting at the cave floor, roof and both sides kept the camera in air. The WebGPU platform handoff test also passed. Sampled poses cannot establish comfort for every player.
+
 ## Bioluminescent paint · local follow-up
 
 The original luminous paint is in `6e02cfc`. Half-percent brush control and cloudy horizon fixes are in `6cd041c`. Seven-pattern paint and the quieter aircraft mix complete this local follow-up. Stage 5 awaits authorization.

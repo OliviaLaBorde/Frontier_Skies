@@ -24,10 +24,11 @@
 | 4.9C · Biomes and bioluminescence | Habitat transitions and nocturnal ecology | Approved |
 | 4.9D · Procedural generation overhaul | Seven V2 terrain types, versioned seed links, natural tunnels and buildable Elders | Approved |
 | 4.9E · World management | Continue, named saves, adjustable worlds, relief previews, backups and file transfer | Approved |
-| 4.9F · Environmental immersion | Soundscapes, atmospheric detail, wind and downwash | Ready for review |
+| 4.9F · Environmental immersion | Soundscapes, atmospheric detail, wind and downwash | Approved · `eef4b8d` |
+| Before 5 · Creative follow-ups | Seven glow patterns, quieter aircraft, cockpit comfort and free-camera collision | Camera changes in review |
 | 5 · Optimization and polish | Profiling, streaming, controls, saves, usability and final visual polish | Awaiting authorization |
 
-The free camera remains a separate inspection tool. Keep a separate authorization checkpoint after every stage.
+Free camera supports everyday exploration and an optional pass-through mode for inspection. Keep a separate authorization checkpoint after every stage.
 
 ## Creative direction
 
@@ -166,14 +167,146 @@ Approved on completion of the audio listening pass. Built on 4.9E commit `bef412
 
 ## 5 · Optimization and polish
 
-The player reports a large performance drop on Ultra when increasing draw distance. Reproduce it on the same flight path and save as Balanced. Measure terrain and vegetation range separately from supersampling, reflection and shadow resolution. Evaluate an independent draw-distance control. Include the dense coastal prefabs and underground lighting stress case. Keep 4.9F settings unchanged until profiling.
+**Plan approved. Implementation awaits separate authorization for 5A.** Keep each letter as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
 
-Deferred tree LOD review after content is in place. Retain Aether's current full-detail radii (71 / 99 / 134 m). Profile an intermediate 3D canopy between full meshes and distant silhouettes before considering a longer range. Compare ground and cockpit transitions, night lantern stability, frame times and GPU cost in dense forests. Doubling the radius can quadruple the number of detailed trees.
+**A peaceful creative world to spend time in.** Protect the freedom to sit out a rainstorm, drift through a glowing cave, fly with no destination or spend an evening arranging a room. Keep goals voluntary. Avoid urgency, compulsory tutorials, repeated prompts, rewards for staying online or new resource chores. Preserve quiet stretches in the soundscape, true darkness, low-strength pigments and the sense of scale. Prefer steady motion, readable interfaces that recede and reversible actions. Keep creation tools deep without requiring the player to learn every control to enjoy a first flight.
 
-Profile CPU, GPU, streaming, memory, draw calls, LOD and worst frame times on both renderers. Improve loading, quality presets, controller support, remapping, save management, flight, walking, building and minimal UI. Revisit all three reference builds and document remaining limits against the 60 FPS target.
+Alongside the stress routes, repeat a quiet visit at each relevant checkpoint. Watch dusk from the lakeside cabin, take off in the Peregrine, approach the mountain hangar, drift through Seven Lights with the torch off and mix two faint paints. Check for camera kicks, visible streaming, sudden volume or exposure changes, unwanted prompts and lost work. Revisit the summit observatory in poor visibility. Keep a short listening and comfort review for the player where automation cannot judge feel.
+
+### Phase 1 · Performance and rendering
+
+**Targets to measure, not guarantees.** On the reference desktop (i7-11700F, GTX 1660 Ti), aim for Balanced 60 FPS at 1080p and where practical 1440p, typical frames near 16.7 ms, 1% lows of 45 FPS or better and 50–60 FPS in dense settlements. Track hitch frequency and duration alongside averages. Preserve simulation speed and input response. Report Ultra separately and record actual pixel dimensions whenever resolution changes.
+
+#### 5A · Performance investigation and diagnostics
+
+- Establish the baseline before changing quality or performance behavior. Extend F3 with a frame-time graph, 1% lows, draw submissions, triangle and active object counts, streaming work, memory and allocation indicators where available. Measure CPU work by subsystem, GPU time when supported and input response during drops. Separate startup, warm-up, stationary and moving samples. Keep diagnostic overhead measurable and optional.
+- Record fixed seeds, saves, routes, time, weather, renderer, adapter, browser, display resolution, render buffer, settings and capture conditions. Run hardware WebGPU and WebGL 2 separately. Label software or unavailable timings. Repeat without recording and distinguish refresh-capped measurements from spare capacity.
+- Compare Balanced native, Balanced adaptive and Ultra on identical paths. Isolate supersampling, shadow maps, reflections, terrain, trees and grass. Use isolated copies of saves. The existing synthetic coastal build has 735 pieces and 140 powered fixtures including the underground room. Distinguish it from a personal save.
+
+| Repeatable route | Main question |
+| --- | --- |
+| Coastal settlement, interior pan and fast approach | Cost of furniture, walls, many lights, reflections and input delay |
+| Illuminated excavation, entrance to enclosed room | Light selection, occlusion, frame spikes and adaptive resolution |
+| Seven Lights, paint and undo in a dense chamber | Seven pigments, local spill, edited surfaces and upload cost |
+| Luminous Marsh, walking then cockpit at night | Foliage detail transitions and distant lantern stability |
+| High-altitude crossing and rapid turns | Streaming queues, draw distance and memory pressure |
+| Rim to underside and suspended hangar | Geology, haze, cloud deck, landing clearance and visibility |
+| Storm above water | Reflection passes, rain, particles and transparent surfaces |
+
+**Checkpoint** — Publish comparable measurements, rank the demonstrated bottlenecks, identify gaps in coverage and use these results to prioritize later passes.
+
+#### 5B · Graphics controls and draw distance
+
+- Keep Economy, Balanced and Ultra. Add Custom with persistent independent terrain range, vegetation range, full-detail tree distance, grass range and density, shadow range and resolution, water reflections, lighting quality, render scale, adaptive resolution and frame limit.
+- Make the cost of supersampling visible. The current Ultra scale of 0.85 renders roughly 38% more pixels than native. Allow longer sightlines at native or adaptive resolution. Preserve a simple reset and test transitions without losing the current world.
+
+**Checkpoint** — Compare Balanced with Ultra terrain range against stock presets on the same route. Confirm settings survive restart and show the cost and visible effect of each major control.
+
+#### 5C · Terrain, vegetation and streaming
+
+- Start from the existing Aether full-detail tree radii of 71 / 99 / 134 m. Test intermediate 3D canopies that keep each alien silhouette recognizable. Doubling a radius can roughly quadruple the detailed tree count. Inspect night lanterns and ground-to-cockpit transitions before extending range.
+- Prioritize nearby terrain and the direction of travel, re-prioritize on turns, spread expensive generation, mesh updates and uploads across frames, reuse buffers, and test culling, instancing and simpler distant terrain. Preserve accurate collision, excavation seams, painted surfaces and deterministic regeneration.
+
+**Checkpoint** — Repeat fast crossings and reversals. Compare worst frames, memory and visible popping. Check for gaps, missing trees and flickering lights.
+
+#### 5D · Construction, objects and lighting
+
+- Batch compatible static geometry by area and material, instance repeated decorations, and cull concealed work where safe, including mirror passes. Retain individual editing, doors, glass, circuits, switches and accurate shadows.
+- Profile light selection, coverage, static shadow reuse and invalidation after edits. Test from outside and inside, including cave lights seen from a distance. Profile luminous paint separately from powered fixtures.
+
+**Checkpoint** — Compare coastal, underground and Seven Lights routes at equal resolution. Report draw calls and frame times alongside matching captures. Avoid gains from silently shortening light range.
+
+#### 5E · Frame pacing and simulation
+
+- Trace input through the fixed tick and rendered camera at 30, 60 and 120+ FPS where available. Test short stalls, sustained load, pause, focus changes and return to play. Separate input delay from simulation slowdown.
+- Refine interpolation, physics scheduling, memory reuse and adaptive resolution response. Avoid visible oscillation in sharpness. Run extended flights and repeated visits to find leaks and recurring hitches.
+
+**Checkpoint** — Report real-time travel, camera response, long frames and memory trends under load. Compare identical timed inputs across frame rates.
+
+### Phase 2 · Player experience
+
+#### 5F · Loading, world management and recovery
+
+- Improve startup with calm transitions, meaningful loading progress, shader preparation and clear feedback on errors. Add gameplay thumbnails and better world organization to My Worlds.
+- Extend existing backup, restore-as-copy and file transfer workflows with integrity checks, optional bounded rolling backups, recovery after interruption and clearer saving state. Explore safe resume of player, aircraft, orientation and time with a fallback if the saved location is obstructed.
+- **Favorite places.** Save a named view in the current world's field notes with position, heading and pitch. Let the player rename it, remove it or set a course without adding permanent HUD markers. Offer an explicit return in free camera after checking clearance against current construction and terrain. If a tunnel has been filled, keep the player in place and offer directions. Test world isolation, backup and a return after remodeling. Keep personal views optional in shared exports.
+
+**Checkpoint** — Cold and warm launches, switching, interrupted saves, low storage, recovery and earlier world formats all get a documented test. Use disposable copies.
+
+#### 5G · Controls and gamepad
+
+- Remap keyboard controls with conflict detection and reset. Provide independent walking and flight sensitivity and inversion. Add gamepad dead zones, response curves, adjustable assistance, device-aware hints and menu navigation.
+- Preserve Classic and Relaxed flight, mouse look, creative shortcuts and free camera. Handle controller connection changes, lost focus and returning to keyboard without stuck inputs.
+
+**Checkpoint** — Complete exploration, takeoff, landing, exit, reboarding and menu use on each supported input path. Separate simulated input tests from physical controller verification.
+
+#### 5H · Movement and aircraft
+
+- Smooth steps, ramps, uneven rock and movement around furniture. Check transitions between walking, free camera, cockpit, chase and survey. Preserve responsive aiming and gentle cockpit motion.
+- **Slow exploration.** Give the free camera an adjustable low speed for tracing a cave wall, lining up a shelf or filming a slow pass through lantern trees. Keep normal travel and Shift boost easy to reach, sliding collision on by default and the temporary collision override available. Check fine movement in every direction, prompt stops on release and transitions back to full speed in tight spaces.
+- Refine touchdown assistance and feedback, platform landings, cockpit visibility, field of view, adjustable bob and reduced motion. Evaluate subtle acceleration cues only with a way to turn them off. Revisit movement and aircraft sound with the existing mix.
+
+**Checkpoint** — Fly, land on rough ground and built pads, walk indoors and underground, then return to the aircraft without a camera jump, snag or disorienting handoff.
+
+#### 5I · Creative tools
+
+- Improve selection and manipulation, multi-select, moving and duplicating groups, alignment feedback, irregular terrain placement, material replacement, blueprint organization, search and favourites. Keep previews honest and group edits reversible.
+- Improve brush targeting on uneven cave surfaces, undo/redo feedback, progress on pending edits, saved presets and switching between excavation and smoothing.
+- Explore sampling mixed pigments, saved paint recipes, independent pattern scale, point density, glow intensity and easier mixing. Define how new parameters persist, blend and undo before changing the save format. Preserve faint existing artwork.
+
+**Checkpoint** — Furnish a cabin, duplicate part of a workshop, reshape a tunnel and recreate a mixed luminous finish. Compare repeated actions, verify undo and reload, and test older artwork.
+
+### Phase 3 · Presentation and finishing
+
+#### 5J · Interface and accessibility
+
+- Unify the main menu, settings, build catalogue and terrain tools with consistent typography, spacing, icons and focus behavior. Improve controller navigation, readable contrast, contextual help, scaling and reduced motion.
+- Keep the landscape dominant. Offer configurable HUD visibility, gentle fading of idle hints and quick recovery of controls. Preserve clean view, F3 diagnostics and the mixer.
+- **Sitting quietly.** After a short rest in a chair, gently fade the compass, status labels and interaction prompts. Let the player look around and listen to the rain. Bring controls back on deliberate input and always allow standing up directly. Respect explicit HUD preferences, reduced motion and active menus. Check for controller drift and repeated hint flashes.
+
+**Checkpoint** — Test compact and high-resolution desktop windows, keyboard and controller focus, readable text in bright snow and dark caves and a quiet view from a seat.
+
+#### 5K · Environment and audio
+
+- Spend measured headroom on haze and cloud depth, stable shadows, reflections and shoreline detail, wind, nighttime color and controlled bloom. Trial gradual cave exposure with a user control. Keep the torch useful and faint paintings visible.
+- **Linger in a moment.** Extend the time and weather controls so either can be held and resumed independently. Keep a long sunset while fronts pass, or stay in mist as night falls. Keep wind, foliage, water, simulation and sound moving. Show the holds in settings, resume smoothly and make the interaction with sleeping explicit. Explore saving the pair with a favorite view and applying it by choice.
+
+##### A shared musical language
+
+The composer plans occasional passages with a few instruments, usually one exposed voice playing against the wind. Keep one peaceful theme across the world. Let a change in place color the sound of that voice, sometimes with a little tension. Leave long stretches where the landscape carries the whole experience. The game should feel complete with the music channel silent.
+
+1. **Listen in Luminous Marsh first.** Solo Seed pods in F3 at night to confirm the triangle-like lantern sound. Compare the existing free pitches with a small, configurable set drawn from the composer's tentative F Lydian palette. It shares C major's notes, with F as home and an occasional B natural for the raised fourth. Leave the final key and register open until we hear them against the instrument.
+2. **Give the wind room to play.** Separate pitch from playback speed for tuned events. Let gusts change the likelihood, brightness and strength of a response. Vary pauses, clusters, decay and position with the local surroundings. Allow a gust to go unanswered. Listen for obvious loops during a long sit. Keep rain, footsteps, engines and leaf noise recognizable and preserve the existing mix.
+3. **Carry the theme across habitats.** Use the existing habitat weights to crossfade timbre and event density continuously, including the descent below the island. Share a limit on simultaneous voices, let tails decay and leave space while the lead is playing. Keep distance, shelter and cave acoustics audible. Try these colors with the composer before settling on instruments.
+
+| Place or activity | Listening experiment |
+| --- | --- |
+| Viridian Expanse | Soft hollow pod sounds, with a second voice occasionally answering across the canopy |
+| Ember Fields | A warmer, shorter attack in small groups separated by long rests |
+| Glasslands | A clear glassy overtone that dies away into the wind |
+| Violet Highlands | Air around a sustained voice, with an occasional gently unsettled interval |
+| Luminous Marsh | Rounded lantern blips of unequal strength and spacing, especially at dusk |
+| Bleached Peaks | A thin, distant breath with the most space between events |
+| The Undergrowth | Low, resonant responses from the roots, leaving room for the cave rumble |
+| Build mode | A soft wooden pulse that gradually settles as the player pauses to look |
+| Terrain mode | A slower mineral resonance that opens up while shaping or painting a surface |
+
+4. **Blend creative modes.** Ease the Build and Terrain colors over the current habitat. Keep the local wind and the musical phrase intact. Avoid a note on every click, a fresh cue on every tool change or a jump in level when switching rapidly. Return gently to the habitat when tools close.
+5. **Bring in the composer's recordings when available.** Provide independent music volume, frequency and off controls alongside F3 isolation for the synthesized layers. Leave the music channel silent without supplied recordings. Allow long, irregular rests between cues. Crossfade compatible timbres through boundaries and let a phrase finish when a blend would interrupt it. Keep the environmental voices audible with music off.
+
+**Checkpoint** — Review paired day and night captures, weather transitions, recordings and performance changes on baseline routes. Check dark adaptation without flashes. Sit through a storm, walk a biome boundary in both directions, fly into shelter and switch between building and painting underground. Listen for tuning drift, obvious repetition, abrupt tails and level spikes, first in isolation and then in the full mix. Review the synthesized landscape on its own if recordings are pending.
+
+#### 5L · Stability and release candidate
+
+- Run long sessions and regression routes across Kestrel, original Aether and generated worlds. Test older saves, import/export, recovery, flight, construction, excavation and mixed paint. Revisit the lakeside cabin, summit observatory and hidden hangar.
+- Verify both renderer paths and a local production preview using the GitHub Pages base path. Update setup, controls, architecture, asset licences, version notes and known limits. Compare directly with 5A, including the cost of new effects.
+
+**Checkpoint** — Present a versioned release candidate for review, explicitly recording regressions, unverified hardware and remaining limits. Publication requires separate authorization.
 
 ## Further ideas · Unscheduled
 
+- Additional aircraft, vehicle customization, architectural collections, luminous patterns, world types and sharing worlds and blueprint libraries. The original soundtrack remains a separate creative project.
+- Gardens and farming — explore optional alien planting beds and detailed greenhouse furnishings. Let a garden thrive while the player is away. Try growing lantern pods whose quiet responses to wind take on the surrounding biome's timbre. Keep this free of chores, penalties and progression gates.
 - Water — terrain-following rivers and streams, waterfalls, larger waves, docks, floating platforms, swimming and underwater exploration. Resolve how excavations, dams and terrain edits affect flow first.
 - Regional diversity — expand beyond Kestrel Basin with snowfields, autumn woods, temperate rainforest, rocky coasts, dry canyons, volcanic regions and wetlands, keeping existing seeds intact.
 - Photography — hide HUD, compose with free camera, field of view, depth of field and exposure, preview weather and time, capture high-resolution images and restore the original play state.
