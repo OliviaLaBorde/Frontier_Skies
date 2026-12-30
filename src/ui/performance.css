@@ -1,0 +1,69 @@
+body.mixing #diagnostics {
+  top: 87px;
+  border-radius: 12px;
+  padding: 14px 16px;
+  line-height: 1.45;
+  background: #081720f5;
+  color: #d5e4ed;
+  max-height: calc(100dvh - 145px);
+  overflow: auto;
+  pointer-events: auto;
+}
+body.mixing.building #diagnostics {
+  max-height: calc(100dvh - 208px);
+}
+#timings {
+  white-space: normal;
+  border-top: 1px solid #bde5ed24;
+  margin-top: 10px;
+  padding-top: 10px;
+  color: #b7ced7;
+}
+#timings > div:last-child {
+  white-space: pre;
+}
+#timings button {
+  font:
+    600 12px 'Segoe UI',
+    sans-serif;
+  width: 84px;
+  padding: 4px;
+  border-radius: 5px;
+  color: #e4f3f7;
+  background: #ffffff12;
+  border: 1px solid #bde5ed24;
+  cursor: pointer;
+}
+#timings button:hover {
+  background: #77decb22;
+}
+#timings > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+#timings strong {
+  font:
+    700 11px 'Segoe UI',
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  color: #77decb;
+}
+#timings canvas {
+  display: block;
+  position: static;
+  width: 100%;
+  height: 50px;
+  margin: 6px 0;
+  background: #03111b;
+  cursor: default;
+}
+@media (max-height: 810px) {
+  body.mixing #diagnostics {
+    font-size: 12px;
+    line-height: 1.35;
+    top: 79px;
+    padding: 10px 14px;
+  }
+}

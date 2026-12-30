@@ -23,6 +23,17 @@ Open [Frontier Skies](http://127.0.0.1:5173/) on the same machine. Click **Click
 - [Try a different seed at sunrise](http://127.0.0.1:5173/?seed=1618&hour=7). The default seed is `71403`. Hours use decimal local scene time from 0 to 24. [Start at night](http://127.0.0.1:5173/?hour=22.5) or press **N** in the game.
 - `npm.cmd run build` checks types and builds `dist/`. Run `npm.cmd run preview` for a local production preview. Serve from the site root over localhost or HTTPS. Opening the HTML file directly does not support the worker and module loading.
 
+## Frame diagnostics
+
+Open **F3** during play and leave it open while moving around. The left panel tracks the latest 240 gameplay frames. The sound mixer stays on the right. Press **F3** again to stop profiling. The normal HUD and quality presets are unchanged.
+
+- The chart reads left to right. The lower line marks 16.7 ms (60 FPS) and the upper line 33.3 ms (30 FPS). Amber starts above 20 ms, red above 50 ms. The chart tops out at 66.7 ms. **Copy stats** includes the uncapped maximum.
+- **1% low** uses the mean duration of the slowest 1% of frames. Wait for at least 100 frames. **p95** is the time that 95% of frames met or beat. The small FPS readout above the chart uses a shorter interval.
+- **CPU** covers the game's work on the main thread. **GPU** uses delayed hardware timer samples when available. **WASD→draw** estimates the last movement keydown to completion of the CPU render call following a simulation tick. It excludes display latency. A dash means no recent key sample. Heap is an approximate browser reading, separate from GPU memory.
+- To report a slowdown, stay near the problem for a few seconds, then use **Copy stats**. The text includes coordinates, seed, local game time, weather, workload and render dimensions. It copies to your clipboard only. For comparisons keep the camera and weather alike and close other GPU-heavy tabs if convenient.
+
+See [the 5A measurements and repeatable tests](PERFORMANCE.md) for the baseline and limitations.
+
 ## Manage your worlds
 
 Click **My Worlds** on the launch screen or use **H → My Worlds** during play. **Continue** reopens your last played world. Like a reload, it starts you and the Peregrine at the launch site. It does not resume a flight midair.

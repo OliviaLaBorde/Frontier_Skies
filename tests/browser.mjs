@@ -55,6 +55,45 @@ async function verify(fallback) {
   const initialY = await altitude()
   await page.click('#play')
   await page.waitForSelector('body.locked', { state: 'attached' })
+  async function checkPanel() {
+    await press('F3')
+    assert.ok(await page.locator('#diagnostics').isVisible())
+    // Exercise Copy stats without writing to the desktop clipboard.
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text) => {
+            window.copiedStats = text
+          },
+        },
+      })
+    })
+    await page.waitForFunction(
+      () => document.querySelector('#timings span').textContent.match(/^\d{3} frames/),
+      null,
+      { timeout: 90000 },
+    )
+    await page.click('#timings button')
+    const snapshot = await page.evaluate(() => {
+      delete navigator.clipboard
+      return window.copiedStats
+    })
+    assert.match(snapshot, /1% low [\d.]+ fps/)
+    assert.match(snapshot, /GPU samples/)
+    assert.match(snapshot, /Seed +71403/)
+    assert.match(snapshot, /Buffers 1600×900/)
+    await sleep(1850)
+    await save('diagnostics')
+    await press('F3')
+    await page.waitForSelector('body.locked', { state: 'attached' })
+  }
+  if (process.argv.includes('panel')) {
+    await checkPanel()
+    assert.deepEqual(errors, [])
+    await page.close()
+    return
+  }
   const before = await page.locator('#tape').getAttribute('style')
   await page.mouse.move(690, 785)
   await sleep(250)
@@ -123,10 +162,7 @@ async function verify(fallback) {
   assert.ok((await altitude()) > initialY + 120)
   await look(140, 187)
   await save('aerial')
-  await press('F3')
-  assert.ok(await page.locator('#diagnostics').isVisible())
-  await save('diagnostics')
-  await press('F3')
+  await checkPanel()
   await hold(['q'], 300)
   await press('f')
   await sleep(200)
@@ -203,7 +239,7 @@ async function verify(fallback) {
 try {
   if (process.argv[2] !== 'gl') await verify(false)
   if (process.argv[2] !== 'gpu') await verify(true)
-  writeFileSync(out + '/performance.json', JSON.stringify(results, null, 2))
+  if (results.length) writeFileSync(out + '/performance.json', JSON.stringify(results, null, 2))
 } finally {
   await browser.close()
   server?.httpServer.close()

@@ -19,6 +19,8 @@ export default defineConfig({
       '@babylonjs/core/Meshes/Builders/linesBuilder',
       '@babylonjs/core/Maths/math.frustum',
       '@babylonjs/core/Engines/constants',
+      '@babylonjs/core/Engines/AbstractEngine/abstractEngine.timeQuery',
+      '@babylonjs/core/Engines/Extensions/engine.query',
       '@babylonjs/core/Materials/Textures/rawTexture3D',
     ],
   },

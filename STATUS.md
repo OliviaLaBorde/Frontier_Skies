@@ -1,10 +1,22 @@
+# Stage 5A · Performance investigation and diagnostics
+
+**Ready for review.** The preceding camera and roadmap checkpoint is local commit `61fd9cf`. Stage 5A changes are uncommitted. No push or deployment. Wait for approval before 5B.
+
+- [Open the local game](http://127.0.0.1:5173/) and press **F3** during play. The new chart shares the overlay with the mixer. **Copy stats** includes recent pacing, render sizes, GPU samples, scene counts and location. See [controls](README.md#frame-diagnostics), [the captured panel](screenshots/stage5a/diagnostics.jpg) and [the measurement report](PERFORMANCE.md).
+- The profiler is opt-in. No change to gameplay, graphics defaults, lighting range, simulation frequency, audio mix or save data. The harness builds isolated synthetic outposts and uses a compressed Seven Lights review fixture.
+- 161 Node tests, the normal and Pages builds, Chrome exploration on hardware WebGPU and WebGL 2, automatic fallback and focused F3 checks passed. F3 tests use a clipboard stub. The Windows host repeats cover 12 routes at 150 frames each for Balanced native, Adaptive and Ultra on WebGPU plus native WebGL 2. [CSV summaries](tests/baselines/stage-5a.csv) include separate grove controls and 1440p checks.
+- Mixer checks passed on both renderers, including isolation, recording and reloading. Keep the two Babylon timer query modules in Vite's dependency list. Late discovery during the first mixer run invalidated in-flight module requests. The startup fix passed the rerun and both production builds.
+- On the GTX 1660 Ti the 1080p native WebGPU lamp room averaged 56.6 FPS and fell to 35.7 FPS at 1440p. Adaptive at 1440p averaged 54.9 FPS at a 1945 × 1094 internal resolution. The 1% low remained around 30 FPS. On Ultra at 1080p the lamp room averaged 43.5 FPS. The day grove used 16.50 GPU ms on Ultra and 13.41 ms at the same detail with native scale.
+- Early runs shared the GPU with a busy desktop Chrome process and produced extreme stalls. The later repeats in the CSV are the comparison set. The 1080p native WebGPU repeat began at 40% utilization and finished at 1%. All other comparison runs began at 2% and finished at 1%. Refresh limits, short samples and differing background load rule out a general 60 FPS guarantee. Test the player's own coastal layout separately. No personal browser sessions were changed.
+- Next proposed work is 5B. Decouple supersampling from range, retain the current presets and compare on the same camera route. Recheck reflection submissions, terrain, foliage and shadow refreshes in 5C. Revisit input response and the 100 ms cap in 5E.
+
 # Stage 4.9F · Environmental immersion
 
-**Approved.** Built on 4.9E commit `bef4120`. [Launch Aether Rift at dawn](http://127.0.0.1:5173/?world=aether&seed=71403&day=0&hour=6.45&weather=Clear) · [Listening route and controls](README.md#listen-to-aether-rift) · [Implementation](ARCHITECTURE.md#local-wind-air-and-environmental-sound). Local 4.9F checkpoint. No push or deployment. Stage 5 awaits authorization.
+**Approved.** Built on 4.9E commit `bef4120`. [Launch Aether Rift at dawn](http://127.0.0.1:5173/?world=aether&seed=71403&day=0&hour=6.45&weather=Clear) · [Listening route and controls](README.md#listen-to-aether-rift) · [Implementation](ARCHITECTURE.md#local-wind-air-and-environmental-sound).
 
 ## Before Stage 5 · Camera comfort
 
-The [5A–5L plan](ROADMAP.md#5--optimization-and-polish) is documented. Await explicit authorization before 5A. The previous local checkpoint is `d1ac5f4`. Camera changes are ready for review.
+The [5A–5L plan](ROADMAP.md#5--optimization-and-polish) and camera changes were committed in `61fd9cf`.
 
 - **F** enters free camera with solid contacts and the original speeds. **O** allows temporary pass-through and switches it off in clear air. Leaving free camera or resetting restores the default. The temporary bore study stays unrestricted. Rock contact uses density probes, and objects use simplified shapes. An edit can still enclose the eye. Use **O** to move clear in that case.
 - **V** in the Peregrine switches to the gentler cockpit. Motor displacement is reduced from 7 to 1.4 mm at full thrust. Touchdown easing is visual only. Review hover, turns and touchdown for comfort.
@@ -12,7 +24,7 @@ The [5A–5L plan](ROADMAP.md#5--optimization-and-polish) is documented. Await e
 
 ## Bioluminescent paint · local follow-up
 
-The original luminous paint is in `6e02cfc`. Half-percent brush control and cloudy horizon fixes are in `6cd041c`. Seven-pattern paint and the quieter aircraft mix complete this local follow-up. Stage 5 awaits authorization.
+The original luminous paint is in `6e02cfc`. Half-percent brush control and cloudy horizon fixes are in `6cd041c`. Seven-pattern paint and the quieter aircraft mix complete this local follow-up.
 
 - [Open Archipelago](http://127.0.0.1:5173/?seed=71403&world=aether-v2&type=archipelago&day=0&hour=12&weather=Clear) and try **9 → Tab**. **Shift+C** switches between five ground finishes and seven glow patterns. **C** cycles the selected group. See the [brush guide](README.md#paint-with-bioluminescence), [palette](screenshots/lumen/menu.jpg) and [test cave](screenshots/lumen/seven.jpg).
 - Spore lace, Rift glass and Veil nebula blend with the original four patterns. Tide moss and Star bloom use separate clusters of varied lights. Old strokes retain their weights and positions, though their light distribution changes. Older builds cannot read saves that include the extra pigments.

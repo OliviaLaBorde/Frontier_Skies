@@ -140,7 +140,8 @@ export function terrain(scene: Scene, region: Region, env: Environment) {
       if (a) invalidate({ x0: a.x, z0: a.z, x1: a.x + a.size, z1: a.z + a.size }, true)
   }
   function update(p: Vector3, range: number, force: boolean) {
-    let budget = force ? tiles.length : 3
+    const initial = force ? tiles.length : 3
+    let budget = initial
     for (const t of tiles) {
       const d = Math.hypot(
         Math.max(0, Math.abs(p.x - t.x - 128) - 128),
@@ -173,6 +174,7 @@ export function terrain(scene: Scene, region: Region, env: Environment) {
       t.level = level
       budget--
     }
+    return initial - budget
   }
   return { tiles, update, invalidate, aperture }
 }

@@ -5,13 +5,20 @@ import '@babylonjs/core/Engines/Extensions/engine.dynamicTexture'
 import '@babylonjs/core/Engines/Extensions/engine.renderTarget'
 import '@babylonjs/core/Engines/Extensions/engine.readTexture'
 import '@babylonjs/core/Engines/Extensions/engine.alpha'
+import '@babylonjs/core/Engines/AbstractEngine/abstractEngine.timeQuery'
+import '@babylonjs/core/Engines/Extensions/engine.query'
 import '@babylonjs/core/Meshes/thinInstanceMesh'
 import '@babylonjs/core/Rendering/renderingManager'
 
 export async function graphics(canvas: HTMLCanvasElement, forceGL: boolean) {
   if (!forceGL && navigator.gpu) {
     try {
-      const gpu = new WebGPUEngine(canvas, { antialias: true, powerPreference: 'high-performance' })
+      // Babylon filters unsupported features against the selected adapter.
+      const gpu = new WebGPUEngine(canvas, {
+        antialias: true,
+        powerPreference: 'high-performance',
+        deviceDescriptor: { requiredFeatures: ['timestamp-query'] },
+      })
       // Babylon also loads these from workers, which need absolute URLs.
       const compiler = new URL(import.meta.env.BASE_URL + 'compiler/', document.baseURI)
       const local = (name: string) => ({

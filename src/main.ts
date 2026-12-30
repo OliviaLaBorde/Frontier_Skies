@@ -25,6 +25,7 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation'
 import { ResolutionBudget } from './render/response'
+import { FrameProfile } from './render/profile'
 import { graphics } from './render/engine'
 import { environment, presets, type Quality } from './render/environment'
 import { type Region } from './world/field'
@@ -193,6 +194,7 @@ async function start() {
       }
     },
   )
+  const profile = new FrameProfile(engine)
   const ui = hud(
     engine.getRenderingCanvas()!,
     player,
@@ -204,6 +206,7 @@ async function start() {
     atlas,
     earthworks,
     audio.desk,
+    profile,
   )
   const worlds = manager(
     currentWorld,
@@ -245,6 +248,9 @@ async function start() {
     const now = performance.now(),
       ms = now - last
     last = now
+    const trace = profile.active && !ui.paused && !document.hidden ? profile : undefined
+    if (profile.active && !trace) profile.clear()
+    trace?.begin(now)
     elapsed += Math.min(0.1, ms / 1000)
     if (!ui.paused) accumulator += Math.min(0.1, ms / 1000)
     // Reset, free camera and disembarkation can teleport between fixed ticks.
@@ -253,6 +259,7 @@ async function start() {
       previous.copyFrom(current)
     }
     while (accumulator >= DT) {
+      trace?.step()
       previous.copyFrom(current)
       view.beforeStep()
       climate.tick(DT)
@@ -268,6 +275,7 @@ async function start() {
       if (Vector3.DistanceSquared(previous, current) > 36) previous.copyFrom(current)
       accumulator -= DT
     }
+    trace?.mark('sim')
     Vector3.LerpToRef(previous, current, accumulator / DT, camera.position)
     if (build.seat) camera.position.set(build.seat.x, build.seat.y, build.seat.z)
     camera.rotation.set(player.pitch, player.yaw, 0)
@@ -275,10 +283,14 @@ async function start() {
     view.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1), accumulator / DT, elapsed)
     earthworks.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
     const preset = presets[quality]
-    land.update(camera.position, preset.range, first)
+    trace?.mark('tools')
+    const rebuilt = land.update(camera.position, preset.range, first)
+    trace?.mark('terrain')
     const changed = plants.update(camera.position, preset.range, preset.grass)
+    trace?.mark('plants')
     env.setLamp(ui.lamp, aircraft.occupied, aircraft.survey, aircraft.landing)
     const edited = build.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
+    trace?.mark('build')
     const night = env.weather(climate, Math.min(ms * 0.001, 0.1))
     cavern.update(camera.position, env.sun, ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
     env.subsurface(cavern)
@@ -320,7 +332,9 @@ async function start() {
         )
     }
     first = false
+    trace?.mark('air')
     scene.render()
+    trace?.mark('render')
     ui.update(cavern.listener.shelter > 0.65)
     atlas.update()
     audio.update(
@@ -335,6 +349,18 @@ async function start() {
       night,
       ui.ambience,
     )
+    if (trace) {
+      trace.mark('hudAudio')
+      trace.end(
+        ms,
+        rebuilt,
+        changed,
+        patches.busy,
+        stats.drawCallsCounter.current,
+        scene.getActiveMeshes().length,
+        scene.getActiveIndices() / 3,
+      )
+    }
     frames++
     period += ms
     if (period > 450) {
@@ -349,7 +375,7 @@ async function start() {
         const next = budget.sample(period / 1000, frames)
         if (next) pendingScale = next
       }
-      ui.diag.textContent = [
+      ui.panel.readings.textContent = [
         renderer +
           '   ' +
           engine.getRenderWidth() +
@@ -411,6 +437,7 @@ async function start() {
             (aircraft.hazard === 'Open sky' ? 'Open sky' : aircraft.agl.toFixed(1) + ' m AGL')
           : '',
       ].join('\n')
+      if (!ui.diag.hidden) ui.panel.paint()
       frames = period = 0
     }
   }
@@ -424,6 +451,7 @@ async function start() {
   window.addEventListener('pagehide', (e) => {
     if (!e.persisted) {
       engine.stopRenderLoop()
+      profile.enable(false)
       audio.dispose()
       stats.dispose()
       body.dispose()

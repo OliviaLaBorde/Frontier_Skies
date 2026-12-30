@@ -9,6 +9,8 @@ import { controls } from '../sim/input'
 import { ASSISTS, type Aircraft, type Assist } from '../flight/aircraft'
 import type { SoundMixer } from '../audio/mixer'
 import { soundPanel } from './mixer'
+import type { FrameProfile } from '../render/profile'
+import { performancePanel } from './performance'
 import { flightHUD } from './instruments'
 
 export const element = <T extends HTMLElement = HTMLElement>(selector: string) =>
@@ -26,6 +28,7 @@ export function hud(
   atlas: ReturnType<typeof navigation>,
   earthworks: ReturnType<typeof terraform>,
   desk: SoundMixer,
+  profile: FrameProfile,
 ) {
   const hour = climate.hour
   const body = document.body,
@@ -146,8 +149,11 @@ export function hud(
   }
   let returnToGame = false
   const mixer = soundPanel(desk, diag, toggleDiagnostics)
+  const panel = performancePanel(diag, profile)
   function toggleDiagnostics() {
     diag.hidden = !diag.hidden
+    panel.reset()
+    profile.enable(!diag.hidden)
     if (!diag.hidden) {
       returnToGame = document.pointerLockElement === canvas
       if (returnToGame) document.exitPointerLock()
@@ -251,6 +257,7 @@ export function hud(
     aircraft,
     action,
     (e) => build.seatKey(e) || earthworks.key(e) || atlas.key(e) || build.key(e),
+    (time) => profile.input(time),
   )
   earthworks.bind(input)
   atlas.bind(input)
@@ -305,6 +312,7 @@ export function hud(
     input,
     update,
     diag,
+    panel,
     get lamp() {
       return lamp
     },

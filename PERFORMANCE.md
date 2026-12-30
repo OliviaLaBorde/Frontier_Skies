@@ -1,0 +1,117 @@
+# Stage 5A · Frame pacing baseline
+
+These numbers describe a specific desktop and test profile. Use repeated runs at matching buffer sizes before accepting a performance change. The game retains the original lighting, streaming budgets, simulation and quality defaults.
+
+## How to repeat
+
+Use Node 24 and installed desktop Chrome. Run one command at a time from the project root after `npm.cmd ci`. Each command starts a private loopback Vite server and headless browser with fresh storage. The fixture worlds are disposable.
+
+```powershell
+npm.cmd run bench:profile -- dense rift vault control
+npm.cmd run bench:profile -- gl dense rift vault control
+npm.cmd run bench:profile -- adaptive dense rift vault
+npm.cmd run bench:profile -- ultra dense rift vault
+npm.cmd run bench:profile -- isolate
+npm.cmd run bench:profile -- 1440 dense control
+npm.cmd run bench:profile -- 1440 adaptive dense
+```
+
+- By default the runner requires WebGPU and Balanced at a fixed 1920 × 1080. `gl` forces WebGL 2. `1440` selects a 2560 × 1440 window. Confirm the actual adapter and buffer sizes in the output. Separate software adapters from hardware results.
+- The `host` argument only adds a filename suffix to distinguish host runs. The optional `control` repeats the dense cave pan without collection and once again with collection. `photos` captures selected views outside the timed blocks. Leave it off for timing comparisons. `quick` reduces 150 frames to 45 to check a route, too few to characterize the slowest 1%.
+- The script writes a summary and raw frame data to `tests/output/5a-*/`. Save a copy before repeating the same configuration. The report includes navigation-to-ready time, browser, renderer, CPU, seed, time, weather, start and end camera poses, quality, buffers, workload, sampled JS heap and simulation time. Where available, NVIDIA utilization before and after the run gives an indication of competing work. These spot checks cannot attribute load during a run.
+- Separate the first launch from subsequent visits. Allow terrain LOD to finish after each teleport, require 12 quiet frames, then wait 650 ms (4.7 seconds for Adaptive). This is a warmed gameplay test. Streaming **during** the route counts. No video recorder or visible diagnostics during timed passes. Look for near-16.7 ms intervals on a 60 Hz run before inferring spare capacity from average FPS.
+- Table pacing uses browser animation timestamps. F3 uses elapsed game frame start times. Each measures a different point in the same loop. The 1% low in a 150-frame run depends on the slowest two intervals. GPU timer readbacks are sparse, asynchronous and can include scheduling delays. Never subtract the CPU column from the GPU column. CPU covers work on the main thread through the end of the audio update.
+
+## Fixed routes
+
+All use seed `71403` with the day clock stopped. Pans advance 0.002 radians per frame. Positions are metres. Local gusts and simulation continue, so a walking route can travel farther on a slower run.
+
+| World | Route | Purpose |
+| --- | --- | --- |
+| Kestrel | Approach 180 m from (180, 6, 590), then pan inside a retreat | Ten furnished prefabs and 65 extra lamps. 700 pieces, 105 powered fixtures |
+| Kestrel | Pan at (−646, 39.73, −821) | Enclosed excavation, 35 additional lamps. 735 pieces, 140 powered fixtures in the world. Also sample six A/D keydowns separately |
+| Aether | Cross 1,350 m at 690 m elevation with two rapid sweeps | Terrain rebuilds and vegetation updates under travel |
+| Aether | Rain over water at (−417, 6, −324), 16:00 | Wet surfaces, transparency, reflections |
+| Aether | Descend below the rim, place and pan beneath a suspended hangar | Transition to underside geology and structures |
+| Aether | Walk in Luminous Marsh, then hover in the Peregrine at 22:00 | Lantern foliage, night lighting and cockpit |
+| Archipelago v2 | Drift 48 m into Seven Lights at dusk, pan at 22:00, apply and undo 2% Star bloom | Load 167 luminous paint bricks from the test archive. Confirm the redo entry |
+| Aether | Daylight grove at (−244, 82, −632) | Compare cached and refreshed shadows, mirror refresh, terrain, tree and herb batches, Ultra with and without supersampling |
+
+The stress camera follows scripted poses that can cross solids. These routes measure rendering cost. Use normal exploration tests for collision and landing. The dense fixture bypasses placement checks and is separate from the player's coastal save. The grove controls run only on the test server. Removing geometry also alters occlusion and the pixels shaded behind it, so differences are directional and cannot be added together.
+
+## Desktop baseline
+
+Windows, Intel Core i7-11700F, NVIDIA GeForce GTX 1660 Ti with 6 GB, driver 610.88, Chrome 159.0.8154.113 headless, hardware WebGPU (NVIDIA Turing) and WebGL 2 (ANGLE D3D11). Tests ran in sequence without screenshots or video in the timing runs. The development server used private test hooks. Production builds were smoke-tested separately. See [the full sample summaries](tests/baselines/stage-5a.csv) for counts, timing breakdowns, camera poses and exact render sizes.
+
+The 1080p native WebGPU repeat began with 40% utilization and finished at 1%. The other six runs began at 2% and finished at 1%. The utilization samples are of the whole GPU. They cannot exclude another process between checks.
+
+### Matched 1080p runs
+
+Each row covers 150 animation intervals. The FPS columns use the browser clock. The two GPU columns show mean asynchronous GPU milliseconds at native Balanced and stock Ultra. Native is 1920 × 1080 and Ultra is 2258 × 1270. Where Adaptive changed scale the CSV includes every buffer used. Near 60 FPS these tests often measure the display cadence.
+
+| Route | Native FPS | Adaptive FPS | Ultra FPS | WebGL 2 native FPS | GPU ms native | GPU ms Ultra | 1% low native | 1% low Ultra |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| approach | 60.0 | 60.0 | 60.0 | 60.0 | 8.12 | 11.95 | 59.17 | 59.17 |
+| interior | 60.0 | 60.0 | 59.2 | 60.0 | 11.11 | 16.75 | 59.52 | 29.99 |
+| cave | 56.6 | 57.3 | 43.5 | 60.0 | 17.59 | 22.98 | 29.94 | 29.85 |
+| crossing | 60.0 | 60.0 | 57.7 | 60.0 | 9.56 | 17.19 | 59.17 | 29.94 |
+| storm | 60.0 | 60.0 | 46.6 | 60.0 | 11.89 | 21.34 | 59.17 | 29.9 |
+| rim | 60.0 | 60.0 | 60.0 | 60.0 | 6.23 | 8.8 | 59.35 | 59.17 |
+| hangar | 60.0 | 60.0 | 60.0 | 60.0 | 4.79 | 5.43 | 59.17 | 59.52 |
+| marsh | 60.0 | 60.0 | 54.5 | 60.0 | 11.34 | 18.79 | 59.17 | 29.9 |
+| cockpit | 60.0 | 60.0 | 60.0 | 60.0 | 8.52 | 14.08 | 59.52 | 59.17 |
+| vault-entry | 60.0 | 60.0 | 60.0 | 60.0 | 9.52 | 14.47 | 59.17 | 59.17 |
+| seven | 60.0 | 60.0 | 60.0 | 60.0 | 10.06 | 16.11 | 59.35 | 59.35 |
+| paint-undo | 60.0 | 60.0 | 60.0 | 60.0 | 10.97 | 15.56 | 59.17 | 59.52 |
+
+The Balanced runs stayed at 1920 × 1080 throughout. The illuminated excavation was the only native WebGPU route with a 1% low below 45 FPS. With Ultra, the cave, rain and marsh each averaged below 55 FPS. On this desktop the most expensive scene was the enclosed lamp room. The 1,350 m crossing rebuilt 176 tiles and refreshed vegetation 85 times in 150 native frames. Mean CPU time for both streaming sections together was 1.12 ms. Look at the tails before changing scheduling.
+
+### Dense outposts at 1440p
+
+| Route | Native FPS | Native low | Native p95 ms | Adaptive FPS | Adaptive low | Adaptive p95 ms | Adaptive buffer |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| approach | 60.0 | 59.17 | 16.8 | 60.0 | 59.17 | 16.9 | 2560x1440 |
+| interior | 56.3 | 29.94 | 33.3 | 55.9 | 29.9 | 33.2 | 2560x1440 |
+| cave | 35.7 | 19.94 | 33.5 | 54.9 | 29.9 | 33.3 | 1945x1094 |
+
+The three 1440p native cave pans with data collection on, off and on again all averaged 35.71 FPS. This puts the cost below what the mean FPS distinguished here. The chart and mixer stayed hidden. The cave moved from 27.82 ms of sampled GPU time at native resolution to 18.05 ms at 1945 × 1094. Adaptive improved the average while the 1% low remained below the 45 FPS goal. The interior stayed at full scale.
+
+Six A/D inputs per run measured 10.8–20.3 ms to the CPU render call completing in the native 1080p WebGPU cave, 8.2–39.2 ms at native 1440p and 10.6–14.7 ms at adaptive 1440p. A 1440p graphics setting can affect response even when the physics cost barely changes. The input probe cannot tell when pixels reached the monitor. Navigation to ready across the Windows repeats took 4.2–5.8 s in the private Vite harness. JS heap readings ranged from about 160 to 369 MiB. Heap size excludes GPU memory and is approximate.
+
+## Separating geometry from pixel cost
+
+The isolated 1080p grove run began at 2% background GPU utilization and ended at 1%. At the 60 Hz ceiling, use sampled GPU milliseconds to see how much of the 16.7 ms budget each view consumed. This estimate includes scheduling effects. Numbers from the test-only switches overlap and do not predict additive savings.
+
+| Daylight grove | Mean draws | M triangles | CPU render ms | GPU ms | GPU samples |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| grove | 258.1 | 3.07 | 2.55 | 9.75 | 138 |
+| refresh-shadows | 283.1 | 4.21 | 2.72 | 10.19 | 121 |
+| skip-specular-lake | 133.7 | 1.68 | 1.62 | 7.30 | 150 |
+| skip-terrain | 38.4 | 2.59 | 1.06 | 5.13 | 150 |
+| skip-trees | 244.1 | 1.27 | 2.39 | 8.12 | 150 |
+| skip-grass | 254.1 | 2.77 | 2.47 | 8.67 | 149 |
+| grove-repeat | 258.1 | 3.07 | 2.51 | 9.81 | 146 |
+| ultra | 258.2 | 3.93 | 2.67 | 16.50 | 60 |
+| ultra-native | 258.2 | 3.93 | 2.70 | 13.41 | 75 |
+
+**Where to start**
+
+1. **5B · Pixel cost.** Ultra raised the grove's triangle estimate by 28% and render pixels by 38%. Keeping the same Ultra geometry but rendering at native resolution reduced sampled GPU time from 16.50 to 13.41 ms. Separate distance from supersampling. Preserve the choice of a high-resolution image.
+2. **5C · Terrain and the mirror.** Omitting the terrain tiles cut about 220 draw submissions and 4.6 GPU ms in this view. Skipping reflection refresh alone cut about 124 draws, 1.39 million triangles and 2.45 GPU ms. Look for unnecessary reflected work before reducing visible detail.
+3. **5C · Foliage and shadows.** Tree batches accounted for about 1.80 million estimated triangles across passes. Removing them changed sampled GPU time by 1.63 ms. Removing the herbs changed it by 1.08 ms. An aircraft-style shadow refresh added 1.14 million estimated triangles but only about 0.44 ms here. Check movement and night silhouettes before trading detail for performance.
+4. **5D · Enclosed construction.** The 1080p native lamp room averaged about 2.5 ms on the main thread and 17.6 ms on the GPU with no terrain rebuilds. The retreat submitted more draws but took less GPU time. Profile light coverage and concealed surfaces independently before assigning a cost per light.
+5. **5E · Long frames.** Look at both input latency and lost simulation time. The main loop caps accumulated time at 100 ms per frame to bound recovery after stalls. At a steady 29 FPS the cap alone would not explain sluggishness.
+
+[Frame chart and mixer](screenshots/stage5a/diagnostics.jpg) · [Synthetic lamp room](screenshots/stage5a/cave.jpg) · [Night marsh](screenshots/stage5a/marsh.jpg)
+
+## What happens under contention
+
+An earlier sandbox pass saw background activity increase from 55% before Chrome launched to 100% after it closed. Windows later attributed about 96% to an existing desktop Chrome process. The separate WebGL 2 run went from 56% to 77%. Both suites ran 150 intervals per route. Those runs used the original painting strength and went directly to the Seven Lights chamber. WebGPU screenshots were captured **between** blocks.
+
+- In the WebGPU lamp room the on/off/on sequence returned 23.94, 23.87 and 23.75 FPS. The late marsh and cockpit tests dropped to 2.26 and 1.73 FPS despite mean CPU work under 5 ms. Do not use these figures to rank renderer backends or set quality defaults.
+- WebGL 2 advanced 8.21 simulated seconds during 16.02 seconds of animation intervals in the rain test. This is consistent with the 100 ms accumulation cap. Capture both elapsed time and completed simulation ticks in 5E.
+- The pre-instrumentation 1440p dense test saw 22.1 FPS inside and 18.1 and 21.0 FPS on two cave pans. [Older numbers](STATUS.md#dense-outposts) also differ. Use the same-session control passes for overhead comparisons. A visible F3 panel also draws the chart and runs the mixer meters.
+
+## Limits
+
+These short, seeded runs leave sustained performance unverified. The two slowest intervals can move the 1% low considerably. Timer samples are not synchronized to individual CPU rows, and neither event timing nor headless automation measures physical display latency. The camera and flight checks cover selected views. They cannot establish personal comfort, memory stability over a long session, or performance in an untested personal save. Revisit the same quiet routes and preserve their scale, lighting and atmosphere while optimizing.

@@ -1,5 +1,9 @@
 # Assets and licensing
 
+## Stage 5A
+
+`tests/fixtures/seven-lights.frontier.json.gz` is a compressed, original test world from the seven-pattern painting route in `tests/landscape-browser.mjs`. It contains the Archipelago recipe, a viewpoint and luminous paint. The images in `screenshots/stage5a/` are original browser captures. No personal save or third-party assets were added.
+
 ## Aether Rift
 
 The seven bioluminescent paint patterns, cave spill and palette accents (including the SVG swatches in `src/terraform/`) are original procedural effects. The five Aether surfaces reuse the local grass, ground, gravel and cliff textures below. Images in `screenshots/lumen/` are browser captures from an isolated Archipelago save. No new external assets or licenses.

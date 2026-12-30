@@ -167,7 +167,7 @@ Approved on completion of the audio listening pass. Built on 4.9E commit `bef412
 
 ## 5 · Optimization and polish
 
-**Plan approved. Implementation awaits separate authorization for 5A.** Keep each letter as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
+**5A at review. 5B awaits authorization.** Keep each letter as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
 
 **A peaceful creative world to spend time in.** Protect the freedom to sit out a rainstorm, drift through a glowing cave, fly with no destination or spend an evening arranging a room. Keep goals voluntary. Avoid urgency, compulsory tutorials, repeated prompts, rewards for staying online or new resource chores. Preserve quiet stretches in the soundscape, true darkness, low-strength pigments and the sense of scale. Prefer steady motion, readable interfaces that recede and reversible actions. Keep creation tools deep without requiring the player to learn every control to enjoy a first flight.
 
@@ -178,6 +178,8 @@ Alongside the stress routes, repeat a quiet visit at each relevant checkpoint. W
 **Targets to measure, not guarantees.** On the reference desktop (i7-11700F, GTX 1660 Ti), aim for Balanced 60 FPS at 1080p and where practical 1440p, typical frames near 16.7 ms, 1% lows of 45 FPS or better and 50–60 FPS in dense settlements. Track hitch frequency and duration alongside averages. Preserve simulation speed and input response. Report Ultra separately and record actual pixel dimensions whenever resolution changes.
 
 #### 5A · Performance investigation and diagnostics
+
+[Baseline, test commands and limitations](PERFORMANCE.md) · [F3 and Copy stats](README.md#frame-diagnostics). Repeat the same routes under low background GPU load before using the shared desktop results to tune defaults. Profile a copy of the personal coastal save separately if available.
 
 - Establish the baseline before changing quality or performance behavior. Extend F3 with a frame-time graph, 1% lows, draw submissions, triangle and active object counts, streaming work, memory and allocation indicators where available. Measure CPU work by subsystem, GPU time when supported and input response during drops. Separate startup, warm-up, stationary and moving samples. Keep diagnostic overhead measurable and optional.
 - Record fixed seeds, saves, routes, time, weather, renderer, adapter, browser, display resolution, render buffer, settings and capture conditions. Run hardware WebGPU and WebGL 2 separately. Label software or unavailable timings. Repeat without recording and distinguish refresh-capped measurements from spare capacity.
@@ -197,12 +199,16 @@ Alongside the stress routes, repeat a quiet visit at each relevant checkpoint. W
 
 #### 5B · Graphics controls and draw distance
 
+The 5A daylight grove at Ultra rendered 2,258 × 1,270 into a 1080p window. Separate scale from distance first. Repeat the grove with native scale and Ultra geometry before settling on a default.
+
 - Keep Economy, Balanced and Ultra. Add Custom with persistent independent terrain range, vegetation range, full-detail tree distance, grass range and density, shadow range and resolution, water reflections, lighting quality, render scale, adaptive resolution and frame limit.
 - Make the cost of supersampling visible. The current Ultra scale of 0.85 renders roughly 38% more pixels than native. Allow longer sightlines at native or adaptive resolution. Preserve a simple reset and test transitions without losing the current world.
 
 **Checkpoint** — Compare Balanced with Ultra terrain range against stock presets on the same route. Confirm settings survive restart and show the cost and visible effect of each major control.
 
 #### 5C · Terrain, vegetation and streaming
+
+The 5A grove mirror refresh accounted for roughly 125 of 259 average draw submissions. An aircraft-style shadow refresh added about 1.14 million triangles per frame. Check visibility, caching and the cost of drawing terrain and canopy again in those passes. Preserve the night silhouettes and inspect moving reflections before accepting a change.
 
 - Start from the existing Aether full-detail tree radii of 71 / 99 / 134 m. Test intermediate 3D canopies that keep each alien silhouette recognizable. Doubling a radius can roughly quadruple the detailed tree count. Inspect night lanterns and ground-to-cockpit transitions before extending range.
 - Prioritize nearby terrain and the direction of travel, re-prioritize on turns, spread expensive generation, mesh updates and uploads across frames, reuse buffers, and test culling, instancing and simpler distant terrain. Preserve accurate collision, excavation seams, painted surfaces and deterministic regeneration.
@@ -217,6 +223,8 @@ Alongside the stress routes, repeat a quiet visit at each relevant checkpoint. W
 **Checkpoint** — Compare coastal, underground and Seven Lights routes at equal resolution. Report draw calls and frame times alongside matching captures. Avoid gains from silently shortening light range.
 
 #### 5E · Frame pacing and simulation
+
+- Reproduce the loss of simulated time on long frames. Compare elapsed time with completed 90 Hz steps and the existing 100 ms accumulator cap. Preserve bounded recovery after focus changes. Check the WASD event-to-render probe alongside actual travel distance and camera response.
 
 - Trace input through the fixed tick and rendered camera at 30, 60 and 120+ FPS where available. Test short stalls, sustained load, pause, focus changes and return to play. Separate input delay from simulation slowdown.
 - Refine interpolation, physics scheduling, memory reuse and adaptive resolution response. Avoid visible oscillation in sharpness. Run extended flights and repeated visits to find leaks and recurring hitches.

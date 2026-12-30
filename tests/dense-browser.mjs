@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { outpost, lamps, litCave } from './dense-fixture.mjs'
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
@@ -61,11 +62,14 @@ async function run(gl) {
     await wait(300)
   }
 
-  const url = vite.resolvedUrls.local[0] + '?world=kestrel&seed=71403&day=0&weather=Clear' + (gl ? '&renderer=webgl' : '')
+  const url =
+    vite.resolvedUrls.local[0] +
+    '?world=kestrel&seed=71403&day=0&weather=Clear' +
+    (gl ? '&renderer=webgl' : '')
   async function enter(location = url) {
     if (process.argv.includes('native'))
       await page.addInitScript(() => localStorage.setItem('frontier.resolution', 'native'))
-    await page.goto(location)
+    await page.goto(location, { waitUntil: 'domcontentloaded', timeout: 60000 })
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 60000 })
     await page.click('#play')
     await lock()
@@ -108,47 +112,14 @@ async function run(gl) {
       await photos(label)
     }
     await bench('empty')
-    await page.evaluate(async () => {
-      const { furnished } = await import('/src/build/furniture/rooms.ts')
-      const list = []
-      for (let k = -2; k <= 2; k++)
-        for (let j = 0; j < 2; j++)
-          list.push(
-            ...furnished(
-              j ? 'observatory' : 'retreat',
-              { x: 180 + k * 20, y: 3 + j * 4, z: 791 + j * 20 },
-              0,
-              1,
-              {},
-            ),
-          )
-      window.project.edit([], list)
-    })
+    await page.evaluate(outpost)
     await bench('prefabs')
-    await page.evaluate(async () => {
-      const { part } = await import('/src/build/parts.ts')
-      const list = []
-      for (let k = -6; k <= 6; k++)
-        for (let j = 0; j < 5; j++)
-          list.push({ ...part('floorLamp', 180 + k * 3, 3, 774 + j * 3), active: true })
-      window.project.edit([], list)
-    })
+    await page.evaluate(lamps)
     await bench('lamps')
     await pose(180, 4.73, 791, Math.PI, 0.1)
     await bench('inside')
     await bench('pan', true)
-    await page.evaluate(async () => {
-      const { store, patches } = window.sim
-      const bounds = store.mine.stamp({ x: -646, y: 42, z: -815 }, 10, false, 38)
-      store.mine.finish()
-      patches.update(bounds.bounds)
-      const { part } = await import('/src/build/parts.ts')
-      const lamps = []
-      for (let k = -3; k <= 3; k++)
-        for (let j = -2; j <= 2; j++)
-          lamps.push({ ...part('floorLamp', -646 + k * 2, 38, -815 + j * 2), active: true })
-      window.project.edit([], lamps)
-    })
+    await page.evaluate(litCave)
     await page.waitForFunction(() => !window.sim.patches.busy)
     await pose(-646, 39.73, -821, 0, 0)
     await bench('cave')

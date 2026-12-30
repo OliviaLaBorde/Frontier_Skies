@@ -8,6 +8,7 @@ export function controls(
   aircraft: Aircraft,
   action: (key: string) => void,
   buildKey: (event: KeyboardEvent) => boolean,
+  movement: (time: number) => void,
 ) {
   const keys = new Set<string>()
   let jump = false,
@@ -82,6 +83,7 @@ export function controls(
       e.preventDefault()
       if (!e.repeat) jump = true
     }
+    if (!e.repeat && /^Key[WASD]$/.test(e.code)) movement(e.timeStamp)
     keys.add(e.code)
   })
   document.addEventListener('keyup', (e) => keys.delete(e.code))

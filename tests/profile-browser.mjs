@@ -1,0 +1,318 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { cpus } from 'node:os'
+import { execFileSync } from 'node:child_process'
+import { chromium } from 'playwright'
+import { createServer } from 'vite'
+import { pacing } from '../src/render/profile.ts'
+import { outpost, lamps, litCave } from './dense-fixture.mjs'
+import { rift, vault, isolate } from './profile-routes.mjs'
+
+const args = process.argv.slice(2)
+const gl = args.includes('gl')
+const mode = args.includes('ultra') ? 'ultra' : args.includes('adaptive') ? 'adaptive' : 'native'
+const height = args.includes('1440') ? 1440 : 1080
+const viewport = { width: (height * 16) / 9, height }
+const selected = ['dense', 'rift', 'vault', 'isolate'].filter((name) => args.includes(name))
+if (!selected.length) selected.push('dense', 'rift', 'vault')
+const samples = args.includes('quick') ? 45 : 150
+const dir =
+  'tests/output/5a-' +
+  [gl ? 'gl' : 'gpu', mode, height, ...selected, samples].join('-') +
+  (args.includes('host') ? '-host' : '')
+mkdirSync(dir, { recursive: true })
+const report = {
+  time: new Date().toISOString(),
+  cpu: cpus()[0].model,
+  viewport,
+  mode,
+  options: args,
+  samples,
+  worlds: [],
+  runs: [],
+}
+function gpuLoad() {
+  try {
+    return execFileSync(
+      'nvidia-smi',
+      ['--query-gpu=name,utilization.gpu,memory.used', '--format=csv,noheader'],
+      { encoding: 'utf8', windowsHide: true, timeout: 4000 },
+    ).trim()
+  } catch {
+    return null
+  }
+}
+report.before = gpuLoad()
+console.log('Before Chrome:', report.before)
+// Only the isolated Vite test server exposes game state. No hooks in the shipped build.
+const vite = await createServer({
+  cacheDir: 'tests/output/vite-profile',
+  server: { host: '127.0.0.1', port: 4385, strictPort: false, hmr: false, watch: null },
+  plugins: [
+    {
+      name: 'profile-routes',
+      enforce: 'pre',
+      transform(source, id) {
+        if (id.endsWith('/src/main.ts'))
+          return source.replace(
+            'engine.runRenderLoop(frame)',
+            'window.sim={profile,player,store,aircraft,patches,build,scene,engine,region,env,camera,climate,settings,presets,ui,land,cavern,plants};engine.runRenderLoop(frame)',
+          )
+        if (id.endsWith('/src/build/builder.ts'))
+          return source.replace('const canvas =', 'window.project=project;const canvas =')
+      },
+    },
+  ],
+})
+await vite.listen()
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
+report.browser = browser.version()
+console.log(dir, report.browser, report.cpu)
+const save = () => writeFileSync(dir + '/report.json', JSON.stringify(report, null, 2))
+const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null)
+const rounded = (x) => (x == null ? null : +x.toFixed(2))
+async function run(route) {
+  const page = await browser.newPage({ viewport })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error' || /GPUValidationError|GL_INVALID|compilation failed/.test(m.text())) {
+      if (errors.length < 3) console.log(m.text().slice(0, 300))
+      errors.push(m.text().slice(0, 300))
+    }
+  })
+  const key = (k) => page.keyboard.press(k)
+  const wait = (n) => page.waitForTimeout(n)
+  const pose = (x, y, z, yaw, pitch, hour = 15.75, weather = 'Clear') =>
+    page.evaluate(
+      (p) => {
+        const { player, climate } = window.sim
+        player.stop()
+        Object.assign(player, p.position)
+        climate.hour = p.hour
+        climate.set(p.weather, true)
+      },
+      { position: { x, y, z, yaw, pitch }, hour, weather },
+    )
+  const shot = async (name) => {
+    if (args.includes('photos')) await page.screenshot({ path: dir + '/' + name + '.jpg', quality: 94 })
+  }
+  async function bench(name, motion = 'pan', capture = true) {
+    // Teleports can consume many frames of the three-tile LOD budget. A
+    // wall-clock wait alone can leave a slow adapter streaming at sample 1.
+    if (capture) {
+      await page.evaluate(() => window.sim.profile.clear())
+      await page.waitForFunction(
+        () => {
+          const recent = window.sim.profile.history().slice(-12)
+          return recent.length === 12 && recent.every((f) => !f.tiles && !f.meshing)
+        },
+        null,
+        { timeout: 60000 },
+      )
+    }
+    await wait(mode === 'adaptive' ? 4700 : 650)
+    const data = await page.evaluate(
+      async ({ samples, motion, capture }) => {
+        const { profile, player: p, scene, engine, climate, build, camera, cavern, ui } = window.sim
+        const raf = () => new Promise(requestAnimationFrame)
+        assertState()
+        function assertState() {
+          if (document.hidden || ui.paused || profile.active !== capture)
+            throw Error('Invalid measurement state')
+        }
+        const pos = () => [...camera.position.asArray(), ...camera.rotation.asArray()]
+        const start = pos(),
+          seconds = climate.seconds
+        let t = await raf()
+        const intervals = []
+        profile.clear()
+        for (let i = 0; i < samples; i++) {
+          if (motion === 'pan' || motion === 'refresh') p.yaw += 0.002
+          if (motion === 'refresh') window.sim.env.refreshShadows()
+          if (motion === 'cross') {
+            p.x += 1350 / samples
+            p.yaw = Math.PI / 2 + 1.45 * Math.sin((i * 4 * Math.PI) / samples)
+          }
+          if (motion === 'approach') p.z += 180 / samples
+          if (motion === 'drift') p.z += 48 / samples
+          if (motion === 'under') {
+            p.z += 760 / samples
+            p.y -= 520 / samples
+          }
+          if (motion === 'walk' && i === 0) ui.input.keys.add('KeyW')
+          if (motion === 'paint' && (i === 8 || i === Math.floor(samples / 2))) {
+            const undo = i !== 8
+            const code = undo ? 'KeyZ' : 'Enter'
+            for (const event of ['keydown', 'keyup'])
+              document.dispatchEvent(
+                new KeyboardEvent(event, {
+                  code,
+                  key: undo ? 'z' : 'Enter',
+                  ctrlKey: undo,
+                  bubbles: true,
+                  cancelable: true,
+                }),
+              )
+          }
+          const next = await raf()
+          intervals.push(next - t)
+          t = next
+        }
+        if (motion === 'walk') ui.input.keys.delete('KeyW')
+        assertState()
+        return {
+          frames: profile.history(),
+          intervals,
+          start,
+          end: pos(),
+          seconds: climate.seconds - seconds,
+          weather: climate.weather,
+          hour: climate.hour,
+          lights: build.lights,
+          build: build.count,
+          shelter: cavern.listener.shelter,
+          buffer: [engine.getRenderWidth(), engine.getRenderHeight()],
+          heap: performance.memory?.usedJSHeapSize,
+          meshes: scene.meshes.length,
+        }
+      },
+      { samples, motion, capture },
+    )
+    const rows = data.frames
+    assert.equal(rows.length, capture ? samples : 0)
+    const summary = Object.fromEntries(
+      Object.entries(pacing(data.intervals)).map(([k, v]) => [k, rounded(v)]),
+    )
+    for (const k of [
+      'cpu',
+      'sim',
+      'tools',
+      'terrain',
+      'plants',
+      'build',
+      'air',
+      'render',
+      'hudAudio',
+      'gpu',
+      'draws',
+      'meshes',
+      'triangles',
+    ])
+      summary[k] = rounded(mean(rows.map((r) => r[k]).filter((v) => v != null)))
+    summary.gpuSamples = rows.filter((r) => r.gpu != null).length
+    summary.tiles = rows.reduce((s, f) => s + f.tiles, 0)
+    summary.foliage = rows.filter((r) => r.vegetation).length
+    summary.buffers = [...new Set(rows.map((r) => r.width + 'x' + r.height))]
+    console.log(
+      name,
+      data.buffer.join('x'),
+      summary.fps,
+      'fps',
+      summary.low,
+      'low',
+      summary.p95,
+      'p95',
+      summary.cpu,
+      'cpu',
+      summary.gpu,
+      'gpu',
+      summary.gpuSamples,
+      'samples',
+    )
+    writeFileSync(dir + '/' + name + '.json', JSON.stringify({ intervals: data.intervals, frames: rows }))
+    delete data.intervals
+    delete data.frames
+    report.runs.push({ name, motion, ...data, summary })
+    save()
+    assert.deepEqual(errors, [])
+    return data
+  }
+  try {
+    const world = route === 'dense' ? 'kestrel' : route === 'vault' ? 'aether-v2&type=archipelago' : 'aether'
+    const url = '?seed=71403&hour=15.75&day=0&weather=Clear&world=' + world + (gl ? '&renderer=webgl' : '')
+    await page.addInitScript(
+      (mode) => localStorage.setItem('frontier.resolution', mode === 'adaptive' ? 'auto' : 'native'),
+      mode,
+    )
+    await page.goto(vite.resolvedUrls.local[0] + url, { waitUntil: 'domcontentloaded', timeout: 90000 })
+    await page.waitForSelector('body.ready', { state: 'attached', timeout: 90000 })
+    const info = await page.evaluate(() => {
+      const { engine, profile } = window.sim
+      const { vendor, renderer, version } = engine.getInfo()
+      profile.enable(true)
+      return {
+        ready: performance.now(),
+        vendor,
+        renderer,
+        version,
+        gpu: engine.isWebGPU,
+        timer: !!engine.getCaps().timerQuery,
+      }
+    })
+    console.log(route, info)
+    report.worlds.push({ route, url, ...info })
+    assert.equal(info.gpu, !gl)
+    await page.click('#play')
+    await page.waitForSelector('body.locked', { state: 'attached' })
+    await key('f')
+    if (mode === 'ultra') await page.evaluate(() => window.sim.settings('ultra'))
+    const api = { page, pose, key, wait, bench, shot }
+    if (route === 'dense') {
+      await pose(180, 6, 590, 0, 0.03)
+      await page.evaluate(outpost)
+      await page.evaluate(lamps)
+      assert.equal((await bench('approach', 'approach')).build, 700)
+      await pose(180, 4.73, 791, Math.PI, 0.1)
+      await bench('interior')
+      await shot('interior')
+      await page.evaluate(litCave)
+      await page.waitForFunction(() => !window.sim.patches.busy)
+      const cave = () => pose(-646, 39.73, -821, 0, 0)
+      await cave()
+      const pan = await bench('cave')
+      assert.equal(pan.build, 735)
+      assert.match(pan.lights, /140 powered/)
+      assert.ok(pan.shelter > 0.99)
+      await shot('cave')
+      const inputs = []
+      for (const key of ['a', 'd', 'a', 'd', 'a', 'd']) {
+        await page.evaluate(() => window.sim.profile.clear())
+        await page.keyboard.down(key)
+        const result = await page.waitForFunction(
+          () => window.sim.profile.history().find((f) => f.input !== null),
+          null,
+          { timeout: 5000 },
+        )
+        await page.keyboard.up(key)
+        inputs.push(rounded((await result.jsonValue()).input))
+        await result.dispose()
+      }
+      report.keyToRender = inputs
+      console.log('WASD to CPU render end', inputs)
+      save()
+      if (args.includes('control')) {
+        await page.evaluate(() => window.sim.profile.enable(false))
+        await cave()
+        await bench('cave-off', 'pan', false)
+        await page.evaluate(() => window.sim.profile.enable(true))
+        await cave()
+        await bench('cave-repeat')
+      }
+    } else await { rift, vault, isolate }[route](api)
+    assert.deepEqual(errors, [])
+  } finally {
+    await page.close()
+  }
+}
+try {
+  for (const route of selected) await run(route)
+  console.log('Passed')
+} finally {
+  await browser.close()
+  await vite.close()
+  await new Promise((resolve) => setTimeout(resolve, 1400))
+  report.after = gpuLoad()
+  console.log('After Chrome:', report.after)
+  save()
+}

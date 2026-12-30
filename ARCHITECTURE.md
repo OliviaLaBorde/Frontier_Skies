@@ -1,5 +1,13 @@
 # Architecture
 
+## Frame profiling
+
+`render/profile.ts` owns a bounded 240-frame history. F3 controls collection and Babylon GPU timer queries. WebGPU requests the timestamp feature through Babylon's adapter-supported feature filter. WebGL uses the engine query extension. Count a GPU result only when its counter advances, convert nanoseconds to milliseconds and keep it independent from the CPU frame it arrives in. A GPU timestamp interval can include stalls and idle time between submissions. Missing samples remain absent.
+
+`main.ts` times the fixed-step loop, view and earthworks, terrain LOD rebuilds, vegetation, building, environment, scene render and HUD/audio. CPU time excludes worker execution, asynchronous uploads, browser presentation and time outside those sections. Frame intervals include scheduling and stalls. Tile counts cover LOD rebuilds in the terrain update, and a plant update means the vegetation streaming path ran. Active meshes refer to Babylon's current active list, separate from thin instance counts. Offscreen passes can submit geometry again.
+
+`ui/performance.ts` draws on the existing diagnostics cadence. Movement timing starts from the earliest pending non-repeat WASD keydown accepted by game input. The probe ends after the next render following a fixed tick, even if collision prevents motion. Menus and hidden frames are excluded from the rolling sample. No telemetry is sent or persisted. Only the isolated Vite test server exposes scene objects to the profiling harness.
+
 ## Local wind, air and environmental sound
 
 - `living/air.ts` samples the active camera at 8 Hz, sooner on cell changes, edits or a move of at least 3 m. It queries the same local contacts as landing, interpolates the habitat map, and checks both terrain faces and the selected lake mask on a 13 × 13 grid. The nearest wet sample controls level. The weighted centre of surrounding wet samples controls direction. A roof within 12 m of the listener softens the exterior. Rock still uses the subsurface probes.
