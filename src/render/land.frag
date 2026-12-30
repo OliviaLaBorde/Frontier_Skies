@@ -169,7 +169,7 @@ void main(){
       vec2 q=abs(uv-brushStart.xy-line*sat(dot(uv-brushStart.xy,line)/max(dot(line,line),.001)));
       float d=mix(length(q),max(q.x,q.y),brushEnd.w)/brushStart.z;
       vec3 preview=brushStart.w<3.5?turf:brushStart.w<4.5?path:brushStart.w<5.5?beach:brushStart.w<6.5?grit:slate;
-      base=mix(base,preview,.42*(1.-smoothstep(brushEnd.z,1.,d)));
+      base=mix(base,preview,min(.42,lumenFace.w)*(1.-smoothstep(brushEnd.z,1.,d)));
     }
   }
   float depth=smoothstep(.0,.32,excavation);
@@ -303,7 +303,7 @@ void main(){
       rimLight=1.-smoothstep(width,2.*width,abs(d-1.));
       vec4 previewInk=vec4(0.);
       if(brushStart.w<14.)previewInk[int(brushStart.w-10.)]=1.;
-      glow=mix(glow,previewInk,(1.-smoothstep(brushEnd.z,1.,d))*lumenFace.w*.68);
+      glow=mix(glow,previewInk,(1.-smoothstep(brushEnd.z,1.,d))*min(.68,lumenFace.w));
     }
     if(dot(glow,vec4(1.))>.001){
       vec3 emission=colony(glow,pos,rock,plates,footprint,max(darkness,1.-access));

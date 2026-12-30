@@ -1,3 +1,4 @@
+import { pigmentByte } from './pigment.ts'
 import { lumenBytes, lumenLimit, stroke3D, type Bricks } from './lumen.ts'
 import { HALF } from '../world/field.ts'
 import { clamp, smooth } from '../world/noise.ts'
@@ -161,7 +162,7 @@ export class Landscape {
         let bytes = this.pages.get(id) ?? blank
         for (let c = channel === 5 ? 5 : 0; c < (channel === 5 ? 6 : 5); c++) {
           const old = bytes[n + c]
-          const next = Math.round(old + ((c === channel && !erase ? 255 : 0) - old) * alpha)
+          const next = pigmentByte(old, alpha, c === channel, erase)
           if (next === old) continue
           const edit = (this.edit ??= revision())
           if (!edit.before.has(id)) edit.before.set(id, bytes.slice())

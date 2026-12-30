@@ -1,3 +1,4 @@
+import { paintPercent, wheelStrength } from './pigment'
 import { faceNormal, patterns } from './lumen'
 import { filters, finishes, alienFinishes, type Feature, type Revision } from './landscape'
 import { pickFeature, insideStroke } from './clearing'
@@ -134,7 +135,7 @@ export function grounds(
   }
   function wheel(v: number, shift: boolean, alt: boolean) {
     if (painting()) {
-      if (shift) paint.strength = clamp(paint.strength + v * 0.05, 0.05, 1)
+      if (shift) paint.strength = wheelStrength(paint.strength, v)
       else if (alt) paint.hardness = clamp(paint.hardness + v * 0.05, 0, 0.95)
       else paint.radius = clamp(paint.radius + v * 0.5, 1, glowing() ? 8 : 24)
     } else {
@@ -329,7 +330,8 @@ export function grounds(
             a.y,
             at.y,
           )
-      } else if (a && at)
+      } else if (a && at) {
+        env.paintFace(0, 0, 0, paint.strength)
         env.brush(
           a.x,
           a.z,
@@ -340,7 +342,7 @@ export function grounds(
           paint.hardness,
           paint.square,
         )
-      else env.brush()
+      } else env.brush()
       if (!reading && at)
         reading = start
           ? 'End path　·　' + distance(at, start).toFixed(1) + ' m'
@@ -403,7 +405,7 @@ export function grounds(
       scale: painting()
         ? paint.radius.toFixed(1) +
           ' m　/　' +
-          Math.round(paint.strength * 100) +
+          paintPercent(paint.strength) +
           '% strength　/　' +
           Math.round(paint.hardness * 100) +
           '% core'

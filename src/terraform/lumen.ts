@@ -1,3 +1,4 @@
+import { pigmentByte } from './pigment.ts'
 import { clamp, smooth } from '../world/noise.ts'
 import type { Target } from './field.ts'
 import type { Stroke } from './landscape.ts'
@@ -80,7 +81,7 @@ export function stroke3D(
           for (let c = 0; c < 4; c++) {
             const k = i * 4 + c
             const was = old?.[k] ?? 0
-            const next = Math.round(was + alpha * ((!erase && c === channel ? 255 : 0) - was))
+            const next = pigmentByte(was, alpha, c === channel, erase)
             if (next === was) continue
             bytes ??= (old ?? blank).slice()
             bytes[k] = next

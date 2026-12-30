@@ -1,3 +1,4 @@
+import { wheelStrength, paintPercent } from '../src/terraform/pigment.ts'
 import { Contacts } from '../src/sim/contacts.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -6,6 +7,29 @@ import { pickFeature, insideStroke } from '../src/terraform/clearing.ts'
 const at = (x, z, y = 50) => ({ x, z, y })
 const point = at(0, 0),
   brush = { square: false, radius: 3, hardness: 0.55, strength: 1 }
+test('paint keeps half-point steps, faint mixed layers and a working low-strength eraser', () => {
+  let strength = 1
+  for (let i = 0; i < 18; i++) strength = wheelStrength(strength, -1)
+  assert.equal(strength, 0.1)
+  for (let i = 19; i >= 1; i--) {
+    strength = wheelStrength(strength, -1)
+    assert.equal(paintPercent(strength), i / 2)
+  }
+  assert.equal(wheelStrength(strength, -1), 0.005)
+  assert.equal(wheelStrength(0.1, 1), 0.15)
+  assert.equal(wheelStrength(0.105, -1), 0.1)
+  const w = new Landscape(),
+    weak = { ...brush, strength }
+  w.paint(point, point, weak, 0, false)
+  w.paint(point, point, { ...weak, strength: 0.015 }, 1, false)
+  w.finish()
+  assert.equal(w.sample(4096, 4096, 0), 1)
+  assert.equal(w.sample(4096, 4096, 1), 4)
+  w.paint(point, point, weak, 0, true)
+  w.finish()
+  assert.equal(w.sample(4096, 4096, 0), 0)
+  assert.equal(w.sample(4096, 4096, 1), 3)
+})
 const tree = { kind: 'Trees', ...at(0, 12), radius: 0.22, height: 14, angle: 0 }
 const rock = { kind: 'Rocks', ...at(0, 5), radius: 1.1, height: 1.2, angle: 0 }
 test('an intact tree blocks walking beside the trunk but not inside a tunnel beneath it', () => {

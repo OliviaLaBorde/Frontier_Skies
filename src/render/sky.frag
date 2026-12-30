@@ -79,9 +79,11 @@ void main(){
     vec2 uv=d.xz/(y+.036)*2.2+vec2(2.03,41.7)-breeze.zw*.00185;
     float v=clouds(uv);
     float a=clouds(uv+sun.xz*.136);
-    float density=smoothstep(.503-.36*skyState.x,.675-.255*skyState.x,v)*smoothstep(.005,.32-.205*skyState.x,y);
+    float density=smoothstep(.503-.36*skyState.x,.675-.255*skyState.x,v);
     float low=clouds(uv*.79+vec2(41.1,77.)-breeze.zw*.0014);
-    density=max(density,skyState.x*smoothstep(.16,.65,low));
+    // Fade both sky layers before the projection clamps at the horizon.
+    // Otherwise the overcast texture repeats down into the cloud sea.
+    density=max(density,skyState.x*smoothstep(.16,.65,low))*smoothstep(.005,.32-.205*skyState.x,y);
     cover=density;
     vec3 shade=mix(vec3(.59,.652,.71),vec3(.994,.984,.951),sat(.59+(v-a)*3.5+(v-.59)*.91));
     shade*=mix(vec3(1.),vec3(1.12,.748,.583),hot);

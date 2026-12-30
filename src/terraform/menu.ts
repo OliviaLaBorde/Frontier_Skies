@@ -1,6 +1,7 @@
 import { cutOptions, angles, cutPanel, display } from './cutPanel'
 import { solidBrush } from './refine'
 import type { Grounds } from './grounds'
+import { paintStep, paintPercent } from './pigment'
 import { filters } from './landscape'
 import type { drill } from './drill'
 import './terrain.css'
@@ -147,13 +148,13 @@ export function panel(
         : 'C　Cycle filters　 ·　 G　Single / area<br>Right click to restore original objects<br>Ctrl Z / Y　Landscape history'
       sliders[1].parentElement!.querySelector('span')!.textContent = 'Strength'
       sliders.forEach((s, i) => {
-        const v = [paint ? p.radius : clear.radius, p.strength * 100, p.hardness * 100][i]
-        s.min = String([1, 5, 0][i])
-        s.step = String([paint ? 0.5 : 1, 5, 5][i])
+        const v = [paint ? p.radius : clear.radius, paintPercent(p.strength), Math.round(p.hardness * 100)][i]
+        s.min = String([1, paintStep, 0][i])
+        s.step = String([paint ? 0.5 : 1, paintStep, 5][i])
         s.max = String([paint ? (site.glowing() ? 8 : 24) : 20, 100, 95][i])
         s.value = String(v)
         s.parentElement!.hidden = !paint && i !== 0
-        s.previousElementSibling!.textContent = i ? Math.round(v) + '%' : v.toFixed(paint ? 1 : 0) + ' m'
+        s.previousElementSibling!.textContent = i ? v + '%' : v.toFixed(paint ? 1 : 0) + ' m'
       })
       return
     }
