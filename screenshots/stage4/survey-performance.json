@@ -1,0 +1,16 @@
+[
+  {
+    "renderer": "WebGPU",
+    "label": "array",
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  },
+  {
+    "renderer": "WebGL 2",
+    "label": "array",
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.8
+  }
+]

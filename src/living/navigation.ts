@@ -1,0 +1,214 @@
+import type { Region } from '../world/field'
+import type { Explorer } from '../sim/explorer'
+import type { Aircraft } from '../flight/aircraft'
+import type { controls } from '../sim/input'
+import { chart } from './chart'
+import { bearing, degreesText, distanceText, type Journal } from './journal'
+import type { Climate } from './climate'
+import './navigation.css'
+
+export function navigation(
+  region: Region,
+  book: Journal,
+  p: Explorer,
+  aircraft: Aircraft,
+  climate: Climate,
+  cue: () => void,
+) {
+  const layer = document.createElement('div')
+  document.body.append(layer)
+  layer.id = 'survey-ui'
+  layer.innerHTML = `
+   <div id="course" class="glass" hidden></div>
+   <div id="find" class="glass" hidden><small></small><strong></strong><span></span></div>
+   <div id="specimen" class="glass" hidden></div>
+   <section id="atlas" aria-label="Basin map" hidden>
+    <div id="chart-wrap">
+     <canvas id="chart" width="1200" height="1200" aria-label="Terrain map. Click to set a waypoint."></canvas>
+     <div id="chart-buttons">
+       <button id="zoom-plus" title="Zoom in">+</button>
+       <button id="zoom-fit" title="Show region"><span id="ruler"></span></button>
+       <button id="zoom-minus" title="Zoom out">−</button>
+       <button id="recenter" title="Centre on pilot">◎</button>
+     </div>
+     <div id="cursor">Drag to pan　·　Scroll to zoom</div>
+    </div>
+    <div id="log">
+     <div id="map-title"><div><small>FRONTIER　/　FIELD ATLAS</small><h1>Kestrel Basin</h1></div><button id="map-close" title="Resume exploration">×</button></div>
+     <div id="meteo"></div>
+     <div id="destination"><div><small id="pin-name"></small><button id="clear-pin">Clear</button></div><div id="distance"></div></div>
+     <div id="journal-title"><b>Field notes</b><span id="count"></span></div>
+     <div id="records"></div>
+     <div id="legend">
+       <button id="signals" aria-pressed="true">?　Signals</button><span>▲　Pilot</span><span>■　Outpost</span>
+     </div>
+     <div id="map-actions"><span id="journal-status"></span><button id="map-back"><kbd>U</kbd> Resume</button></div>
+    </div>
+   </section>`
+  const el = (id: string) => layer.querySelector<HTMLElement>('#' + id)!
+  const atlas = el('atlas'),
+    notice = el('find'),
+    sample = el('specimen'),
+    course = el('course')
+  const classes = document.body.classList
+  let input: ReturnType<typeof controls>,
+    expires = 0
+  const me = () => (aircraft.occupied ? aircraft : p)
+  const map = chart(el('chart') as HTMLCanvasElement, region, book, p, aircraft, refresh)
+  function refresh() {
+    map.draw()
+    const pin = book.pin
+    el('pin-name').textContent = pin?.label ?? 'NAVIGATION'
+    el('distance').textContent = map.route()
+    el('clear-pin').hidden = !pin
+    el('meteo').textContent =
+      document.querySelector('time')!.textContent +
+      '　/　' +
+      climate.reading +
+      ' to ' +
+      degreesText(climate.bearing)
+    el('count').textContent =
+      book.visited.size +
+      ' / ' +
+      book.sites.length +
+      '　·　' +
+      book.samples.size +
+      (book.samples.size === 1 ? ' sample' : ' samples')
+    const list = el('records')
+    const top = list.scrollTop
+    list.replaceChildren()
+    if (!book.visited.size) {
+      list.innerHTML =
+        '<div id="intro"><svg viewBox="0 0 216 77" aria-hidden="true"><circle cx="149" cy="26" r="19" fill="#ffbe6d"/><g fill="none" stroke="#749a9e" stroke-width="1.7"><path d="M2 68 47 26 71 51 115 6 184 68 M31 41 51 35 57 41 M86 36 106 23 117 27 128 18 M154 41 178 24 214 68"/><path d="M4 69H207 M34 58 57 48 75 64 108 36 139 67 161 55 173 69"/></g></svg><strong>Uncharted sites</strong><p>Investigate a signal at low altitude or approach on foot. Landmarks and mineral samples you find will appear here.</p></div>'
+    }
+    for (const s of book.sites)
+      if (book.visited.has(s.id)) {
+        const card = document.createElement('div')
+        card.className = 'entry'
+        card.innerHTML =
+          '<button class="site-name"><small>' +
+          s.type +
+          '</small><strong>' +
+          s.name +
+          '</strong><b>↗</b></button><p>' +
+          s.note +
+          '</p>'
+        card.querySelector('button')!.onclick = () => {
+          book.mark({ x: s.x, z: s.z, label: s.name })
+          map.locate(s.x, s.z)
+          refresh()
+        }
+        const mineral = document.createElement('button')
+        mineral.className = 'mineral'
+        const found = book.samples.has(s.id)
+        mineral.innerHTML =
+          '<i style="background:#' +
+          s.color.toString(16).padStart(6, '0') +
+          '"></i>' +
+          s.stone +
+          (found ? '　✓ Collected' : '　↗ Locate')
+        mineral.onclick = () => {
+          book.mark({ x: s.sample.x, z: s.sample.z, label: s.stone })
+          map.locate(s.sample.x, s.sample.z)
+          refresh()
+        }
+        card.append(mineral)
+        list.append(card)
+      }
+    list.scrollTop = top
+  }
+  function show(open: boolean) {
+    input.clear()
+    atlas.hidden = !open
+    classes.toggle('mapping', open)
+    if (open) {
+      if (document.pointerLockElement) document.exitPointerLock()
+      refresh()
+    } else input.capture()
+  }
+  function flash(title: string, text: string, subtitle: string) {
+    notice.querySelector('small')!.textContent = title
+    notice.querySelector('strong')!.textContent = text
+    notice.querySelector('span')!.textContent = subtitle
+    expires = climate.seconds + 5.5
+    cue()
+  }
+  function key(e: KeyboardEvent) {
+    if (classes.contains('settings') || classes.contains('palette') || e.metaKey || e.ctrlKey || e.altKey)
+      return false
+    if (e.code === 'KeyU' || (!atlas.hidden && e.code === 'Escape')) {
+      if (!e.repeat) show(!!atlas.hidden)
+      return true
+    }
+    if (!atlas.hidden) return true
+    if (e.code === 'KeyQ' && !aircraft.occupied && !p.airborne && !classes.contains('building')) {
+      if (!e.repeat) {
+        const item = book.collect(p)
+        if (item) flash('SAMPLE RECORDED', item.stone, item.name + '   /   Field notes updated')
+        else aircraft.signal('Move closer to a mineral seam')
+      }
+      return true
+    }
+    return false
+  }
+  function update() {
+    if (!atlas.hidden) {
+      if (el('journal-status').textContent !== book.storage) el('journal-status').textContent = book.storage
+      return
+    }
+    const pos = me()
+    if (book.pin?.label === 'Peregrine') {
+      if (aircraft.occupied) book.mark(null)
+      else if (bearing(book.pin, aircraft).distance > 1)
+        book.mark({ x: aircraft.x, z: aircraft.z, label: 'Peregrine' })
+    }
+    if (
+      !p.study &&
+      !classes.contains('earth-menu') &&
+      !classes.contains('settings') &&
+      !classes.contains('palette')
+    ) {
+      const found = book.discover(pos)
+      if (found) {
+        if (book.pin?.label === 'Unknown signal' && bearing(book.pin, found).distance < 1)
+          book.mark({ x: found.x, z: found.z, label: found.name })
+        flash('LANDMARK DISCOVERED', found.name, found.type + '   /   U for field notes')
+      }
+    }
+    const vein = aircraft.occupied || p.airborne ? undefined : book.nearby(p)
+    sample.hidden = !vein
+    if (vein) sample.textContent = 'Q　Collect ' + vein.stone
+    notice.hidden = expires <= climate.seconds
+    course.hidden = !book.pin
+    if (book.pin) {
+      const { degrees, distance } = bearing(pos, book.pin)
+      const turn = ((((degrees - (pos.yaw * 180) / Math.PI) % 360) + 540) % 360) - 180
+      const direction =
+        distance < 6 ? '◆' : Math.abs(turn) < 6 ? '↑' : Math.abs(turn) > 146 ? '↓' : turn < 0 ? '←' : '→'
+      const text =
+        direction + '　' + book.pin.label + '　·　' + degreesText(degrees) + '　·　' + distanceText(distance)
+      if (course.textContent !== text) course.textContent = text
+    }
+  }
+  el('map-close').onclick = el('map-back').onclick = () => show(false)
+  el('zoom-plus').onclick = () => map.zoom(1.5)
+  el('zoom-minus').onclick = () => map.zoom(1 / 1.5)
+  el('zoom-fit').onclick = map.reset
+  el('recenter').onclick = map.center
+  el('signals').onclick = () => el('signals').setAttribute('aria-pressed', String(map.toggle()))
+  el('clear-pin').onclick = () => {
+    book.mark(null)
+    refresh()
+  }
+  return {
+    bind: (i: typeof input) => {
+      input = i
+    },
+    key,
+    invalidate: map.invalidate,
+    update,
+    get paused() {
+      return !atlas.hidden
+    },
+  }
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "renderer": "WebGPU",
+    "label": "chase",
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  },
+  {
+    "renderer": "WebGPU",
+    "label": "cockpit",
+    "fps": 60,
+    "p95": 16.9,
+    "worst": 16.9
+  },
+  {
+    "renderer": "WebGL 2",
+    "label": "chase",
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  },
+  {
+    "renderer": "WebGL 2",
+    "label": "cockpit",
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  }
+]

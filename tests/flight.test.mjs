@@ -1,0 +1,267 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import Havok from '@babylonjs/havok'
+import { generate } from '../src/world/generate.ts'
+import { DEFAULT_SEED, APRON } from '../src/world/field.ts'
+import { Explorer, DT } from '../src/sim/explorer.ts'
+import { Aircraft, PEREGRINE } from '../src/flight/aircraft.ts'
+import { flightBody } from '../src/flight/body.ts'
+
+const hk = await Havok({
+  wasmBinary: readFileSync('node_modules/@babylonjs/havok/lib/esm/HavokPhysics.wasm'),
+})
+const { heights } = generate(DEFAULT_SEED)
+function vehicle(t) {
+  const p = new Explorer(heights),
+    body = flightBody(hk, heights, PEREGRINE)
+  t.after(() => body.dispose())
+  const a = new Aircraft(PEREGRINE, heights, body, p.contacts)
+  const fly = (duration, ...codes) => {
+    const keys = new Set(codes)
+    for (let i = 0; i < Math.round(duration / DT); i++) a.step(keys)
+  }
+  a.interact(p)
+  assert.ok(a.occupied)
+  return { p, a, fly }
+}
+
+test('Havok resolves free fall onto full-resolution ground', (t) => {
+  const { a } = vehicle(t)
+  a.y += 9
+  for (let i = 0; i < 320; i++) a.body.simulate(a, 0, 0, 0)
+  console.log('Skid clearance after drop', a.y - a.groundY - a.config.gear)
+  assert.ok(Math.abs(a.y - a.groundY - a.config.gear) < 0.08)
+})
+test('board, follow shore, brake, land, exit and reboard', (t) => {
+  const { p, a, fly } = vehicle(t)
+  fly(4, 'Space')
+  fly(2)
+  assert.ok(a.agl > 65 && !a.grounded)
+  const hover = a.y
+  fly(4)
+  assert.ok(Math.abs(hover - a.y) < 0.1)
+  a.interact(p)
+  assert.ok(a.occupied)
+  fly(7, 'KeyW')
+  assert.ok(a.speed > 60)
+  console.log('south shore', a.x, a.y, a.z, a.speed, a.hazard)
+  // A bank that used to be rejected by the horizontal clearance test.
+  assert.equal(a.hazard, '')
+  for (let i = 0; i < 180 && Math.hypot(a.x - 771, a.z + 162) > 109; i++) fly(0.1, 'KeyW')
+  fly(5, 'KeyX')
+  console.log('approach', a.x, a.y, a.z, a.speed, a.hazard)
+  assert.ok(a.speed < 0.1 && Math.hypot(a.x - 771, a.z + 162) < 50)
+  a.toggleLanding()
+  assert.ok(a.landing)
+  fly(1, 'KeyX')
+  assert.ok(a.landing && a.vy < 0)
+  fly(19)
+  console.log('landed', a.x, a.y, a.z, a.status, a.agl)
+  assert.ok(a.grounded)
+  a.interact(p)
+  assert.ok(!a.occupied && p.grounded && p.y === p.floor())
+  a.interact(p)
+  assert.ok(a.occupied)
+  fly(1, 'Space')
+  assert.ok(a.agl > 4)
+})
+test('attitude, speed damping and assisted landing cancellation', (t) => {
+  const { a, fly } = vehicle(t)
+  fly(2, 'Space')
+  fly(1.2, 'KeyD', 'KeyW', 'ArrowDown', 'ArrowRight')
+  assert.ok(a.roll < -0.2 && a.pitch < -0.2 && a.yaw > APRON.yaw + 0.45)
+  a.assist = 'Direct'
+  const v = a.speed
+  fly(1)
+  assert.ok(a.speed > v * 0.55)
+  fly(3, 'KeyX')
+  a.reset()
+  a.occupied = true
+  fly(2, 'Space')
+  a.toggleLanding()
+  assert.ok(a.landing)
+  fly(0.4, 'Space')
+  assert.ok(!a.landing)
+  fly(12, 'ShiftLeft')
+  assert.ok(a.grounded)
+})
+
+test('water lockout, tree and rock interception, go-around and boundary recovery', (t) => {
+  const { p, a, fly } = vehicle(t)
+  const place = (x, y, z) => {
+    Object.assign(a, { x, y, z, holdY: y, vx: 0, vy: 0, vz: 0, grounded: false })
+    a.terrain()
+  }
+  place(0, 7, 0)
+  assert.equal(a.hazard, 'Water')
+  a.toggleLanding()
+  assert.equal(a.landing, false)
+  fly(6, 'ShiftLeft')
+  assert.ok(a.y > PEREGRINE.gear && !a.grounded)
+  place(APRON.x, 180, APRON.z)
+  a.toggleLanding()
+  assert.ok(a.landing)
+  const tree = { x: a.x, z: a.z, y: 74.3, height: 14, radius: 0.25, trunk: true }
+  p.contacts.add(tree)
+  fly(0.2)
+  assert.equal(a.hazard, 'Trees')
+  assert.ok(!a.landing)
+  place(tree.x - 5, 82, tree.z)
+  a.vx = 22
+  fly(0.22)
+  assert.ok(a.x < tree.x - 3.8 && a.vx <= 0)
+  p.contacts.clear()
+  p.contacts.add({ ...tree, trunk: false, height: 2, radius: 1.5 })
+  place(tree.x - 4, 76.9, tree.z)
+  a.vx = 8
+  fly(0.15)
+  assert.ok(a.x < tree.x - 3.6 && a.vx <= 0 && a.hazard === 'Rocks')
+  place(2039, 900, 0)
+  a.vx = 50
+  fly(0.1)
+  assert.ok(a.x <= 2040 && a.vx === 0)
+  a.reset()
+  assert.ok(a.grounded && !a.occupied && a.x === APRON.x)
+})
+
+test('exit uses clear side, and refuses two blocked exits', (t) => {
+  const { a, p } = vehicle(t)
+  const block = (side) => {
+    const [x, z] = a.local(side * 5.35, 0)
+    p.contacts.add({ x, z, y: a.groundY, radius: 0.7, height: 2, trunk: false })
+    return [x, z]
+  }
+  const [x, z] = block(1)
+  block(-1)
+  a.interact(p)
+  assert.ok(a.occupied)
+  p.contacts.clear()
+  block(1)
+  a.interact(p)
+  assert.ok(!a.occupied && Math.hypot(p.x - x, p.z - z) > 9)
+  p.x = a.x
+  p.z = a.z
+  a.walkContact(p)
+  assert.ok(Math.hypot(p.x - a.x, p.z - a.z) > 1)
+})
+
+test('turn to the western meadow, land manually, then fly to the ceiling', (t) => {
+  const { a, p, fly } = vehicle(t)
+  a.assist = 'Sport'
+  fly(3, 'Space')
+  const bearing = Math.atan2(-646 - a.x, -815 - a.z)
+  fly((a.yaw - bearing) / (a.config.turn * 1.3), 'KeyA')
+  fly(1.3)
+  assert.ok(Math.abs(a.yaw - bearing) < 0.02)
+  for (let i = 0; i < 110 && Math.hypot(a.x + 646, a.z + 815) > 85; i++) fly(0.1, 'KeyW')
+  fly(5, 'KeyX')
+  console.log('west', a.x, a.z, a.hazard, a.heading)
+  assert.ok(Math.hypot(a.x + 646, a.z + 815) < 37 && !a.hazard)
+  fly(15, 'ShiftLeft')
+  assert.ok(a.grounded)
+  a.interact(p)
+  assert.ok(!a.occupied && p.grounded)
+  a.interact(p)
+  fly(62, 'Space')
+  console.log('ceiling', a.y, a.vy, a.occupied, a.grounded)
+  assert.ok(a.y === 1350 && a.vy === 0)
+  fly(2, 'ShiftLeft')
+  assert.ok(a.y < 1335)
+})
+
+test('relaxed mouse heading, independent altitude, sideways motion and classic handoff', (t) => {
+  const { a, fly } = vehicle(t)
+  a.setRelaxed(true)
+  fly(2, 'Space')
+  fly(2)
+  const altitude = a.y
+  a.mouse((Math.PI / 2 - a.yaw) / 0.0021, 195)
+  fly(2, 'KeyW')
+  assert.ok(a.heading === 90 && a.lookY > 0.4 && a.pitch > 0.2 && a.vx > 40 && Math.abs(a.vz) < 0.1)
+  fly(3)
+  assert.ok(a.speed < 0.1 && Math.abs(a.y - altitude) < 0.25)
+  fly(1, 'KeyD')
+  assert.ok(a.vz < -20 && a.heading === 90)
+  a.setRelaxed(false)
+  fly(0.8, 'KeyD')
+  assert.ok(a.heading > 100 && a.lookY === 0)
+})
+
+test('natural uneven slopes allow assisted and manual touchdown, exit and relaunch', (t) => {
+  const { p, a, fly } = vehicle(t)
+  let count = 0
+  for (let x = -920; x < 920 && count < 32; x += 49)
+    for (let z = -1000; z < 800 && count < 32; z += 51) {
+      a.reset()
+      a.occupied = true
+      a.x = x
+      a.z = z
+      a.terrain()
+      const grade = Math.hypot(a.groundPitch, a.groundRoll)
+      if (a.groundY < 5 || grade < 0.265 || grade > 0.46) continue
+      assert.notEqual(a.hazard, 'Steep terrain')
+      if (a.hazard) continue
+      a.grounded = false
+      a.y = a.holdY = a.supportY + 7
+      a.terrain()
+      a.setRelaxed(count % 2 === 0)
+      if (count % 2 === 0) a.toggleLanding()
+      fly(6, ...(count % 2 ? ['ShiftLeft'] : []))
+      assert.ok(a.grounded, 'failed at ' + [x, z, grade, a.agl, a.hazard])
+      a.interact(p)
+      assert.ok(!a.occupied && p.grounded)
+      a.interact(p)
+      fly(1, 'Space')
+      assert.ok(a.occupied && a.agl > 4)
+      count++
+    }
+  assert.equal(count, 32)
+})
+
+test('a low rock under a fan is acceptable, tall rocks and cliff faces are not', (t) => {
+  const { a, p, fly } = vehicle(t)
+  const [x, z] = a.local(a.config.span, a.config.podZ)
+  const rock = { x, z, y: a.groundY, radius: 0.72, height: 0.72, trunk: false }
+  p.contacts.add(rock)
+  fly(1.25, 'Space')
+  fly(1.3)
+  assert.equal(a.hazard, '')
+  a.toggleLanding()
+  fly(8)
+  assert.ok(a.grounded)
+  rock.height = 1.7
+  a.terrain()
+  assert.equal(a.hazard, 'Rocks')
+  p.contacts.clear()
+  let cliffs = 0
+  for (let i = -1900; i < 1900; i += 35) {
+    a.x = i
+    a.z = 1210
+    a.terrain()
+    if (Math.hypot(a.groundPitch, a.groundRoll) < 0.65) continue
+    assert.equal(a.hazard, 'Steep terrain')
+    cliffs++
+  }
+  assert.ok(cliffs > 0)
+})
+test('direct hover drifts with the wind, assisted hover compensates and parked craft remain still', (t) => {
+  function drift(mode) {
+    const { a, fly } = vehicle(t)
+    if (mode === 'Relaxed') a.setRelaxed(true)
+    else a.assist = mode
+    const start = a.x
+    a.windX = 12
+    fly(1)
+    assert.ok(Math.abs(a.x - start) < 0.05)
+    fly(2.5, 'Space')
+    fly(2)
+    return a.x - start
+  }
+  const direct = drift('Direct'),
+    guided = drift('Stabilized'),
+    relaxed = drift('Relaxed')
+  assert.ok(direct > 2)
+  assert.ok(Math.abs(guided) < 1)
+  assert.ok(Math.abs(relaxed) < 1)
+})

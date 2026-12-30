@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Frontier Skies · Kestrel Basin</title>
+    <link rel="icon" href="/mark.svg" />
+  </head>
+  <body>
+    <canvas id="game" tabindex="0" aria-label="Explore Kestrel Basin"></canvas>
+    <div id="hud">
+      <header>
+        <div class="brand"><img src="/mark.svg" alt="" />FRONTIER <span>SKIES</span></div>
+        <div id="compass">
+          <div id="tape"></div>
+          <i></i>
+        </div>
+        <div class="top-right">
+          <div id="lamp" class="glass" hidden>Light on</div>
+          <div id="conditions" class="clock glass">
+            <span id="airflow">↑</span><span id="sky-name"></span>
+          </div>
+          <div class="clock glass">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4.4" />
+              <path
+                d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2 2m11.6 11.6 2 2M4.2 19.8l2-2M17.8 6.2l2-2"
+              /></svg
+            ><time></time>
+          </div>
+          <button
+            class="glass"
+            id="menu"
+            aria-label="Settings and controls"
+            title="Settings and controls (H)"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M3 5h6m4 0h8M3 12h11m4 0h3M3 19h3m4 0h11" />
+              <circle cx="11" cy="5" r="2" />
+              <circle cx="16" cy="12" r="2" />
+              <circle cx="8" cy="19" r="2" />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div id="reticle"></div>
+      <div id="interact" class="glass"></div>
+      <div id="airspeed">
+        <div class="call"><i></i> XV-7 &nbsp; PEREGRINE</div>
+        <div class="readings">
+          <div><b id="speed"></b><span>KM/H</span></div>
+          <div><b id="clearance"></b><span>M AGL</span></div>
+          <div><b id="climb"></b><span>M/S</span></div>
+        </div>
+        <div class="meter"><i id="thrust"></i></div>
+      </div>
+      <div id="flight-status">
+        <div id="state"></div>
+        <div id="aid"></div>
+      </div>
+      <div id="flight-keys">
+        <div id="context"></div>
+        <div>
+          <kbd>U</kbd> Map &nbsp; <kbd>M</kbd> Mode &nbsp; <kbd>B</kbd> Landing cam &nbsp; <kbd>V</kbd> View
+          &nbsp; <kbd>H</kbd> Controls
+        </div>
+      </div>
+      <div id="flight-note" class="glass"></div>
+      <div id="target"><i></i><span id="surface"></span></div>
+      <div id="boresight"><i></i></div>
+      <footer>
+        <div id="location">
+          <small><b></b><span id="mode">On foot</span></small
+          ><strong>Kestrel Basin</strong
+          ><span class="alt"
+            ><svg viewBox="0 0 24 24"><path d="M2 19 11 4l5 8 2-3 5 10ZM8 9l3 2 2-2" /></svg
+            ><span id="altitude"></span
+          ></span>
+        </div>
+        <div id="hints">
+          <kbd>U</kbd> Map <kbd>B</kbd> Build <kbd>T</kbd> Terrain <kbd>8</kbd> Dig <kbd>9</kbd> Paint
+          <kbd>0</kbd> Clear <kbd>F</kbd><span id="switch">Free camera</span><kbd>H</kbd>Controls
+        </div>
+      </footer>
+    </div>
+    <button id="play" class="glass">
+      <svg viewBox="0 0 24 24">
+        <rect x="5" y="1.5" width="14" height="21" rx="7" />
+        <path d="M12 6v4" /></svg
+      ><span>Click to explore</span>
+    </button>
+    <div id="diagnostics" class="glass" hidden></div>
+    <aside aria-label="Field settings">
+      <div class="heading">
+        <h1>Field settings</h1>
+        <button id="close" aria-label="Close">×</button>
+      </div>
+      <label
+        >Graphics<select id="quality">
+          <option value="economy">Economy</option>
+          <option value="balanced" selected>Balanced</option>
+          <option value="ultra">Ultra</option>
+        </select></label
+      >
+      <label for="sun">Time of day<output></output></label>
+      <input type="range" id="sun" min="0" max="24" step=".08333333333333333" value="15.75" />
+      <label
+        >Day length<select id="cycle">
+          <option value="0">Fixed</option>
+          <option value="48">48 minutes</option>
+          <option value="24">24 minutes</option>
+          <option value="6">6 minutes</option>
+        </select></label
+      >
+      <label
+        >Weather<select id="weather">
+          <option>Auto</option>
+          <option>Clear</option>
+          <option>Clouds</option>
+          <option>Rain</option>
+          <option>Mist</option>
+        </select></label
+      >
+      <label
+        >Flight controls<select id="scheme">
+          <option>Classic</option>
+          <option>Relaxed</option>
+        </select></label
+      >
+      <label id="assistance"
+        >Flight assist<select id="assist">
+          <option>Stabilized</option>
+          <option>Sport</option>
+          <option>Direct</option>
+        </select></label
+      >
+      <label for="volume">Sound level<output id="level">65%</output></label>
+      <input type="range" id="volume" min="0" max="100" value="65" />
+      <h2>Peregrine XV-7</h2>
+      <dl>
+        <dt>Board / Exit on ground</dt>
+        <dd>E</dd>
+        <dt>Climb / Descend</dt>
+        <dd>Space / Shift</dd>
+        <dt>Forward / Reverse</dt>
+        <dd>W / S</dd>
+        <dt id="lateral">Turn / Strafe</dt>
+        <dd id="lateral-keys">A D / Z C</dd>
+        <dt id="attitude">Pitch / Roll</dt>
+        <dd id="attitude-keys">↑ ↓ / ← →</dd>
+        <dt>Brake / Land here</dt>
+        <dd>X / G</dd>
+        <dt>View / Flight controls</dt>
+        <dd>V / M</dd>
+        <dt>Landing camera</dt>
+        <dd>Hold B</dd>
+        <dt id="look-label">Look around / Assist</dt>
+        <dd id="look-keys">Mouse / T</dd>
+        <dt>Torch / Toggle night</dt>
+        <dd>L / N</dd>
+      </dl>
+      <h2>Exploration</h2>
+      <dl>
+        <dt>Map / Weather</dt>
+        <dd>U / J</dd>
+        <dt>Take mineral sample</dt>
+        <dd>Q</dd>
+        <dt>Terrain / Brushes</dt>
+        <dd>T / Tab</dd>
+        <dt>Excavate / Flat floor</dt>
+        <dd>8 / G</dd>
+        <dt>Paint / Clear objects</dt>
+        <dd>9 / 0</dd>
+        <dt>Build / Catalogue</dt>
+        <dd>B / Tab</dd>
+        <dt>Door / Hatch / Shutter / Light</dt>
+        <dd>E</dd>
+        <dt>Move / Look</dt>
+        <dd>W A S D &nbsp; / &nbsp; Mouse</dd>
+        <dt>Run or boost</dt>
+        <dd>Shift</dd>
+        <dt>Jump</dt>
+        <dd>Space</dd>
+        <dt>Toggle free camera</dt>
+        <dd>F</dd>
+        <dt>Ascend / Descend</dt>
+        <dd>E / Q</dd>
+        <dt>Reset pilot and craft</dt>
+        <dd>R</dd>
+        <dt>Hide interface</dt>
+        <dd>P</dd>
+        <dt>Diagnostics</dt>
+        <dd>F3</dd>
+        <dt>Settings / Release mouse</dt>
+        <dd>H / Esc</dd>
+      </dl>
+      <button id="resume">Explore</button>
+    </aside>
+    <div id="loading">
+      <img src="/mark.svg" alt="" />
+      <h1>FRONTIER SKIES</h1>
+      <div id="progress">Surveying Kestrel Basin</div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

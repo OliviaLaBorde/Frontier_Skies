@@ -1,0 +1,30 @@
+[
+  {
+    "renderer": "WebGPU",
+    "label": "rain",
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 17
+  },
+  {
+    "renderer": "WebGPU",
+    "label": "storm cockpit",
+    "fps": 60,
+    "p95": 16.9,
+    "worst": 16.9
+  },
+  {
+    "renderer": "WebGL 2",
+    "label": "rain",
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  },
+  {
+    "renderer": "WebGL 2",
+    "label": "storm cockpit",
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  }
+]

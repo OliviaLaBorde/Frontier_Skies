@@ -1,0 +1,38 @@
+{
+  "diag": "WebGPU   1280 × 720\n60.0 FPS   16.66 ms\nXYZ    -236.0  139.6  -628.0\nTiles  256   L0 6\nDraws  409   Tris ≈ 2798k\nPlants + rocks  180,553\nSeed   71403\nStructures   1\nLandmarks   0 / 5  Samples 0\nClear  ·  3 m/s to 94°\n",
+  "log": [
+    {
+      "name": "evening",
+      "hour": "17:35",
+      "sky": "Clear  ·  2 m/s"
+    },
+    {
+      "name": "dusk",
+      "hour": "18:00",
+      "sky": "Clear  ·  2 m/s"
+    },
+    {
+      "name": "midnight",
+      "hour": "00:00",
+      "sky": "Clear  ·  3 m/s"
+    },
+    {
+      "name": "first-light",
+      "hour": "05:56",
+      "sky": "Mist  ·  2 m/s"
+    },
+    {
+      "name": "valley-mist",
+      "hour": "06:23",
+      "sky": "Mist  ·  1 m/s"
+    }
+  ],
+  "performance": {
+    "seconds": 202.4388999999924,
+    "frames": 12146,
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9,
+    "above33": 0
+  }
+}

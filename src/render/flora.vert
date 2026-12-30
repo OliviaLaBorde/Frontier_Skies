@@ -1,0 +1,79 @@
+attribute vec3 position;
+attribute vec3 normal;
+attribute vec2 uv;
+attribute vec4 world0;
+attribute vec4 world1;
+attribute vec4 world2;
+attribute vec4 world3;
+uniform vec3 eye;
+#ifdef HERBS
+uniform vec3 ship;
+uniform vec3 rotorState;
+#endif
+#ifdef STAND
+uniform vec3 detailOrigin;
+uniform float detailRadius;
+#endif
+uniform float clockTime;
+uniform vec4 breeze;
+uniform mat4 viewProjection;
+varying vec3 pos;
+varying vec3 N;
+varying vec2 atlasUV;
+varying vec3 plantData;
+uniform vec4 selection;
+varying float picked;
+void main(){
+  vec3 root=world3.xyz;
+  picked=0.;
+  if(selection.z>0. && distance(root.xz,selection.xy)<selection.z){
+    #if defined(STAND) || defined(TREE)
+      if(selection.w<.5 || selection.w==1.)picked=1.;
+    #elif defined(STONE)
+      if(selection.w<.5 || selection.w==2.)picked=1.;
+    #else
+      if(selection.w<.5 || (world1.w==4. ? selection.w==3. : selection.w==4.))picked=1.;
+    #endif
+  }
+  float seed=fract(root.x*13.319+root.z*5.679);
+  float h=world1.y;
+  vec3 p=position;
+  atlasUV=uv;
+  mat3 basis=mat3(world0.xyz,world1.xyz,world2.xyz);
+  // Rotation and independent scale only, so inverse transpose is cheap.
+  vec3 scale2=vec3(dot(world0.xyz,world0.xyz),dot(world1.xyz,world1.xyz),dot(world2.xyz,world2.xyz));
+  N=normalize(basis*(normal/max(scale2,vec3(.000001))));
+  float dst=length(root-eye);
+  plantData=vec3(seed,p.y,dst);
+  #ifdef STAND
+    if(length(root-detailOrigin)<detailRadius)h=0.;
+    vec3 toEye=eye-root;
+    vec3 right=normalize(vec3(-toEye.z,0.,toEye.x)+vec3(.00001,0.,0.));
+    atlasUV=(vec2(floor(seed*4.),0.)+uv)*vec2(.25,.5);
+    pos=root+right*h*position.x*.51+vec3(0.,position.y*h-smoothstep(420.,1600.,dst)*1.35,0.);
+    N=normalize(vec3(toEye.x,0.,toEye.z));
+  #else
+    #ifdef HERBS
+      float kind=world1.w;
+      atlasUV=kind<4.?vec2((kind+uv.x)*.25,.75+uv.y*.25):vec2(.5+.5*uv.x,.5+.25*uv.y);
+      p.x+=.13*sin(clockTime*1.45+root.x*.81+root.z*.32)*p.y*p.y;
+      p.y*=1.-smoothstep(37.,53.,dst)*step(kind,3.5);
+      plantData.y=position.y;
+    #endif
+    pos=root+basis*p;
+    #ifdef HERBS
+      vec2 radial=root.xz-ship.xz;
+      float wash=rotorState.z*(1.-smoothstep(4.,13.,length(root-ship)))*max(0.,position.y);
+      pos.xz+=radial/max(1.,length(radial))*wash*(.68+.15*sin(clockTime*23.+root.x*5.));
+      pos.y-=wash*h*.63;
+    #endif
+  #endif
+  #ifdef HERBS
+    pos.xz+=breeze.xy*position.y*position.y*h*.034*(.75+.21*sin(root.x*.51+root.z*.37+clockTime*2.8));
+  #endif
+  #if defined(TREE) || defined(STAND)
+    float flex=position.y*position.y*(.74+.26*sin(1.67*clockTime+seed*6.28+root.x*.098));
+    pos.xz+=breeze.xy*flex*h*.0036;
+  #endif
+  gl_Position=viewProjection*vec4(pos,1.);
+}

@@ -1,0 +1,565 @@
+import { Landscape, featureId, type Feature } from '../terraform/landscape'
+import { mines, column } from '../terraform/mine'
+import type { Bounds } from '../terraform/field'
+import type { Contacts } from '../sim/contacts'
+import { Mesh } from '@babylonjs/core/Meshes/mesh'
+import type { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
+import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
+import type { Scene } from '@babylonjs/core/scene'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { BoundingInfo } from '@babylonjs/core/Culling/boundingInfo'
+import { boulder, cards, conifer } from '../render/models'
+import { ground, slope, refinements, HALF, SIZE, STEP, START, APRON, type Region } from './field'
+import { hash, random, noise, smooth } from './noise'
+import type { Environment } from '../render/environment'
+import {
+  chance,
+  fitsEdit,
+  landform,
+  limits,
+  rootRadius,
+  scrubWeight,
+  siteGrade,
+  stoneWeight,
+  supported,
+} from './ecology'
+
+function transform(
+  out: number[],
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  angle: number,
+  kind = 0,
+) {
+  const a = Math.cos(angle),
+    b = Math.sin(angle)
+  out.push(w * a, 0, w * b, 0, 0, h, 0, kind, -d * b, 0, d * a, 0, x, y, z, 1)
+}
+export function vegetation(
+  scene: Scene,
+  region: Region,
+  env: Environment,
+  contacts: Contacts,
+  original = region.heights,
+  landscape = new Landscape(),
+) {
+  function batch(
+    name: string,
+    geometry: VertexData,
+    material: ShaderMaterial,
+    reflect: boolean,
+    cast = false,
+  ) {
+    const mesh = new Mesh(name, scene)
+    geometry.applyToMesh(mesh)
+    mesh.material = material
+    mesh.isPickable = false
+    mesh.doNotSyncBoundingInfo = true
+    mesh.alwaysSelectAsActiveMesh = true
+    mesh.setBoundingInfo(new BoundingInfo(new Vector3(-HALF, -100, -HALF), new Vector3(HALF, 1600, HALF)))
+    env.register(mesh, reflect, cast)
+    mesh.freezeWorldMatrix()
+    return (data: number[] | Float32Array) => {
+      mesh.setEnabled(data.length > 0)
+      if (data.length)
+        mesh.thinInstanceSetBuffer(
+          'matrix',
+          data instanceof Float32Array ? data : new Float32Array(data),
+          16,
+          true,
+        )
+    }
+  }
+  const variants = [0, 1, 2, 3].map((v) => conifer(v))
+  const treeVariant = (x: number, z: number) => Math.floor(((x * 13.319 + z * 5.679) % 1) * 4 + 4) % 4
+  const detailed = variants.map((model, v) => batch('spruce ' + v, model, env.trees, true, true))
+  const canopy = batch('far forest', cards(false), env.stands, true)
+  const stones = batch('glacial erratics', boulder(), env.rocks, true, true)
+  const undergrowth = batch('meadow', cards(true), env.herbs, false)
+  const { heights, trees, cover, seed } = region
+  // Keep scatter generation independent of edited canopy shade.
+  const originalShade = new Uint8Array(SIZE * SIZE)
+  for (let i = 0; i < originalShade.length; i++) originalShade[i] = cover[i * 4 + 2]
+  const n = noise(seed + 163)
+  const fine = refinements.get(heights),
+    mine = mines.get(heights)
+  function unsupported(x: number, z: number) {
+    return !!mine?.columns.has(column(x, z)) && mine.value(x, ground(heights, x, z) - 0.22, z) > 0
+  }
+  const treeY = (x: number, z: number, h: number) => {
+    if (landscape.removed.has(featureId('Trees', x, z))) return -5000
+    const y = ground(heights, x, z)
+    if (
+      (fine?.topology || mine?.columns.size) &&
+      (y < 2.4 || !fitsEdit(heights, 'Trees', x, z, y, rootRadius(h), unsupported))
+    )
+      return -5000
+    return y
+  }
+  let hiddenTrees = 0
+  const far = new Float32Array((trees.length / 5) * 16)
+  const coverAt = (x: number, z: number) =>
+    4 * (Math.round((x + HALF) / STEP) + Math.round((z + HALF) / STEP) * SIZE)
+  const grove = new Map<number, number[]>()
+  for (let i = 0, k = 0; i < trees.length; i += 5, k += 16) {
+    const x = trees[i],
+      z = trees[i + 2],
+      h = trees[i + 3]
+    const id = Math.floor(x / 64) + Math.floor(z / 64) * 128
+    if (!grove.has(id)) grove.set(id, [])
+    grove.get(id)!.push(i)
+    far[k] = far[k + 5] = far[k + 10] = h
+    far[k + 12] = x
+    far[k + 13] = trees[i + 1] = treeY(x, z, h)
+    if (trees[i + 1] < -100) {
+      far[k + 5] = 0
+      hiddenTrees++
+    }
+    far[k + 14] = z
+    far[k + 15] = 1
+  }
+  // Recompute only touched crown footprints. Ground cover uses the original
+  // shade above so removal never shifts random samples downstream.
+  function crowns(b: Bounds) {
+    const x0 = Math.max(0, Math.floor((b.x0 + HALF) / 4) - 3),
+      x1 = Math.min(SIZE - 1, Math.ceil((b.x1 + HALF) / 4) + 3)
+    const z0 = Math.max(0, Math.floor((b.z0 + HALF) / 4) - 3),
+      z1 = Math.min(SIZE - 1, Math.ceil((b.z1 + HALF) / 4) + 3)
+    for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) cover[(i + SIZE * j) * 4 + 2] = 0
+    for (let j = Math.floor((b.z0 - 32) / 64); j <= (b.z1 + 32) / 64; j++)
+      for (let l = Math.floor((b.x0 - 32) / 64); l <= (b.x1 + 32) / 64; l++)
+        for (const n of grove.get(l + j * 128) ?? []) {
+          if (trees[n + 1] < -100) continue
+          const u = (trees[n] + HALF) / 4,
+            v = (trees[n + 2] + HALF) / 4,
+            h = trees[n + 3]
+          for (let z = Math.max(z0, Math.floor(v) - 2); z <= Math.min(z1, Math.floor(v) + 2); z++)
+            for (let x = Math.max(x0, Math.floor(u) - 2); x <= Math.min(x1, Math.floor(u) + 2); x++) {
+              const k = (x + SIZE * z) * 4 + 2
+              cover[k] = Math.max(cover[k], 230 * (1 - (((u - x) ** 2 + (v - z) ** 2) * 16.2) / (h * h)))
+            }
+        }
+  }
+  if (hiddenTrees) crowns({ x0: -HALF, x1: HALF, z0: -HALF, z1: HALF })
+  canopy(far)
+  let targets: Feature[] | undefined
+  function features() {
+    if (targets) return targets
+    if (!Number.isFinite(lastX)) return []
+    const result: Feature[] = []
+    const px = lastX * 16 + 8,
+      pz = lastZ * 16 + 8
+    for (let j = Math.floor((pz - 80) / 64); j <= (pz + 80) / 64; j++)
+      for (let l = Math.floor((px - 80) / 64); l <= (px + 80) / 64; l++)
+        for (const n of grove.get(l + j * 128) ?? []) {
+          const x = trees[n],
+            y = trees[n + 1],
+            z = trees[n + 2],
+            h = trees[n + 3]
+          if (y > -100)
+            result.push({ x, y, z, kind: 'Trees', radius: h * 0.017, height: h, angle: trees[n + 4] * 6.28 })
+        }
+    for (const { projected } of cells.values()) {
+      if (!projected) continue
+      for (const batch of [projected.rock, projected.herbs]) {
+        const rock = batch === projected.rock
+        for (let i = 0; i < batch.length; i += 16) {
+          if (!rock && batch[i + 7] !== 4) continue
+          result.push({
+            x: batch[i + 12],
+            y: batch[i + 13],
+            z: batch[i + 14],
+            kind: rock ? 'Rocks' : 'Shrubs',
+            radius: Math.hypot(batch[i], batch[i + 2]) * (rock ? 1 : 0.5),
+            height: batch[i + 5],
+            angle: Math.atan2(batch[i + 2], batch[i]),
+          })
+        }
+      }
+    }
+    return (targets = result)
+  }
+  function forest(p: Vector3, range: number) {
+    const radius = 83 * range
+    env.stands.setVector3('detailOrigin', p.clone()).setFloat('detailRadius', radius)
+    const detail: number[][] = [[], [], [], []]
+    for (let j = Math.floor((p.z - radius) / 64); j <= (p.z + radius) / 64; j++) {
+      for (let l = Math.floor((p.x - radius) / 64); l <= (p.x + radius) / 64; l++) {
+        for (const i of grove.get(l + j * 128) ?? []) {
+          const x = trees[i],
+            y = trees[i + 1],
+            z = trees[i + 2],
+            h = trees[i + 3],
+            v = trees[i + 4]
+          if (y < -100) continue
+          // Keep landing sensors independent of the visual tree LOD and camera altitude.
+          const horizontal = (x - p.x) ** 2 + (z - p.z) ** 2
+          if (horizontal < 64 * 64) contacts.add({ x, y, z, height: h, radius: 0.015 * h, trunk: true })
+          if (horizontal + (y - p.y) ** 2 >= radius * radius) continue
+          const variant = treeVariant(x, z)
+          transform(detail[variant], x, y, z, h, h, h, v * 6.28)
+        }
+      }
+    }
+    detailed.forEach((apply, i) => apply(detail[i]))
+  }
+
+  // Preserve the original exclusion circles even where a stone is now
+  // smaller or hidden, so shrubs don't appear on previously cleared sites.
+  function intersectsStone(circles: number[], x: number, z: number, pad: number) {
+    for (let i = 0; i < circles.length; i += 3) {
+      if ((circles[i] - x) ** 2 + (circles[i + 1] - z) ** 2 < (circles[i + 2] + pad) ** 2) return true
+    }
+    return false
+  }
+
+  // Cache small cells of deterministic scatter as the observer crosses boundaries.
+  type Scatter = { herbs: number[]; rock: number[] }
+  const cells = new Map<string, { base: Scatter; projected?: Scatter }>()
+  function scatter(cx: number, cz: number, density: number) {
+    const herbs: number[] = [],
+      circles: number[] = [],
+      rock: number[] = []
+    const rng = random(hash(cx, cz, seed))
+    for (let i = 0; i < 80; i++) {
+      const x = (cx + rng()) * 16,
+        z = (cz + rng()) * 16
+      const y = ground(original, x, z),
+        grade = slope(original, x, z)
+      if (y < -1 || y > 900) continue
+      const patch = n(x / 32, z / 32) + 0.34 * n(x / 8, z / 8)
+      if (i < 20 && (grade > 0.38 || y < 2.9 || patch > 0.06 || rng() < 0.24)) {
+        const w =
+          (0.075 + rng() ** 4 * (0.45 + Math.min(grade, 1.6) * 1.39 + Math.max(0, patch) * 1.65)) *
+          smooth(0, 11, Math.hypot(x - START.x, z - START.z))
+        // Consume the original three draws even on rejected cliff faces.
+        const h = w * (0.62 + rng() * 0.7),
+          d = w * (0.69 + rng() * 0.7),
+          angle = rng() * 6.28
+        if (w > 0.36) circles.push(x, z, w)
+        if (grade >= limits.Rocks || w < 0.02) continue
+        const g = siteGrade(original, x, z, grade)
+        const form = landform(original, x, z, y)
+        if (chance(seed, x, z) >= stoneWeight(g, form, y)) continue
+        // Bury the downhill edge more deeply on steep ground. Keep the
+        // exposed profile low except on sheltered debris fans.
+        const incline = smooth(0.19, limits.Rocks, g)
+        const size = 1 - 0.46 * incline * (1 - smooth(0.1, 0.65, -form))
+        if (!supported(original, x, z, y, Math.max(w, d) * size * 0.75, limits.Rocks)) continue
+        transform(rock, x, y - size * w * (0.18 + 0.19 * incline), z, w * size, h * size, d * size, angle)
+      } else if (y > 1.8 && y < 376 && grade < 0.72 && patch > 0.24 && i < 40) {
+        const h = 0.32 + 1.01 * rng()
+        const angle = rng() * 6.28
+        if (
+          chance(seed, x, z) < scrubWeight(siteGrade(original, x, z, grade), y, true) &&
+          supported(original, x, z, y, h * 0.45, limits.Shrubs) &&
+          !intersectsStone(circles, x, z, h * 0.59)
+        )
+          transform(herbs, x, y - 0.075, z, h * 1.75, h, h * 1.75, angle, 4)
+      }
+    }
+    const grassRng = random(hash(cx, cz, seed + 7))
+    const gradient = { slope2: 0 }
+    for (let i = 0; i < 1024 * density; i++) {
+      const x = (cx + grassRng()) * 16,
+        z = (cz + grassRng()) * 16
+      const y = ground(original, x, z, gradient)
+      if (y < 1.67 || y > 420) continue
+      const mask = coverAt(x, z),
+        shade = originalShade[mask / 4] / 255
+      const patch = n(x / 12, z / 14) + 0.44 * n(x / 4, z / 4)
+      if (grassRng() > 0.89 + patch * 0.33 - shade * 0.59 || slope(original, x, z) > 0.52) continue
+      const flower = n(x / 6 + 132, z / 5)
+      const kind = Math.abs(flower) > 0.43 && grassRng() < 0.21 ? (flower > 0 ? 2 : 3) : patch < -0.14 ? 1 : 0
+      const height = (0.21 + grassRng() * 0.39 + patch * 0.11 + (kind >= 2 ? 0.21 : 0)) * smooth(1.6, 3.2, y)
+      const angle = grassRng() * 6.28
+      if (chance(seed, x, z) >= scrubWeight(Math.sqrt(gradient.slope2), y, false)) continue
+      if (kind < 2 || !intersectsStone(circles, x, z, 0.23))
+        transform(herbs, x, y - 0.03, z, height * 2.09, height, height * 2.09, angle, kind)
+    }
+    // Keep the launch area and two natural landing clearings free of large obstacles.
+    for (const batch of [herbs, rock]) {
+      let write = 0
+      for (let i = 0; i < batch.length; i += 16) {
+        const x = batch[i + 12],
+          z = batch[i + 14]
+        const near = Math.hypot(x - APRON.x, z - APRON.z)
+        const meadow = Math.min(Math.hypot(x - 771, z + 162), Math.hypot(x + 646, z + 815))
+        if (batch === rock || batch[i + 7] === 4) {
+          let hidden = false
+          if (contacts.structures)
+            for (const e of contacts.structures.scenery(x, z, 0)) {
+              if (
+                Math.hypot(x - e.x, z - e.z) < 21 ||
+                (e.sample && Math.hypot(x - e.sample.x, z - e.sample.z) < 4.5)
+              ) {
+                hidden = true
+                break
+              }
+            }
+          if (hidden) continue
+          if (near < 9 || meadow < 56) continue
+        } else if (near < 6 || meadow < 56) {
+          batch[i + 5] *= near < 6 ? 0.31 : 0.6
+        }
+        if (mask && Math.hypot(x - mask.x, z - mask.z) < mask.r) continue
+        if (write !== i) batch.copyWithin(write, i, i + 16)
+        write += 16
+      }
+      batch.length = write
+    }
+    return { herbs, rock }
+  }
+  // Retain the original scatter for each resident cell. A brush pass only
+  // changes projection, never random placement, size or rotation.
+  function project(base: Scatter, cx: number, cz: number) {
+    const page = cx + 128 + (cz + 128) * 256
+    let affected = landscape.cleared.has(page)
+    const painted =
+      landscape.pages.size > 0 &&
+      [page, page + 1, page + 256, page + 257].some((id) => landscape.pages.has(id))
+    affected ||= painted
+    // The support ring can reach across a streaming cell boundary.
+    for (let i = -4; i <= 16; i += 4)
+      for (let j = -4; j <= 16; j += 4) if (fine?.refined(cx * 16 + i, cz * 16 + j)) affected = true
+    if (mine?.columns.size)
+      for (let i = -8; i <= 16; i += 8)
+        for (let j = -8; j <= 16; j += 8)
+          if (mine.columns.has(column(cx * 16 + i, cz * 16 + j))) affected = true
+    if (!affected) return base
+    const result: Scatter = { herbs: [], rock: [] },
+      gradient = { slope2: 0 }
+    for (const kind of ['herbs', 'rock'] as const) {
+      const batch = base[kind],
+        target = result[kind]
+      for (let i = 0; i < batch.length; i += 16) {
+        const x = batch[i + 12],
+          z = batch[i + 14]
+        const grass = kind === 'herbs' && batch[i + 7] !== 4
+        if (
+          grass &&
+          painted &&
+          landscape.cover(x, z) > hash(Math.floor(x * 512), Math.floor(z * 512), seed) / 4294967296
+        )
+          continue
+        if (!grass && landscape.removed.has(featureId(kind === 'rock' ? 'Rocks' : 'Shrubs', x, z))) continue
+        let delta = 0
+        if (!grass) {
+          const radius =
+            kind === 'rock'
+              ? 0.75 * Math.max(Math.hypot(batch[i], batch[i + 2]), Math.hypot(batch[i + 8], batch[i + 10]))
+              : batch[i + 5] * 0.45
+          const y = ground(heights, x, z)
+          if (
+            y < (kind === 'rock' ? -1 : 1.4) ||
+            !fitsEdit(heights, kind === 'rock' ? 'Rocks' : 'Shrubs', x, z, y, radius, unsupported)
+          )
+            continue
+          delta = y - ground(original, x, z)
+        } else if (unsupported(x, z)) continue
+        else if (fine?.refined(x, z)) {
+          const y = fine.sample(x, z, gradient)
+          if (y < 1.4 || gradient.slope2 >= limits.Grass ** 2) continue
+          delta = y - ground(original, x, z)
+        }
+        for (let k = i; k < i + 16; k++) target.push(batch[k])
+        target[target.length - 3] += delta
+      }
+    }
+    return result
+  }
+  function appendHerbs(target: number[], herbs: number[], cx: number, cz: number) {
+    if (contacts.structures?.entries.size) {
+      const decks = [...contacts.structures.near(cx * 16 + 8, cz * 16 + 8, 9)].flatMap((e) =>
+        e.boxes.filter((b) => b.w >= 1.9 && b.d >= 1.9),
+      )
+      if (decks.length) {
+        for (let i = 0; i < herbs.length; i += 16) {
+          const x = herbs[i + 12],
+            y = herbs[i + 13],
+            z = herbs[i + 14]
+          if (
+            decks.some(
+              (b) =>
+                Math.abs(x - b.x) < b.w / 2 + 0.14 &&
+                Math.abs(z - b.z) < b.d / 2 + 0.14 &&
+                Math.abs(y - b.y) < 1.45,
+            )
+          )
+            continue
+          for (let j = 0; j < 16; j++) target.push(herbs[i + j])
+        }
+        return
+      }
+    }
+    target.push(...herbs)
+  }
+  let lastRevision = -1
+  let lastX = Infinity,
+    lastZ = Infinity,
+    lastY = Infinity,
+    previousDensity = 0,
+    count = 0
+  function update(p: Vector3, range: number, density: number) {
+    const cx = Math.floor(p.x / 16),
+      cz = Math.floor(p.z / 16)
+    const revision = contacts.structures?.coverRevision ?? 0
+    const changed = density !== previousDensity || lastRevision !== revision
+    lastRevision = revision
+    if (cx === lastX && cz === lastZ && Math.abs(p.y - lastY) < 12 && !changed) return false
+    if (density !== previousDensity) cells.clear()
+    lastX = cx
+    lastZ = cz
+    lastY = p.y
+    previousDensity = density
+    targets = undefined
+    contacts.clear()
+    forest(p, range)
+    const herbs: number[] = [],
+      rock: number[] = []
+    const active = new Set<string>()
+    if (Math.abs(p.y - ground(heights, p.x, p.z)) < 155) {
+      for (let z = cz - 5; z <= cz + 5; z++)
+        for (let x = cx - 5; x <= cx + 5; x++) {
+          const d = Math.hypot(x - cx, z - cz)
+          if (x < -128 || z < -128 || x >= 128 || z >= 128 || d > 5.5) continue
+          const key = x + ',' + z
+          active.add(key)
+          const cell = cells.get(key) ?? { base: scatter(x, z, density) }
+          cells.set(key, cell)
+          const data = (cell.projected ??= project(cell.base, x, z))
+          rock.push(...data.rock)
+          if (d < 4.45) appendHerbs(herbs, data.herbs, x, z)
+        }
+    }
+    for (const key of cells.keys()) if (!active.has(key)) cells.delete(key)
+    for (let i = 0; i < rock.length; i += 16) {
+      const radius = Math.hypot(rock[i], rock[i + 2])
+      if (radius < 0.46) continue
+      contacts.add({
+        x: rock[i + 12],
+        y: rock[i + 13],
+        z: rock[i + 14],
+        height: rock[i + 5] * 0.81,
+        radius,
+        trunk: false,
+      })
+    }
+    stones(rock)
+    undergrowth(herbs)
+    count = (rock.length + herbs.length) / 16 + trees.length / 5 - hiddenTrees
+    return true
+  }
+  let dirty = false,
+    mask: { x: number; z: number; r: number } | undefined
+  function invalidate(b: Bounds, commit: boolean, treesChanged = true) {
+    if (treesChanged) {
+      for (let j = Math.floor((b.z0 - 4) / 64); j <= (b.z1 + 4) / 64; j++)
+        for (let l = Math.floor((b.x0 - 4) / 64); l <= (b.x1 + 4) / 64; l++)
+          for (const i of grove.get(l + j * 128) ?? []) {
+            const x = trees[i],
+              z = trees[i + 2]
+            if (x < b.x0 - 4 || x > b.x1 + 4 || z < b.z0 - 4 || z > b.z1 + 4) continue
+            const wasHidden = trees[i + 1] < -100
+            far[(i / 5) * 16 + 13] = trees[i + 1] = treeY(x, z, trees[i + 3])
+            hiddenTrees += Number(trees[i + 1] < -100) - Number(wasHidden)
+            far[(i / 5) * 16 + 5] = trees[i + 1] < -100 ? 0 : trees[i + 3]
+            dirty = true
+          }
+      if (commit && dirty) {
+        canopy(far)
+        crowns(b)
+        dirty = false
+      }
+    }
+    for (let z = Math.floor((b.z0 - 4) / 16); z <= (b.z1 + 4) / 16; z++)
+      for (let x = Math.floor((b.x0 - 4) / 16); x <= (b.x1 + 4) / 16; x++) {
+        const cell = cells.get(x + ',' + z)
+        if (cell) cell.projected = undefined
+      }
+    lastX = Infinity
+  }
+  // Animate a bounded number of visual trunks independently of collision.
+  const fallen = variants.map((model, i) => batch('felled spruce ' + i, model, env.trees, true, true))
+  const falling: { f: Feature; age: number; yaw: number; impact: number }[] = []
+  function fall(f: Feature, yaw: number) {
+    if (falling.length >= 18) falling.shift()
+    const reach = f.height * 0.8
+    const slope = ground(heights, f.x + Math.sin(yaw) * reach, f.z + Math.cos(yaw) * reach) - f.y
+    const impact = 1.51 - Math.max(-0.55, Math.min(0.55, Math.atan2(slope, reach)))
+    falling.push({ f, age: 0, yaw, impact })
+  }
+  function animate(dt: number) {
+    if (!falling.length) return
+    env.refreshShadows()
+    const out: number[][] = [[], [], [], []]
+    for (let i = falling.length - 1; i >= 0; i--) {
+      const item = falling[i],
+        { f, yaw } = item
+      item.age += dt
+      if (item.age >= 2.1 || !landscape.removed.has(featureId('Trees', f.x, f.z))) {
+        falling.splice(i, 1)
+        continue
+      }
+      const t = Math.min(1, item.age / 1.4)
+      const tilt =
+        item.impact * t * t -
+        0.08 * Math.sin(Math.max(0, item.age - 1.4) * 16) * Math.exp(-Math.max(0, item.age - 1.4) * 6)
+      const s = Math.sin(tilt),
+        c = Math.cos(tilt),
+        a = Math.sin(yaw),
+        b = Math.cos(yaw),
+        h = f.height
+      const sink = smooth(1.48, 2.1, item.age)
+      // Preserve the generated model and its original yaw as it pivots around its root.
+      const u = Math.cos(yaw + f.angle),
+        v = Math.sin(yaw + f.angle)
+      out[treeVariant(f.x, f.z)].push(
+        h * (b * u + a * c * v),
+        -h * s * v,
+        h * (b * c * v - a * u),
+        0,
+        h * a * s,
+        h * c,
+        h * b * s,
+        0,
+        h * (a * c * u - b * v),
+        -h * s * u,
+        h * (a * v + b * c * u),
+        0,
+        f.x,
+        f.y - sink * h * 0.46,
+        f.z,
+        1,
+      )
+    }
+    fallen.forEach((draw, i) => draw(out[i]))
+  }
+  fallen.forEach((draw) => draw([]))
+  return {
+    features,
+    fall,
+    animate,
+    update,
+    invalidate,
+    clearBore(area?: typeof mask) {
+      mask = area
+      cells.clear()
+      lastX = Infinity
+    },
+    wooded(x: number, z: number, r: number) {
+      for (let j = Math.floor((z - r) / 64); j <= (z + r) / 64; j++)
+        for (let l = Math.floor((x - r) / 64); l <= (x + r) / 64; l++)
+          for (const i of grove.get(l + j * 128) ?? [])
+            if (trees[i + 1] > -100 && Math.hypot(trees[i] - x, trees[i + 2] - z) < r) return true
+      return false
+    },
+    get count() {
+      return count
+    },
+  }
+}

@@ -1,0 +1,181 @@
+varying vec3 pos;
+varying vec3 N;
+varying float excavation;
+
+uniform sampler2D reliefTex;
+uniform sampler2D paintIndex;
+uniform sampler2D paintTex;
+uniform vec4 paintLayout;
+uniform float paintActive;
+uniform vec3 ship;
+uniform vec3 rotorState;
+uniform sampler2D grassTex;
+uniform sampler2D dirtTex;
+uniform sampler2D sandTex;
+uniform sampler2D cliffTex;
+uniform sampler2D alpineTex;
+vec3 cliff(vec3 p,vec3 w){
+  return texture2D(cliffTex,p.zy).rgb*w.x+texture2D(cliffTex,p.xz).rgb*w.y+texture2D(cliffTex,p.xy).rgb*w.z;
+}
+void main(){
+  
+  vec4 mask=land(pos);
+  vec2 uv=pos.xz;
+  float h=pos.y;
+  vec4 surface=texture2D(reliefTex,uv/4100.+.5);
+  float inside=1.-smoothstep(2015.,2048.,max(abs(pos.x),abs(pos.z)));
+  mask.gba*=inside;
+  vec2 xz=surface.rg*2.-1.;
+  vec3 detailed=vec3(xz.x,sqrt(max(.0,1.-dot(xz,xz))),xz.y);
+  vec3 n=normalize(mix(N,detailed,.88*inside*surface.a*(1.-smoothstep(.0,.09,excavation))));
+  if(brushStart.z>0. && mirrorPass<.5){
+    float influence=1.-smoothstep(1.35,1.8,length(uv-brushStart.xy)/brushStart.z);
+    n=normalize(mix(n,N,influence));
+  }
+  float dist=length(pos-eye);
+  vec3 w=pow(abs(n),vec3(5.));
+  w/=dot(w,vec3(1.));
+  float broad=noise2(uv*.011)+.47*noise2(uv*.038)+.31*noise2(uv*.088);
+  float fine=noise2(uv*1.2)*.36+noise2(uv*.29)*.64;
+  float detail=(broad-.89)*.36+(fine-.5)*.29;
+  vec3 rock=cliff(pos*vec3(.042,.064,.042),w);
+  rock*=.55+cliff(pos*.25,w)*1.2;
+  vec3 plates=cliff(pos*vec3(.006,.009,.006)+.3,w);
+  rock*=.56+plates*1.13;
+  rock=mix(rock,vec3(dot(rock,vec3(.32,.52,.16))),.57)*vec3(.785,.833,.905);
+  vec3 gravel=texture2D(alpineTex,uv*.031).rgb;
+  // Offset and rotate a second projection to break up tiling across clearings.
+  vec2 drift=vec2(noise2(uv*.068),noise2(uv*.084+13.7));
+  vec3 grass=texture2D(grassTex,uv*.32+.53*drift).rgb;
+  vec2 swath=mat2(.8,-.6,.6,.8)*uv;
+  grass=mix(grass,texture2D(grassTex,swath*.19+drift.yx*.75).rgb,.26+.37*drift.y);
+  grass=mix(grass,gravel,.32*smoothstep(8.,112.,dist));
+  grass*=mix(vec3(.86,.92,.64),vec3(1.33,1.18,.79),smoothstep(.44,1.26,broad));
+  grass*=.64+gravel.g*.73;
+  vec3 soil=texture2D(dirtTex,uv*.35).rgb*vec3(1.02,.995,.92);
+  vec3 sand=texture2D(sandTex,uv*.265).rgb*vec3(1.11,1.06,.95);
+  float steep=1.-n.y+detail*.38;
+  float upland=smoothstep(130.,355.,h+detail*295.);
+  float cliffMask=smoothstep(.077,.314,steep+upland*.16);
+  // Keep the outcrop continuous with the actual cliff, even across mesh
+  // LODs. Tilt and fault the beds in world space. Filter narrow seams
+  // as soon as the footprint covers more than a few centimetres.
+  float face=smoothstep(.097,.31,steep+upland*.057);
+  float fold=noise2(vec2(dot(uv,vec2(.016,-.012)),h*.027)+drift*.23);
+  float layer=dot(pos,vec3(.046,.231,-.085))+broad*1.77+plates.g*.87+fold*3.87+rock.g*.24;
+  float fault=abs(fract(layer)-.5);
+  float fracture=smoothstep(.41,.78,fold*.56+plates.g*.48+fine*.15);
+  float seamFade=fracture*(1.-smoothstep(.035,.27,fwidth(layer)));
+  float fissure=(1.-smoothstep(.008,.087,fault))*seamFade;
+  float shelf=smoothstep(.14,.31,fault)*(1.-smoothstep(.33,.50,fault))*seamFade;
+  vec3 stone=rock*mix(vec3(.82,.88,.97),vec3(1.14,1.08,.99),
+    smoothstep(.28,.79,fold*.32+plates.g*.62+.19*noise2(vec2(layer*.59,3.8*plates.g))));
+  stone*=1.-.24*fissure+.08*shelf;
+  float layerBump=rock.g*.19+plates.g*.15-.03*fracture*(1.-smoothstep(.008,.11,fault));
+  vec3 terrainDx=dFdx(pos),terrainDy=dFdy(pos);
+  vec3 txRock=cross(terrainDy,n),tyRock=cross(n,terrainDx);
+  float area=dot(terrainDx,txRock);
+  vec3 reliefGradient=txRock*dFdx(layerBump)+tyRock*dFdy(layerBump);
+  vec3 ledgeNormal=normalize(n-sign(area)*reliefGradient/max(.000004,abs(area)));
+  // Concave pockets at the base of exposed rock collect loose gravel.
+  float scree=(1.-smoothstep(.61,.79,surface.b+detail*.23))*smoothstep(56.,179.,h)
+    *(1.-smoothstep(.14,.29,steep))*inside;
+  float dirt=smoothstep(.135,.3,detail+.16*mask.g+.22*mask.b+.23*upland);
+  vec3 base=mix(grass,soil,dirt);
+  base=mix(base,sand,1.-smoothstep(1.15,3.7,h+detail*8.));
+  base=mix(base,mix(gravel*.81,rock,.45),scree*.87);
+  base=mix(base,mix(rock,stone,face),max(cliffMask,face));
+  float snowline=h+detail*149.+(plates.g-.39)*260.-n.x*42.+n.z*24.;
+  float snow=smoothstep(284.,405.,snowline)*smoothstep( .305,.791,n.y+(plates.g-.41)*1.25+detail);
+  snow*=smoothstep(.19,.58,n.y+detail*.41+plates.g*.19);
+  base=mix(base,vec3(.972,.977,.998)*(.875+.145*fine),snow);
+  // Keep the five finishes in the same light, fog, wetness and shadow pass.
+  if(paintActive>.5 || brushStart.w>=3.){
+    vec2 page=(uv+2048.)/16.;
+    vec3 entry=texture2D(paintIndex,(floor(page)+.5)/256.).rgb;
+    vec2 slot=floor(entry.rg*255.+.5);
+    vec2 at=(slot*vec2(2.,1.)*paintLayout.w+fract(page)*paintLayout.z+.5)*paintLayout.xy;
+    float valid=entry.b*step(max(abs(uv.x),abs(uv.y)),2047.99);
+    vec4 ink=texture2D(paintTex,at)*valid;
+    float stone=texture2D(paintTex,at+vec2(paintLayout.x*paintLayout.w,0.)).r*valid;
+    float coverage=dot(ink,vec4(1.))+stone;
+    vec3 turf=grass*vec3(.86,1.14,.82);
+    vec3 path=soil*vec3(.92,.78,.66);
+    vec3 beach=sand*vec3(1.14,1.07,.92);
+    vec3 grit=mix(texture2D(sandTex,uv*.115).rgb,cliff(pos*.49,w),.32);
+    grit=vec3(dot(grit,vec3(.3,.54,.16)))*vec3(.87,.92,.99)*(.69+.54*gravel.g);
+    vec3 slate=rock*vec3(.69,.76,.85);
+    vec3 pigment=turf*ink.r+path*ink.g+beach*ink.b+grit*ink.a+slate*stone;
+    base=mix(base,pigment/max(.001,coverage),sat(coverage+(fine-.5)*coverage*(1.-coverage)*.85));
+    snow*=1.-sat(coverage);
+    if(brushStart.w>=3. && brushStart.w<8. && mirrorPass<.5){
+      vec2 line=brushEnd.xy-brushStart.xy;
+      vec2 q=abs(uv-brushStart.xy-line*sat(dot(uv-brushStart.xy,line)/max(dot(line,line),.001)));
+      float d=mix(length(q),max(q.x,q.y),brushEnd.w)/brushStart.z;
+      vec3 preview=brushStart.w<3.5?turf:brushStart.w<4.5?path:brushStart.w<5.5?beach:brushStart.w<6.5?grit:slate;
+      base=mix(base,preview,.42*(1.-smoothstep(brushEnd.z,1.,d)));
+    }
+  }
+  float depth=smoothstep(.0,.32,excavation);
+  n=normalize(mix(n,ledgeNormal,face*(1.-snow)*(1.-depth)*.79));
+  float seam=sin(1.8*h+pos.x*.23+pos.z*.12+6.*plates.r+2.1*rock.r+1.8*noise2(vec2(uv.x+uv.y,h)*.64));
+  vec3 granite=rock*mix(vec3(.71,.79,.92),vec3(1.07,.964,.82),smoothstep(-.95,.6,seam));
+  vec4 sky=daylight(pos,n,depth);
+  float enclosed=depth*(1.-sky.g);
+  float seep=0.;
+  if(caveOrigin.w>.5){
+    // Fracture seams follow warped mineral bands, independent of weather.
+    vec3 chips=cliff(pos*.79,w);
+    float mica=dot(chips,vec3(.3,.54,.16));
+    float grainBand=h*.61+pos.x*.082-pos.z*.16+plates.r*1.9+rock.g*.92;
+    float veins=1.-smoothstep(.018,.096,abs(sin(grainBand*2.7+mica*.84)));
+    float iron=smoothstep(.07,.64,sin(grainBand+1.4)) * smoothstep(.18,.53,plates.b);
+    granite*=mix(vec3(.73,.88,1.02),vec3(1.13,.76,.52),iron);
+    granite*=clamp(.31+mica*1.58,.52,1.57);
+    granite+=vec3(.23,.205,.165)*veins*smoothstep(.24,.53,mica);
+    float damp=noise2(uv*.31+vec2(h*.027,-h*.041))*.47+plates.g*.7+mica*.17;
+    seep=smoothstep(.58,.79,damp)*enclosed;
+    granite*=1.-.27*seep;
+    // Derivative-based relief without a second normal map.
+    vec3 dx=dFdx(pos),dy=dFdy(pos);
+    vec3 tx=cross(dy,n),ty=cross(n,dx);
+    float det=dot(dx,tx);
+    float bump=(mica+.43*rock.r)*.037;
+    vec3 grad=tx*dFdx(bump)+ty*dFdy(bump);
+    n=normalize(n-depth*sign(det)*grad/max(.000004,abs(det)));
+  }
+  base=mix(base,granite,depth);
+  float ao=mix(1.,(.22+surface.b)* (1.-.235*mask.b-.09*mask.g),inside);
+  float light=sat(dot(n,sun)*.95+.10)*cloudShade(pos)*(1.-shadow(pos,mask)*.83);
+  vec3 ambient=mix(vec3(.291,.366,.484),vec3(.49,.57,.668),n.y)*(.8+.2*noon());
+  float access=mix(1.,sky.r,depth);
+  float direct=mix(1.,sky.a,depth);
+  vec3 bounce=mix(vec3(.022,.039,.058),ambient,access);
+  vec3 daylightColor=base*ao*(bounce+light*solar()*direct);
+  vec3 localLight=beam(pos,n)*(1.+enclosed*mix(.14,.86,smoothstep(2.,14.,dist)))+siteLight(pos,n)*(1.+enclosed*.34);
+  vec3 viewDir=normalize(eye-pos);
+  float torchSpec=pow(sat(dot(viewDir,n)),18.);
+  localLight+=vec3(.28,.36,.39)*torchSpec*seep*localLight;
+  // A little warm reflected light returns from the near wall in a tight bore.
+  if(lampReach>0. && lampReach<100.)localLight+=vec3(.167,.154,.132)*enclosed*(1.-smoothstep(.65,7.,dist));
+  vec3 color=daylightColor*exposureTint()+base*localLight*mix(ao,1.,depth);
+  color+=vec3(.007,.012,.019)*enclosed;
+  color=mix(color,color/(1.+.43*color),enclosed);
+  // Diffuse occlusion under the cabin, nacelles and landing skids.
+  vec2 delta=pos.xz-ship.xz;
+  vec2 local=abs(vec2(dot(delta,vec2(rotorState.y,-rotorState.x)),dot(delta,rotorState.xy)));
+  float occl=.48*(1.-smoothstep(.0,1.,length(local/vec2(2.1,4.6))));
+  occl+=.31*(1.-smoothstep(.25,1.97,length(local-vec2(3.18,2.02))));
+  occl+=.45*(1.-smoothstep(.01,.38,length(vec2(local.x-1.02,max(.0,local.y-1.81)))));
+  color*=1.-occl*(1.-smoothstep(1.51,4.,ship.y-h));
+  color*=.96+.19*detail;
+  float wet=skyState.w*(1.-snow)*(1.-enclosed);
+  color*=1.-wet*.28;
+  color+=weatherColor()*wet*.17*pow(1.-sat(dot(normalize(eye-pos),n)),4.)*(1.-cliffMask);
+  color*=.76+.24*smoothstep(-.15,1.,h);
+  if(eye.y<0. && mirrorPass<.5)color=mix(vec3(.065,.24,.255),color,exp(-dist*.062));
+  color=atmosphere(color,pos);
+  if(brushStart.z>0. && mirrorPass<.5)color=overlay(color,uv,h);
+  if(mirrorPass>.5 && pos.y<-.2)discard;
+  gl_FragColor=vec4(color,1.);
+}

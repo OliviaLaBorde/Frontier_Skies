@@ -1,0 +1,463 @@
+#terraform {
+  --mint: #92efda;
+  --line: #c5f2ed29;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font:
+    13px/1.5 'Segoe UI',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+body:not(.terraform) #terraform,
+.terraform :is(#hints, #interact, #operate, #specimen),
+.earth-menu :is(#play, #diagnostics),
+.terraform:not(.locked) #play,
+:is(.settings, .mapping) #terraform,
+.clean:not(.earth-menu) #terraform,
+:is(.earth-menu, #terraform.inspecting) :is(#tf-panel, #tf-focus, #tf-bar) {
+  display: none !important;
+}
+#terraform .glass {
+  background: #0a1c24da;
+  border: 1px solid var(--line);
+  box-shadow: 0 5px 24px #020f1530;
+}
+#tf-panel {
+  position: absolute;
+  right: 3.1%;
+  bottom: 32px;
+  width: 272px;
+  padding: 18px 20px;
+  color: #c5d7db;
+}
+.tf-title {
+  color: var(--mint);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+#tf-grid {
+  float: right;
+  color: #ccd9dc;
+  letter-spacing: 1px;
+}
+#tf-tool {
+  display: block;
+  font-weight: 520;
+  font-size: 25px;
+  color: white;
+  letter-spacing: -0.6px;
+  margin: 3px 0;
+}
+#tf-scale {
+  font-size: 12px;
+  white-space: pre;
+}
+#tf-guide {
+  white-space: pre-line;
+  line-height: 1.8;
+  color: #f2f5f3;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  margin-top: 12px;
+}
+#tf-work:not(:empty) {
+  font-size: 12px;
+  letter-spacing: 0.15px;
+  margin-top: 8px;
+  color: #ffd497;
+}
+#tf-history {
+  color: var(--mint);
+  margin-top: 9px;
+  font-size: 12px;
+}
+#tf-focus,
+#tf-bar,
+#tf-study {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+#tf-focus {
+  top: 57%;
+  padding: 6px 13px;
+  color: var(--mint);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 30px !important;
+}
+#tf-focus.bad {
+  color: #ffb593;
+}
+#tf-bar,
+#tf-study {
+  bottom: 26px;
+}
+.tf-rail {
+  display: flex;
+  gap: 3px;
+  padding: 5px;
+}
+.tf-rail div {
+  position: relative;
+  border-radius: 6px;
+  width: 71px;
+  padding: 11px 2px 5px;
+  color: #d5e8e8;
+  font-size: 12px;
+  font-weight: 500;
+}
+.tf-rail i {
+  position: absolute;
+  left: 7px;
+  top: 3px;
+  font: 11px/1.5 Consolas;
+  opacity: 0.72;
+}
+.tf-rail svg {
+  display: block;
+  margin: 0 auto 5px;
+  width: 24px;
+  height: 24px;
+}
+.tf-rail .chosen,
+#tf-choices .chosen {
+  background: #a9eedf;
+  color: #10343a;
+}
+.tf-tips {
+  margin-top: 9px;
+  font-size: 12px;
+  text-shadow:
+    0 1px 4px #001,
+    0 1px 8px #001;
+}
+#tf-study {
+  padding: 16px 32px;
+}
+#tf-data {
+  margin: 6px 0;
+  font-size: 16px;
+}
+#tf-menu {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: #02101677;
+  backdrop-filter: blur(6px);
+  padding: 20px;
+  align-content: center;
+}
+#tf-menu section {
+  width: min(760px, 100%);
+  margin: auto;
+  background: #0b1d26f7;
+  box-shadow: 0 20px 80px #01091166;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 28px 32px;
+}
+#tf-menu h2 {
+  color: white;
+  text-transform: none;
+  padding: 0;
+  border: none;
+  margin: 4px 0 20px;
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.8px;
+}
+.tf-cols {
+  display: grid;
+  grid-template-columns: 1fr 1.06fr;
+  gap: 32px;
+}
+#tf-menu button {
+  border: 1px solid var(--line);
+  background-color: #b1e6f009;
+  border-radius: 7px;
+  padding: 10px 13px;
+  font-size: 13px;
+}
+#tf-menu button:hover {
+  border-color: var(--mint);
+  background-color: #a8efe021;
+}
+#tf-choices button {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  margin: 0 0 5px;
+  padding: 5px 13px;
+  text-align: left;
+  font-size: 12px;
+}
+#tf-choices svg {
+  height: 24px;
+  width: 24px;
+}
+#tf-choices span {
+  flex: 1;
+}
+#tf-choices b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+#tf-choices kbd {
+  margin-left: auto;
+}
+#tf-choices .chosen kbd {
+  background: none;
+  border-color: currentColor;
+}
+#tf-menu label[hidden] {
+  display: none;
+}
+.tf-rail div:nth-child(8):not(.chosen),
+#tf-choices button:nth-child(8):not(.chosen) {
+  color: var(--mint);
+  box-shadow: inset 0 0 0 1px #82dcc580;
+}
+#terraform.filling {
+  --mint: #ffcb89;
+}
+#terraform.filling .tf-rail .chosen {
+  background: #ffcb89;
+}
+#tf-menu label {
+  display: block;
+  margin: 11px 0 0;
+  color: #d4e7e7;
+}
+#tf-menu label b {
+  float: right;
+  color: white;
+}
+#tf-menu input {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--mint);
+  margin: 6px 0 0;
+  padding: 0;
+  cursor: pointer;
+}
+.tf-help {
+  line-height: 1.95;
+  color: #c3d5dc;
+  border-top: 1px solid var(--line);
+  padding-top: 11px;
+  margin-top: 14px;
+}
+.tf-demo {
+  padding: 15px;
+  background: #95d5d20c;
+  border-radius: 9px;
+  margin-top: 16px;
+}
+.tf-demo .tf-title {
+  color: #ffd19a;
+}
+.tf-demo p {
+  color: #c7d9dd;
+  margin: 7px 0 12px;
+}
+#tf-menu .tf-demo button {
+  margin-right: 6px;
+}
+#tf-menu #tf-resume {
+  display: block;
+  margin: 16px auto 0;
+  border-color: #a0efe355;
+  color: var(--mint);
+  width: 100%;
+}
+#tf-picks {
+  margin-bottom: 18px;
+}
+#tf-picks [hidden],
+#tf-menu [hidden] {
+  display: none;
+}
+#tf-picks button.selected {
+  border-color: var(--mint);
+  background: #92efda21;
+  color: var(--mint);
+}
+#tf-materials,
+#tf-filters,
+#tf-modes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  margin: 9px 0;
+}
+#tf-modes {
+  grid-template-columns: 1fr 1fr;
+  margin: 12px 0;
+}
+#tf-picks button {
+  padding: 8px 2px;
+  font-size: 12px;
+}
+#tf-materials button {
+  padding: 3px 3px 7px;
+}
+.surface {
+  background-size: cover;
+  display: block;
+  height: 48px;
+  margin: 0 0 6px;
+  border-radius: 4px;
+}
+.s0 {
+  background-image: url('/textures/grass_path_2.jpg');
+  filter: hue-rotate(14deg);
+}
+.s1 {
+  background-image: url('/textures/forest_ground_04.jpg');
+}
+.s2 {
+  background-image: url('/textures/sandy_gravel.jpg');
+  filter: brightness(1.16);
+}
+.s3 {
+  background-image: url('/textures/sandy_gravel.jpg');
+  filter: grayscale(1) brightness(0.82);
+  background-size: 180%;
+}
+.s4 {
+  background-image: url('/textures/rock_face_03.jpg');
+  filter: brightness(0.76);
+}
+.tf-rail div {
+  width: 66px;
+}
+@media (max-height: 810px) {
+  #tf-menu section {
+    padding: 16px 24px;
+  }
+  #tf-menu h2 {
+    margin: 3px 0 10px;
+    font-size: 25px;
+  }
+  #tf-choices button {
+    padding: 3px 10px;
+    line-height: 1.32;
+  }
+  #tf-resume {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 1410px) {
+  #tf-panel {
+    bottom: 155px;
+    right: 2%;
+  }
+  .terraform footer {
+    display: none;
+  }
+}
+@media (max-height: 710px) {
+  #tf-menu section {
+    padding: 16px 24px;
+  }
+  #tf-menu h2 {
+    font-size: 23px;
+    margin-bottom: 10px;
+  }
+  #tf-menu {
+    padding: 8px;
+  }
+}
+#cut-guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #001f25);
+}
+#tf-shapes,
+#tf-axis,
+#tf-angles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin: 7px 0;
+}
+#tf-axis {
+  grid-template-columns: repeat(5, 1fr);
+  margin: 10px 0 13px;
+}
+#tf-angles {
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+#tf-angles label {
+  margin: 0;
+}
+#tf-refine button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 12px;
+  padding: 8px 1px;
+  color: #dfedee;
+}
+#tf-refine button[aria-pressed='true'] {
+  color: var(--mint);
+  background: #92efda21;
+  border-color: #92efdaaa;
+}
+#tf-refine svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#tf-explain {
+  color: #bdd1d5;
+  font-size: 13px;
+  min-height: 40px;
+  margin: 8px 0;
+}
+#tf-menu:has(#tf-refine:not([hidden])) section {
+  width: min(816px, 100%);
+}
+#tf-menu:has(#tf-refine:not([hidden])) .tf-help {
+  line-height: 1.65;
+}
+#tf-menu:has(#tf-refine:not([hidden])) .tf-demo {
+  margin-top: 8px;
+  padding: 10px;
+}
+#tf-menu:has(#tf-refine:not([hidden])) .tf-demo p {
+  display: none;
+}
+#tf-menu:has(#tf-refine:not([hidden])) .tf-demo button {
+  padding: 6px 11px;
+  margin-top: 6px;
+}
+@media (max-height: 810px) {
+  #tf-menu:has(#tf-refine:not([hidden])) label {
+    margin-top: 6px;
+  }
+  #tf-menu:has(#tf-refine:not([hidden])) .tf-help {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+}

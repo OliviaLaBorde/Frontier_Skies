@@ -1,0 +1,345 @@
+#conditions {
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  gap: 7px;
+  padding: 0 12px;
+}
+#airflow {
+  font-size: 18px;
+  color: #a6ede7;
+}
+#survey-ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #eff7f2;
+}
+.mapping #course,
+.mapping #find,
+.mapping #specimen,
+#survey-ui [hidden],
+.mapping #hud,
+.mapping #play,
+.mapping #workshop,
+.mapping #diagnostics,
+body:not(.mapping).clean #survey-ui,
+.settings #survey-ui,
+.palette #survey-ui,
+.building #specimen,
+.building #find {
+  display: none !important;
+}
+#course,
+#specimen,
+#find {
+  position: absolute;
+  background: #0a1b23cd;
+  letter-spacing: 0.45px;
+  text-shadow: 0 1px 4px #092029;
+}
+#course,
+#specimen {
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 15px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+#course {
+  top: 88px;
+  color: #ffda8f;
+  font-weight: 600;
+}
+#specimen {
+  bottom: 16%;
+  border-color: #84e6d988;
+  font-size: 15px;
+}
+#find {
+  top: 13%;
+  left: 3.1%;
+  border-left: 3px solid #ffb962;
+  padding: 14px 22px;
+}
+#find strong {
+  display: block;
+  margin: 5px 0;
+  font-size: 22px;
+}
+#find span {
+  font-size: 13px;
+  color: #c9dedb;
+}
+#survey-ui small {
+  display: block;
+  font-size: 10px;
+  color: #ffc779;
+  letter-spacing: 1.75px;
+  text-transform: uppercase;
+}
+.mapping #survey-ui {
+  background: #061522b0;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  z-index: 6;
+  backdrop-filter: blur(10px);
+}
+#atlas {
+  --size: min(84vh, calc(96vw - 359px), 989px);
+  display: grid;
+  grid-template-columns: var(--size) 359px;
+  border-radius: 17px;
+  overflow: hidden;
+  box-shadow: 0 14px 80px #020b17c4;
+  border: 1px solid #c8e8ff30;
+}
+#chart-wrap {
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  isolation: isolate;
+}
+#chart {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+#chart:active {
+  cursor: grabbing;
+}
+#cursor,
+#chart-buttons {
+  position: absolute;
+  bottom: 14px;
+  background: #071d27dd;
+  border: 1px solid #b3d6dd3b;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#cursor {
+  font:
+    12px Consolas,
+    monospace;
+  white-space: pre;
+  padding: 10px 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#chart-buttons {
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+}
+#chart-buttons button {
+  width: 42px;
+  height: 38px;
+  font-size: 20px;
+  border-bottom: 1px solid #cbe3e528;
+}
+#chart-buttons span {
+  font:
+    12px Consolas,
+    monospace;
+}
+#log {
+  background: linear-gradient(152deg, #162e38, #0b1c25 75%);
+  height: var(--size);
+  padding: 25px;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+#map-title,
+#journal-title,
+#destination > div:first-child,
+#map-actions,
+#legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#map-title h1 {
+  font-size: 26px;
+  margin: 6px 0 0;
+}
+#map-close {
+  font-size: 26px;
+  color: #c6d7d9;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+}
+#meteo {
+  color: #acc5cc;
+  font-size: 13px;
+  margin: 9px 0 19px;
+}
+#destination {
+  background: #ffb9550b;
+  border: 1px solid #ffbf6a54;
+  border-radius: 10px;
+  padding: 13px 16px;
+}
+#destination > div:first-child {
+  height: 20px;
+}
+#distance {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  margin: 4px 0;
+}
+#clear-pin {
+  font-size: 12px;
+  color: #ffcd88;
+  padding: 3px 5px;
+  border-radius: 4px;
+}
+#journal-title {
+  margin: 23px 0 9px;
+}
+#journal-title b {
+  font-size: 17px;
+}
+#count,
+#journal-status {
+  color: #a1bfc2;
+  font-size: 12px;
+}
+#records {
+  border-top: 1px solid #dceef127;
+  overflow: auto;
+  scrollbar-width: thin;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#intro {
+  margin: auto;
+  text-align: center;
+  max-width: 256px;
+}
+#intro svg {
+  width: 178px;
+  height: 68px;
+  display: block;
+  margin: 10px auto 21px;
+}
+#log p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #b0c6cd;
+  margin: 7px 0 10px;
+}
+.entry {
+  border-bottom: 1px solid #dceef127;
+  padding: 16px 8px 16px 0;
+}
+.site-name {
+  position: relative;
+  text-align: left;
+  width: 100%;
+  padding: 5px 0;
+  border-radius: 6px;
+}
+.site-name strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 18px;
+}
+.site-name b {
+  position: absolute;
+  right: 9px;
+  top: 13px;
+  color: #ffcc80;
+  font-size: 19px;
+}
+.mineral {
+  font-size: 12px;
+  background: #91c6cd15;
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.mineral i {
+  width: 8px;
+  height: 10px;
+  transform: rotate(33deg);
+}
+#legend {
+  margin: 16px 0;
+  font-size: 12px;
+  color: #a0dfed;
+}
+#legend span:last-child {
+  color: #f7c781;
+}
+#signals {
+  font-size: 12px;
+  border: 1px solid #e4a35b48;
+  border-radius: 7px;
+  padding: 7px 9px;
+  color: #abc0cc;
+}
+#signals[aria-pressed='true'] {
+  background: #fcb36119;
+  color: #ffcf80;
+}
+#map-actions {
+  border-top: 1px solid #dceef127;
+  padding-top: 16px;
+}
+#map-back {
+  color: #103038;
+  font-weight: 600;
+  background: #bde2db;
+  padding: 9px 16px;
+  border-radius: 8px;
+}
+#map-back:hover {
+  background: white;
+}
+#map-back kbd {
+  margin-right: 5px;
+  color: #153b43;
+  border-color: #2c474c52;
+  background: #26434a14;
+}
+@media (max-height: 820px) {
+  #log {
+    padding: 16px 21px;
+  }
+  #journal-title {
+    margin-top: 14px;
+  }
+  #map-title h1 {
+    font-size: 22px;
+  }
+  #legend {
+    margin: 10px 0;
+  }
+  #intro svg {
+    height: 43px;
+    margin-bottom: 10px;
+  }
+}
+@media (max-width: 1150px) {
+  #conditions {
+    display: none;
+  }
+  #atlas {
+    grid-template-columns: var(--size) 310px;
+    --size: min(90vh, calc(97vw - 310px));
+  }
+  #log {
+    padding: 15px;
+  }
+}

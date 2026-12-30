@@ -1,0 +1,272 @@
+import { Subsurface } from './living/subsurface'
+import { caveMeshes } from './terraform/patches'
+import './ui/style.css'
+import { openEarth } from './terraform/store'
+import { terraform } from './terraform/editor'
+import { refreshRelief } from './world/relief'
+import { openJournal } from './living/journal'
+import { navigation } from './living/navigation'
+import { installSites } from './living/landmarks'
+import { Climate, skies, type Weather } from './living/climate'
+import { caveAir } from './render/caveAir'
+import { rainField } from './render/rain'
+import { builder } from './build/builder'
+import { sound } from './audio/sound'
+import { Scene } from '@babylonjs/core/scene'
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation'
+import { graphics } from './render/engine'
+import { environment, presets, type Quality } from './render/environment'
+import { DEFAULT_SEED, type Region } from './world/field'
+import { clamp } from './world/noise'
+import { terrain } from './world/terrain'
+import { vegetation } from './world/vegetation'
+import { Explorer, DT } from './sim/explorer'
+import { hud, element } from './ui/hud'
+import Havok from '@babylonjs/havok'
+import wasmURL from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url'
+import { flightBody } from './flight/body'
+import { Aircraft, PEREGRINE } from './flight/aircraft'
+import { flightView } from './flight/view'
+
+function regionData(seed: number): Promise<Region> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./world/worker.ts', import.meta.url), { type: 'module' })
+    worker.onmessage = (e) => {
+      worker.terminate()
+      resolve(e.data)
+    }
+    worker.onerror = (e) => {
+      worker.terminate()
+      reject(new Error(e.message))
+    }
+    worker.postMessage(seed)
+  })
+}
+
+async function start() {
+  const url = new URLSearchParams(location.search)
+  const seed = Number(url.get('seed') ?? DEFAULT_SEED) | 0
+  const [engine, region, hk] = await Promise.all([
+    graphics(element('#game'), url.get('renderer') === 'webgl'),
+    regionData(seed),
+    Havok({ locateFile: () => wasmURL }),
+  ])
+  element('#progress').textContent = 'Growing the forest'
+  const store = await openEarth(region.heights, seed)
+  if (store.earth.offsets.size) refreshRelief(region)
+  const cavern = new Subsurface(store.mine)
+  const scene = new Scene(engine)
+  const stats = new SceneInstrumentation(scene)
+  const player = new Explorer(region.heights)
+  const camera = new FreeCamera('explorer', new Vector3(player.x, player.y, player.z), scene)
+  camera.inputs.clear()
+  // A level touchdown can end roll changes while the view is pitched.
+  // Rebuild up on yaw and pitch too, including the handoff to the pilot.
+  camera.updateUpVectorFromRotation = true
+  camera.minZ = 0.12
+  camera.maxZ = 12400
+  camera.fov = 0.989
+  const env = environment(scene, camera, region)
+  const land = terrain(scene, region, env)
+  if (store.earth.offsets.size) land.invalidate()
+  const body = flightBody(hk, region.heights, PEREGRINE)
+  const patches = await caveMeshes(scene, store.mine, land, env, body.invalidateTerrain)
+  const aircraft = new Aircraft(PEREGRINE, region.heights, body, player.contacts)
+  const view = flightView(scene, camera, env, aircraft)
+  const audio = sound(aircraft, player)
+  const build = await builder(scene, camera, env, player, aircraft, region.seed, audio.construction)
+  const baseline = { ...region, heights: store.earth.original }
+  const sites = installSites(scene, baseline, player.structures, build)
+  region.trees = baseline.trees
+  env.beacon(sites.find((s) => s.lamp)?.lamp)
+  body.sync(player.structures)
+  const book = await openJournal(seed, sites)
+  const plants = vegetation(scene, region, env, player.contacts, store.earth.original, store.landscape)
+  let quality: Quality = 'balanced'
+  const requested = Number(url.get('hour') ?? 15.75)
+  const climate = new Climate(seed, Number.isFinite(requested) ? clamp(requested, 0, 24) : 15.75)
+  const weather = url.get('weather') as Weather
+  if (skies.includes(weather)) climate.set(weather, true)
+  const rate = url.get('day')
+  if (rate && ['0', '6', '24', '48'].includes(rate)) climate.dayMinutes = Number(rate)
+  const dust = caveAir(scene, player.structures, cavern, seed, audio.drip)
+  const rain = rainField(scene, player.structures)
+  function settings(q: Quality) {
+    if (q !== quality) {
+      quality = q
+      env.setQuality(q)
+    }
+  }
+  const atlas = navigation(region, book, player, aircraft, climate, () => audio.construction('switch'))
+  const earthworks = terraform(
+    scene,
+    player,
+    aircraft,
+    store,
+    env,
+    land,
+    plants,
+    patches,
+    audio.construction,
+    () => atlas.invalidate(),
+    (bounds, commit, volume = false) => {
+      if (!volume) land.invalidate(bounds)
+      cavern.invalidate()
+      patches.update(bounds)
+      plants.invalidate(bounds, commit)
+      if (commit) {
+        refreshRelief(region, bounds)
+        body.invalidateTerrain()
+        env.surfaceChanged()
+        atlas.invalidate()
+      }
+    },
+  )
+  const ui = hud(
+    engine.getRenderingCanvas()!,
+    player,
+    aircraft,
+    build,
+    quality,
+    climate,
+    settings,
+    atlas,
+    earthworks,
+  )
+  const renderer = engine.isWebGPU ? 'WebGPU' : 'WebGL 2'
+  const previous = camera.position.clone()
+  const current = previous.clone()
+  const info = engine.getInfo()
+  console.info('Frontier Skies', renderer, info.renderer, info.version)
+  let last = performance.now(),
+    elapsed = 0,
+    accumulator = 0,
+    frames = 0,
+    period = 0,
+    first = true
+  element('#progress').textContent = 'Preparing the light'
+  function frame() {
+    const now = performance.now(),
+      ms = now - last
+    last = now
+    elapsed += Math.min(0.1, ms / 1000)
+    if (!ui.paused) accumulator += Math.min(0.1, ms / 1000)
+    // Reset, free camera and disembarkation can teleport between fixed ticks.
+    if (!current.equalsToFloats(player.x, player.y + player.bob, player.z)) {
+      current.set(player.x, player.y + player.bob, player.z)
+      previous.copyFrom(current)
+    }
+    while (accumulator >= DT) {
+      previous.copyFrom(current)
+      view.beforeStep()
+      climate.tick(DT)
+      aircraft.windX = climate.windX
+      aircraft.windZ = climate.windZ
+      aircraft.step(ui.input.keys)
+      if (!aircraft.occupied) {
+        player.step(ui.input.keys, ui.input.takeJump())
+        aircraft.walkContact(player)
+      }
+      current.set(player.x, player.y + player.bob, player.z)
+      if (Vector3.DistanceSquared(previous, current) > 36) previous.copyFrom(current)
+      accumulator -= DT
+    }
+    Vector3.LerpToRef(previous, current, accumulator / DT, camera.position)
+    camera.rotation.set(player.pitch, player.yaw, 0)
+    aircraft.survey = aircraft.occupied && ui.input.keys.has('KeyB')
+    view.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1), accumulator / DT, elapsed)
+    earthworks.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
+    const preset = presets[quality]
+    land.update(camera.position, preset.range, first)
+    const changed = plants.update(camera.position, preset.range, preset.grass)
+    env.setLamp(ui.lamp, aircraft.occupied, aircraft.survey, aircraft.landing)
+    const edited = build.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
+    const night = env.weather(climate, Math.min(ms * 0.001, 0.1))
+    cavern.update(camera.position, env.sun, ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
+    env.subsurface(cavern)
+    dust(camera, ui.lamp && !aircraft.occupied, night, ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
+    if (aircraft.occupied && aircraft.cockpit && !aircraft.survey) {
+      const c = camera.position
+      view.canopy(
+        climate,
+        night,
+        aircraft.speed,
+        climate.rain > 0.002 && (cavern.listener.roofed || player.structures.sheltered(c.x, c.y, c.z)),
+      )
+    }
+    rain(camera.position, climate, night, aircraft.occupied && aircraft.cockpit && !aircraft.survey, cavern)
+    env.update(climate.seconds, changed || first || aircraft.occupied || edited)
+    first = false
+    scene.render()
+    ui.update(cavern.listener.shelter > 0.65)
+    atlas.update()
+    audio.update(ui.volume, ui.paused, climate, sites, camera, cavern.listener)
+    frames++
+    period += ms
+    if (period > 450) {
+      ui.diag.textContent = [
+        renderer + '   ' + engine.getRenderWidth() + ' × ' + engine.getRenderHeight(),
+        ((frames * 1000) / period).toFixed(1) + ' FPS   ' + (period / frames).toFixed(2) + ' ms',
+        'XYZ    ' +
+          (aircraft.occupied ? [aircraft.x, aircraft.y, aircraft.z] : [player.x, player.y, player.z])
+            .map((n) => n.toFixed(1))
+            .join('  '),
+        'Tiles  ' + land.tiles.length + '   L0 ' + land.tiles.filter((t) => !t.level).length,
+        'Draws  ' +
+          stats.drawCallsCounter.current +
+          '   Tris ≈ ' +
+          Math.round(scene.getActiveIndices() / 3000) +
+          'k',
+        'Plants + rocks  ' + plants.count.toLocaleString(),
+        'Seed   ' + seed,
+        'Earth  ' + store.earth.offsets.size + ' samples · ' + store.status,
+        'Rock   ' +
+          store.mine.blocks.size +
+          ' blocks · ' +
+          store.mine.installed.size +
+          ' patches' +
+          (patches.busy ? ' · Meshing' : ''),
+        ...(cavern.active
+          ? [
+              'Cave   ' +
+                (cavern.listener.roofed ? cavern.listener.cover.toFixed(1) + ' m cover' : 'Open') +
+                ' · ' +
+                Math.round(cavern.listener.sky * 100) +
+                '% sky · ' +
+                Math.round(cavern.listener.shelter * 100) +
+                '% shelter',
+            ]
+          : []),
+        'Paint  ' + store.landscape.pages.size + ' tiles · ' + store.landscape.removed.size + ' removed',
+        'Structures   ' + build.count,
+        'Landmarks   ' + book.visited.size + ' / ' + sites.length + '  Samples ' + book.samples.size,
+        climate.reading + ' to ' + climate.bearing + '°',
+        aircraft.occupied ? 'XV-7   ' + aircraft.status + '  ' + aircraft.agl.toFixed(1) + ' m AGL' : '',
+      ].join('\n')
+      frames = period = 0
+    }
+  }
+  window.addEventListener('resize', () => engine.resize())
+  engine.runRenderLoop(frame)
+  scene.executeWhenReady(() => {
+    // Render the cached shadow map once more with all cutout textures resident.
+    first = true
+    scene.onAfterRenderObservable.addOnce(() => document.body.classList.add('ready'))
+  })
+  window.addEventListener('pagehide', (e) => {
+    if (!e.persisted) {
+      engine.stopRenderLoop()
+      audio.dispose()
+      stats.dispose()
+      body.dispose()
+      scene.dispose()
+      engine.dispose()
+    }
+  })
+}
+start().catch((error) => {
+  console.error(error)
+  element('#progress').innerText = 'Unable to start · ' + error.message
+})

@@ -1,0 +1,305 @@
+# Frontier Skies
+
+Fly the Peregrine XV-7 through changing weather, explore Kestrel Basin on foot and build persistent outposts. Start at the south overlook within boarding range.
+
+![Horizon Array in the eastern meadow](screenshots/stage4/array.jpg)
+
+## Run locally
+
+Use a modern Windows desktop with hardware acceleration enabled. Tested with Node 24, npm 11 and desktop Chrome.
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open [Frontier Skies](http://127.0.0.1:5173/) on the same machine. Click **Click to explore** or click the landscape for mouse capture. If the browser refuses capture, drag on the scene to look around. All runtime resources are local. The development server listens on loopback only.
+
+- [Force WebGL 2](http://127.0.0.1:5173/?renderer=webgl) for troubleshooting. WebGPU is preferred by default.
+- [Try a different seed at sunrise](http://127.0.0.1:5173/?seed=1618&hour=7). The default seed is `71403`. Hours use decimal local scene time from 0 to 24. [Start at night](http://127.0.0.1:5173/?hour=22.5) or press **N** in the game.
+- `npm.cmd run build` checks types and builds `dist/`. Run `npm.cmd run preview` for a local production preview. Serve from the site root over localhost or HTTPS. Opening the HTML file directly does not support the worker and module loading.
+
+## Explore the mountain slopes
+
+Open the [default seed in clear afternoon light](http://127.0.0.1:5173/?seed=71403&hour=15.75&day=0&weather=Clear). Press **F** on foot, **E / Q** to climb or descend, **WASD** to move and **Shift** to boost. Use **F3** for XYZ. Try flying east to **(1320, 95, −839)** and looking southeast over the forest, or approach **(−766, 355, 543)** looking west and slightly up at the crags. **R** returns to the overlook.
+
+Spruce thin on steep ground and exposed shoulders. Loose stones favour sheltered pockets beneath cliffs. Steepening a bank or cutting through the surface can hide unsupported objects. Undo or restore the terrain to bring them back. **0** still controls explicit clearing. Older seeds keep their terrain, buildings and edits, with fewer naturally generated objects on slopes. A previously cleared object that no longer qualifies for natural placement stays absent when restored.
+
+## Paint the ground and clear a site
+
+**9** opens Paint and **0** opens Clear on foot or in the **F** camera. Both are also in the **T → Tab** terrain palette. When using a tool, **Tab** opens its controls and **T** puts it away.
+
+1. At the starting overlook, face a spruce and press **0**. Aim at the trunk and click when it turns amber. Try the same with a boulder. **Ctrl + Z** puts it back.
+2. For a larger site, press **G** for area clearing. Use the wheel to set the radius and **C** to cycle All, Trees, Rocks, Shrubs and Grass. The highlight and count show what will be cleared. Drag to clear a strip. Right click restores the selected category.
+3. Press **9**. Choose Meadow, Earth, Sand, Gravel or Granite with **C** or **Tab**. Drag to paint a trail, or press **G** and click both ends for a straight path. Repeat for more segments. Right click erases paint or cancels a pending path.
+4. To make an outpost, clear a site, use **3** to flatten it, then **T → B** to build. Use **9** again to finish the approach. Ground paint follows elevation edits. It does not change the height or fill holes.
+
+![A painted trail in Kestrel Basin](screenshots/stage45c/path.jpg)
+
+| Input | Paint · 9 | Clear · 0 |
+| --- | --- | --- |
+| Left mouse · Enter | Drag or stamp the selected material | Fell a tree, break a rock or remove a shrub. Drag in area mode |
+| Right mouse | Blend back to the natural surface | Restore the nearest removed object within 2 m of the aim point, or restore an area |
+| C or middle click | Cycle materials | Cycle object filters |
+| G | Free paint / two-click path | Single object / area |
+| R | Round / square | — |
+| Wheel or + / − | Radius 1–24 m | Enter area mode and set radius 1–20 m |
+| Shift + wheel · Alt + wheel | Strength · inner core hardness | — |
+| Ctrl + Z / Y | Undo / redo | Same 64-stroke landscape history |
+| Esc | Cancel an active stroke or pending path | Cancel an active area stroke |
+
+Both tools reach 96 m along the aiming ray. Clearing works up to 40 m horizontally. Straight paths can span 200 m. Paint is for exposed ground. Use **8** inside a tunnel. Painting bare materials suppresses grass and flowers. Erasing paint reveals the underlying cover unless it was cleared separately. Clear removes generated trees, loose rocks and undergrowth. Mineral specimens, landmark formations and terrain itself remain in place.
+
+Wait for **Saved locally** on release. Paint and clearing share one per-seed record, separate from height, excavation, outpost and survey saves. Restoration checks for the pilot, aircraft and buildings. Move clear or remove conflicting parts first. If one object blocks undo, right click in area mode to restore only the safe objects. **7 · Restore** affects elevation only.
+
+[Material controls](screenshots/stage45c/materials.jpg) · [Tree selection](screenshots/stage45c/aim.jpg) · [Before clearing](screenshots/stage45c/before.jpg) · [After clearing](screenshots/stage45c/after.jpg) · [Finished cabin](screenshots/stage45c/aerial.jpg) · [Forest landing](screenshots/stage45c/landing.jpg)
+
+## Dig a tunnel
+
+Move away from the aircraft and find a steep hillside, or use **T → 2** to dig a pit first. Stand at its bottom and face a wall with several metres of rock above you. **Lower** moves the entire surface down. **8 · Excavate** cuts only the rock inside the brush.
+
+1. Press **8** on foot or in the **F** camera. Turn on the torch with **L**.
+2. For a walking tunnel, keep the default 2.5 m radius, aim straight ahead at eye height and press **G**. Hold left click. The first cut sets the elevation and leaves a flat floor under a rounded roof.
+3. Walk forward with **W** as the face recedes. Turn to branch. If the face goes beyond 96 m, release, move closer and start another stroke. Tap **G** again to follow your aim for a slope, shaft or ceiling cut.
+4. Increase the radius to open a chamber. Press **T** to put away the tool and **B** to place a foundation or path lights. Finish excavating first since occupied footprints are protected.
+
+![First-person view of a level bore through a pit wall](screenshots/stage45b/portal.jpg)
+
+| With Drill selected in Excavate | Action |
+| --- | --- |
+| Tab | Open the tool palette and sliders |
+| Wheel | Change radius from 1 to 8 m |
+| Shift + wheel or + / − | Adjust depth into the wall per stamp in 0.25 m steps, up to three quarters of the radius |
+| Left click or hold · Enter | Apply once or drill continuously with the mouse. Enter gives one stamp |
+| Right click or hold · R | Use the opposite operation temporarily or switch between cut and backfill |
+| G · C | Toggle level bore or set a new level on the next cut |
+| Ctrl + Z / Y | Undo or redo up to 64 excavation strokes, separate from surface history |
+| Esc · T | Cancel the current stroke if safe or leave the tool |
+| F3 | Check excavation blocks, mesh updates, overhead cover, skylight and shelter near a cut |
+
+Backfill restores excavated material within the original or sculpted hillside. Step clear before filling or undoing a cut. Small bores can be too tight to enter. The free camera can inspect them. If you return to foot where there is too little headroom, you reappear on the upper surface. Lake level is the lower limit. Spawn, landmarks, parked aircraft and outposts reserve their footprints even when digging below them.
+
+Release to save. Wait for **Saved locally**, then use the same browser profile, host, port and seed when you return. The pilot resets on reload, so mark your entrance with an atlas pin or lights. **Restore** in the surface palette leaves excavation data alone.
+
+### Smooth a wall or cut a room
+
+Under a rock ceiling, **4** opens rock Smooth and **3** opens rock Flatten directly. On the surface those two tools in Terraform still edit the height field. Use **8 → Tab** for the six excavation brushes anywhere, including at the mouth of a tunnel. Pick a brush and return with **Tab**. **[ / ]** or middle click cycles brushes while excavating. **8** goes back to Drill.
+
+| Brush | How to use it |
+| --- | --- |
+| Smooth | Aim at rough excavated rock. Hold left click and sweep across it. Roll the wheel for radius and Shift + wheel for strength. Start with a radius just wider than the imperfection. |
+| Polish | Use light passes on small ridges. Right click or **R** switches between Smooth and Polish. These change the rock geometry and leave its mineral texture intact. |
+| Flatten | Aim at a good reference patch. Press **C** to pin that plane across several strokes. Sweep the target over nearby irregularities. Mint shows rock to cut, amber shows hollows to fill. **C** or right click releases the pin. Without a pin, each held stroke keeps its starting plane. |
+| Box | Wheel changes width, Alt + wheel changes height, Shift + wheel changes length. **Level** places the floor 1.73 m below eye height. Look straight ahead when starting a walkable corridor. |
+| Cylinder | Wheel changes radius. Shift + wheel changes length. Use **Vertical** and look up or down for a round shaft. |
+
+**G** cycles alignment for Box, Cylinder and Flatten. **Aim** follows your view, **Surface** follows the local rock normal, **Level** points horizontally for a passage or upright wall, and **Vertical** is useful for floors and ceilings. For a precise slope, choose **Custom** in the palette. Heading runs clockwise from north. Positive elevation points up.
+
+On Flatten, **+ / −** or Alt + wheel moves the plane by 10 cm. Positive values cut deeper. Shift + wheel adjusts strength. Work in small steps on deep hollows or thin partitions. If one side of the brush has no air or the other has no backing rock, that part of the plane is skipped.
+
+Box and Cylinder show the volume outline and the footprint on the rock. Click or press **Enter** once, or hold to extend a straight passage. Each segment overlaps the face by 0.5 m. Release to change direction. Right click backfills one segment. **R** reverses the primary action. Red means the cut is blocked. Step back before filling and finish the rock work before installing fixtures.
+
+In free camera, use **E/Q** for vertical movement while excavating. Ctrl is reserved for history. All six brushes share excavation history and automatic local saving. **Ctrl + Z / Y** reverses or reapplies one stroke. **Esc** during a stroke cancels it when safe. A reload restores the shape and resets the brush controls.
+
+![A rectangular passage with a cylindrical extension and daylight shaft](screenshots/stage45e/side.jpg)
+
+[Brush controls](screenshots/stage45e/angles.jpg) · [Rough wall](screenshots/stage45e/rough.jpg) · [After smoothing and polishing](screenshots/stage45e/rounded.jpg) · [Plane preview](screenshots/stage45e/plane.jpg) · [Flattened wall](screenshots/stage45e/flat.jpg)
+
+### Light and shelter underground
+
+Try [fixed noon](http://127.0.0.1:5173/?hour=12&day=0&weather=Clear) in a persistent **8** tunnel. Daylight falls away with distance from an opening. Switch **L** off and back on to see how much reaches the face. Listen for the change in footsteps and drill sounds as you walk from a narrow passage into a larger space.
+
+- To make a skylight, clear an area away from buildings, leave **G** level mode, aim straight up and hold left click until the tool breaks through. Step aside and use **J** to choose Rain. Allow about six seconds for the weather to change. You should see drops inside the opening while the rest of the passage stays sheltered. Occasional drips from the rock can occur even in clear weather.
+- To hang a light, finish digging, put the tool away with **T**, then choose **B → Tab → Ceiling light**. Use **G** in construction to select **Join**. Aim up at a broad area until the preview says **Rock ceiling**, then click. Rotate the bar with **R** if space is tight. Exit with **B**. On foot, aim at the lamp and press **E** within 10 m to switch it. Path lights mark the way back.
+- Near excavations, **F3** shows the vertical distance from the local ceiling to the upper surface. The sky and shelter percentages estimate how much outdoor light and sound reach you. These values depend on the openings nearby. Lamp placement and switch state save with the outpost.
+
+![Noon light entering a shaft beside the underground work area](screenshots/stage45d/sun.jpg)
+
+[Rain through the shaft](screenshots/stage45d/shower.jpg) · [Torch](screenshots/stage45d/torch.jpg) · [Rock ceiling placement](screenshots/stage45d/mount.jpg) · [Lit survey desk](screenshots/stage45d/return.jpg)
+
+## Shape the landscape
+
+Press **T** on foot or in the **F** free camera. Move away from the parked aircraft and aim at nearby land. For a first project, raise a ridge, use **C** on its crest, then choose **3** and stamp a level pad. Choose **5**, click the pad and then click the valley floor to grade an approach. Exit with **T** to build or board. **T** still cycles Classic assistance when flying.
+
+![Shaping a slope above the test meadow](screenshots/stage45a/earthworks.jpg)
+
+| In Terraform mode | Action |
+| --- | --- |
+| Tab | Open the terrain palette, adjust sliders or visit the bore study |
+| 1 through 7 | Raise, Lower, Flatten, Smooth, Grade, Terrace, Restore |
+| Left click or hold · Enter | Apply a stroke or one stamp. Grade takes two clicks up to 120 m apart |
+| Right click | Reverse Raise or Lower, cancel a pending grade, Restore while smoothing, or Smooth with other tools |
+| Wheel · Shift + wheel · Alt + wheel | Radius from 2 to 32 m, strength, hardness of the inner core |
+| R · G | Switch round or square footprint and toggle 4 m grid snapping. Grade always has rounded ends |
+| C or middle click · + / − | Sample a level, then adjust by 0.5 m. Terrace uses + / − to adjust step height |
+| Ctrl + Z / Y | Undo / redo up to 64 terrain strokes in this session |
+| Esc · T | Cancel an active stroke or pending grade. T leaves terrain mode |
+
+Flatten and Terrace remember a shared elevation. The first stamp takes a sample automatically if needed. The preview shows amber cuts and teal fills for Flatten and Grade. Red marks protected areas. The side panel estimates cut and fill in cubic metres. Restore blends toward the generated surface. Use full strength at the brush centre for an exact reset.
+
+The surface saves automatically on release, separately from the journal and outposts. Wait for **Saved locally** before closing. Use the same browser, origin and seed. **Session only** or **Save failed** means changes may disappear on reload. Restoring every changed sample clears the saved terrain record. Trees and rocks follow ground elevation. They currently keep their original horizontal positions.
+
+### Inspect the underground prototype
+
+Choose **8 → Tab → Preview meadow** for a guided look. **I** cycles between the opening, shaft and chamber. Turn on **L** for the torch. Move slowly with WASD and E / Q, or hold Shift to speed up. **V** returns to your previous position. To study a different site, aim at a clearing above 21 m with gentle relief and press **V** in Terraform mode. The bore follows the nearest cardinal heading.
+
+This temporary 32 × 32 m patch has an actual floor and ceiling. It is for free-camera inspection only. It disappears on exit, has no collision and never changes the saved surface. Use **8** for a persistent tunnel you can walk through. Use **9** and **0** for landscape edits after leaving the study.
+
+## Chart the basin
+
+1. Press **U** on foot or in flight to pause and open the field atlas. Click a question mark or any point on the map, then press **U** again. Follow the arrow under the compass. The readout gives a bearing from north and horizontal distance. Check the terrain along the way.
+2. Fly low over the site or walk up to reveal its field notes. For a short first trip, try the signal on the south shore north-east of the overlook. The atlas also shows built decks, pads and your parked aircraft when you move away from it.
+3. In the notes, select **Locate** next to a mineral. Land in a clear area, leave the aircraft and walk within about 5 m of the deposit. Press **Q** outside build mode to record a specimen. Each site has one optional sample. The deposit stays in the landscape and building remains free.
+4. Drag the chart to pan and use the wheel or **+ / −** for zoom. Click the magnification to fit the basin or the target to centre on the pilot. Right-click or choose **Clear** to remove your pin. **Signals** hides undiscovered sites on the map. No objectives are required.
+
+The journal, samples and single waypoint save automatically per origin and seed in IndexedDB. Use the same browser, host and port to revisit them. Check the atlas footer for save status. A reload resets the pilot, vehicle, weather and clock. Use **R** to recover the pilot and vehicle without clearing discoveries or builds.
+
+[Atlas](screenshots/stage4/notes.jpg) · [Mineral seam](screenshots/stage4/seam.jpg) · [Greywater Arches](screenshots/stage4/arches.jpg)
+
+## Time, wind and weather
+
+A day takes 48 minutes by default. In **H**, pick 24 or 6 minutes for faster travel through the day, or **Fixed** to hold the light. The hour slider and **N** still work. Weather changes independently. **Auto** begins clear and brings new conditions every few minutes. **J** cycles weather choices. A manual change takes about six seconds after resuming. The HUD arrow shows where the wind blows relative to your heading. Direct flight allows more drift. Stabilized and Relaxed compensate strongly near hover, and **X** brakes against wind.
+
+Try [a rainy flight](http://127.0.0.1:5173/?weather=Rain&hour=16&day=6) or [a fixed sunrise](http://127.0.0.1:5173/?hour=7&day=0&weather=Clear). URL values for `weather` are `Auto`, `Clear`, `Clouds`, `Rain` and `Mist`. Values for `day` are `48`, `24`, `6` and `0`. Shelter under a roof to hear the rain change. Look for a sweeping beacon near the eastern tarn at dusk.
+
+[Storm cockpit](screenshots/stage4/rain-cockpit.jpg) · [Dawn](screenshots/stage4/sunrise.jpg) · [Skerry Light](screenshots/stage4/beacon.jpg)
+
+## Build an outpost
+
+1. Step away from the aircraft. Press **B** on foot, then **Tab** to open the field kit. Pick a finish and a part. **F** also lets you build from the survey camera. Stay close enough to aim at the ground.
+2. For an instant base, choose **Survey cabin** and aim at a clearing. Teal means clear. Red shows the reason construction is blocked. **R** turns the entrance and **+** raises the foundation on a hillside. Click to build. The cabin is an assembly of individually editable parts.
+3. For a connected outpost, place a **Landing pad** first in an open meadow. Leave 18 m clear on the cabin side. With **Survey cabin** selected in **Join**, aim at that pad edge with zero height offset. The preview adds a level walkway, railings and a door facing the pad. Aim the main entrance uphill for a shorter ramp. Raise the pad first if the cabin would be below ground.
+4. Press **B** to leave construction. Walk up the ramp and press **E** to open the door. Look directly at a ceiling fixture or path light and press **E** to switch it. Try **N** at the outpost. For touchdown, hover over the centre of the H, check clearance with **B** in flight, then press **G**.
+
+[Outpost](screenshots/stage3/outpost.jpg) · [Catalogue](screenshots/stage3/kit.jpg) · [Preview](screenshots/stage3/site-ghost.jpg) · [Interior](screenshots/stage3/inside.jpg) · [Night](screenshots/stage3/outpost-night.jpg)
+
+### Architectural kit
+
+**B → Tab** opens the [field kit](screenshots/stage46c/gpu-home.jpg). Browse 15 categories or type a search, then click a thumbnail or press **Enter** for the first match. The kit includes 52 architectural components, 100 furnishings and five assemblies. The first nine shortcuts are unchanged.
+
+**Try the [lake house](screenshots/stage46b/gpu-exterior.jpg)** on a clear shore. Allow 12 × 12 m plus 4 m for the entry ramp. Rotate the terrace toward the view. The assembly places as one undoable edit. Its doors, decking, trusses, skylights and other components remain editable. For the pictured site use [seed 71403](http://127.0.0.1:5173/?seed=71403&hour=9.3&day=0&weather=Clear), **F** and **F3**, aim straight down at X 180, Z 791 from about 17 m up, leave rotation at 0°, choose Ochre trim and press **+** three times. A fresh world starts without the house.
+
+- **Finishes** — Choose Outside / Top, then Inside / Below for a second material. Choose clear or smoked glazing, a tint and trim. Selections carry over in the current session. Factory uses the part's original finish on that side. Reset clears all overrides. Only applicable surfaces change. Pad markings, hardware and lights keep their special finishes.
+- **Remodel** — Choose a matching part and aim at the existing one. **X** applies the selected specification to that part, including defaults. For example, swap a wall for a shutter window with [fieldstone outside](screenshots/stage46b/gpu-stone.jpg) and [ceramic inside](screenshots/stage46b/gpu-ceramic.jpg). Look at the window on foot and press **E** to raise the shutters.
+- **Profiles** — In Join, aim a diagonal wall at a triangular tile or a curved facade at a radius deck. A second triangle completes the square. Aim at a corner for wraparound glass. Stack quarter and half walls. Aim cladding or trim at a wall and use **R** twice to flip sides.
+- **Roofs** — Place a pitched or alpine roof above a deck. Aim a gable at the near or far end of the roof to match its pitch. Target the same roof with a ridge cap, eaves or suspended ceiling. Join a raised floor to the deck below.
+- **Roof access** — Aim a floor hatch at a full-height wall for an upper landing. Aim a ladder at the hatch frame to fit down to the next floor. **R** turns the climbing lane. Exit construction and press **E** to open the hatch. Face the rungs and hold **W** to climb, release to hold, or back down with **S** while facing the same way. Look down and press **E** from solid decking to close it.
+
+**Try a curved bay** — Place two foundations side by side. Extend both front edges with Radius deck. Turn one arc until their straight sides meet in the middle, then join a Curved facade to each. Select Radius deck again and aim at each facade for a matching roof. See the [pavilion](screenshots/stage46b/gpu-round-east.jpg) and its [interior](screenshots/stage46b/gpu-round-view.jpg).
+
+### Furnish a room
+
+**Start with a complete building.** In **B → Tab → Assembly**, choose [Furnished retreat](screenshots/stage46c/gpu-retreat.jpg) (12 × 12 m), [Observatory](screenshots/stage46c/gpu-observatory.jpg) or [Workshop](screenshots/stage46c/gpu-workshop.jpg) (both 8 × 8 m). Each needs up to 4 m extra for the approach. Try the lake house site above with factory finishes. Rotate with **R**, place with a click, exit with **B** and open the door with **E**. A single undo removes the entire placement. Each item can be edited separately. New worlds start empty.
+
+**Decorate your own space.** The second row in the catalogue has Home, Galley & bath, Research, Industrial, Personal and Decor. Hover for dimensions in metres (width × depth × height). Factory preserves the original fabrics and finishes. Try Primary, Secondary, Tint and Trim on compatible details. Select the same object and use **X** to refinish it.
+
+- Aim at level ground or a floor. Put rugs down first, then add furniture on top. **G** switches between Join (5 cm spacing, 1 cm for small items), Grid (25 cm) and Free (1 cm). **R** turns a freestanding item by 90°. **0** clears any height offset.
+- Try a Writing desk and an Enamel mug. Aim down at the desktop, or look between the boards of a Bookcase to place Reference books on a specific shelf. A red preview explains missing support or insufficient clearance.
+- Aim a print, curtain or instrument panel at a straight wall or window. It faces you automatically. Move the reticle to set its height.
+- Remove loose items before removing their support. Clear the lid before opening a hatch. Right-click or **Delete** removes the targeted part. **Ctrl + Z / Y** undo and redo. Wait for **Saved** before reloading. The new furnishings are decorative. Sitting, sleeping and operating equipment are planned for Stage 4.8.
+
+### Build controls
+
+| Input | Action |
+| --- | --- |
+| B · Tab | Toggle building · open or close the catalogue |
+| Wheel · 1–9 | Cycle parts · select the first nine parts |
+| Left click / right click | Place preview / remove the piece under the reticle. Enter / Delete also work without mouse capture |
+| R · C | Turn 90° · cycle Ember, Glacier, Ochre and Juniper trim |
+| + / − · Shift + wheel · 0 | Adjust height in 20 cm steps · reset offset with 0. Selecting a part resets height and rotation |
+| G | Cycle Join, Grid (1 m) and Free (5 cm precision) for architecture. Furnishings use finer spacing as described above |
+| X | Replace a compatible target or repaint it using the current finish. Select a wall, window, doorway, sliding door or rail to swap between those types |
+| Ctrl + Z / Ctrl + Y | Undo / redo up to 100 construction edits this session. Ctrl + Shift + Z also redoes |
+
+### Build by hand
+
+Start with a foundation. In **Join**, aim a floor or platform at an edge to extend the 4 m deck. A wall, window, railing or entrance uses that same edge. Target the end of an existing panel to continue the row, then **R** pivots the next panel around that joint. A roof above a deck or wall leaves one 3.2 m storey. Aim a ceiling light at the deck or underside of the roof.
+
+Aim a ramp at the entry edge to fit it down to terrain. For an upper landing, point stairs at another edge and place a floor by aiming at the stairs. Aim a column at a deck corner to support the next storey or press **R** to extend down to terrain or another deck. **Grid** and **Free** bypass connections for custom layouts. Creative mode allows cantilevers and unsupported spans. There are no resource costs or structural failures.
+
+**Saving** happens automatically after edits, including changes to doors and lights. Watch the save indicator before closing the tab. Buildings live in this browser's IndexedDB for the same site origin, generation version, region and seed. Changing host, port, browser profile or seed shows a different world. Clearing site data removes builds. Use one tab per world. If storage is unavailable the kit shows **Session only**. Player and aircraft positions reset on reload. **R** outside the editing modes resets both without removing outposts.
+
+## Relaxed flight and night exploration
+
+Press **M** at any time or choose **Flight controls → Relaxed** in **H**. Classic is the initial default. Your browser remembers this choice. In Relaxed, the mouse turns the aircraft and tilts the view. **W/S** moves forward and backward relative to where you look. **A/D** slides sideways. Release the keys to slow to a hover. **Space/Shift** controls height independently of where you look. Holding height does not follow rising terrain.
+
+**N** switches between your last daytime and nighttime settings, initially 15:45 and 22:30. **L** toggles your torch on foot or the steerable searchlight in either aircraft view. Hold **B** to point the light down and inspect the landing site. The reported grade is the approximate local slope in degrees. **G** settles the skids onto uneven terrain up to about 30° if the airframe has clearance. Approach slowly, especially around rocks. Significant obstacles, trees, cliffs and water still block touchdown.
+
+[Moonlit flight](screenshots/stage2/night-flight.jpg) · [Cockpit](screenshots/stage2/night-cockpit.jpg) · [Hillside landing](screenshots/stage2/slope-day.jpg)
+
+## First flight
+
+1. Click the landscape and press **E** to board. Hold **Space** for about three seconds to clear the trees. Release to hover. **V** switches between the chase view and cockpit.
+2. Hold **W** along the initial 066° heading. Look for the large golden meadow just beyond the forest, about 1.1 km from takeoff. Release **W** and hold **X** as you approach its near edge. Allow roughly 100 m to stop from full speed in Classic and 40 m in Relaxed.
+3. Hold **B** to look straight down. Line up the ten-metre circle using short **W/S** and lateral inputs (**Z/C** in Classic, **A/D** in Relaxed). For a clear site, press **G** to brake and descend, or release the brake and hold **Shift** for manual descent. Check the surface again below 110 m. Trees, rock, steep slopes and water can block landing.
+4. Once grounded press **E**. Walk away, explore, then return within 11.6 m to board again. Try the second meadow southwest of the original launch area at heading 245° from the overlook.
+
+## Aircraft controls
+
+| Input | Action |
+| --- | --- |
+| E | Board nearby or disembark after touchdown |
+| Space / Shift | Vertical takeoff and climb / descend |
+| W / S | Forward thrust / slow and reverse |
+| M | Switch Classic / Relaxed |
+| A / D · Z / C | Classic turns with A/D and strafes with Z/C. Relaxed strafes with A/D |
+| ↑ / ↓ · ← / → | Classic only · nose down / up · roll left / right |
+| X · G | Hold air brake · engage or cancel assisted landing |
+| V · hold B | Switch cockpit / chase · downward landing camera |
+| Mouse | Look around and recenter in Classic · steer and look in Relaxed |
+| T | Cycle Classic flight assist |
+
+Classic offers three assists. **Stabilized** slows to a hover after releasing thrust. **Sport** turns and accelerates faster with more glide. **Direct** preserves momentum and reduces lateral and vertical damping. All three retain attitude stabilization. Pitch changes the flight path at speed. Landing assist cancels on new movement or attitude input other than yaw, or if the site becomes unsafe. At the region boundary horizontal movement stops. Turn back to continue. R resets both pilot and aircraft.
+
+Speed is horizontal km/h. Radar altitude (AGL) measures skid clearance over terrain, supporting decks or water. ASL is height above lake level. Vertical speed is in m/s. The amber bar indicates motor demand.
+
+## Exploration and shared controls
+
+| Input | Action |
+| --- | --- |
+| Mouse · WASD | Look and move. Deep water switches to surface swimming |
+| Shift · Space | Run or boost · jump |
+| F | Toggle the free inspection camera. Return in an open space to stand on the floor below |
+| E / Q | Ascend / descend in free camera. Space also ascends |
+| R | Outside build and terrain modes, return pilot and aircraft to the starting overlook |
+| H · Esc | Toggle settings and controls · release mouse or close settings |
+| U · J | Open or close field atlas · cycle weather |
+| Q on foot | Collect a nearby sample outside build mode |
+| N · L | Switch day / night · toggle torch or aircraft light |
+| F3 · P | Toggle diagnostics · toggle normal HUD |
+
+**H** pauses simulation and exposes sound level, flight assistance, time, weather and graphics presets. Choose **Explore** to recapture the mouse. Leaving the ±2,048 m bounds resets the explorer. Free camera is available on foot. Reloading starts a new session.
+
+## Verification
+
+```powershell
+npm.cmd test
+npm.cmd run build
+npm.cmd run smoke
+npm.cmd run smoke:flight
+npm.cmd run smoke:relaxed
+npm.cmd run smoke:build
+npm.cmd run smoke:platform
+npm.cmd run smoke:living
+npm.cmd run smoke:survey
+npm.cmd run smoke:terrain
+npm.cmd run smoke:excavate
+npm.cmd run smoke:landscape
+npm.cmd run smoke:underground
+npm.cmd run smoke:refine
+npm.cmd run smoke:ecology
+npm.cmd run smoke:architecture
+npm.cmd run smoke:furniture
+```
+
+The furniture check generates every object, places the three furnished buildings from the catalogue, tests history, reloads each outpost and walks through its entrance. It checks worktop, wall and shelf placement, captures eye-level views and samples 120 frame intervals in the retreat. Append `-- gpu` or `-- gl` to target one renderer.
+
+The architecture check uses an isolated Vite server and fresh Chrome profiles. It imports legacy records, places the lake house, walks through its door, changes both sides of a wall, reloads the save, operates the shutters and climbs through a new roof hatch. It records 120 exterior frame intervals per renderer. Append `-- gpu` or `-- gl` to check just one.
+
+The ecology check visits seven fixed camera positions, measures a stationary view and a moving traverse, checks placement angles, streams objects at different detail levels and checks collision and selection after sculpting and undo. Use `npm.cmd run smoke:ecology -- gpu` or `-- gl` for one renderer.
+
+With the development server running, `node tests/day-browser.mjs` runs a separate 3½-minute dusk-to-dawn check in a fresh browser profile, including a pre-existing outpost at a landmark site.
+
+The platform check uses an isolated Vite test server to compare small camera movements at 40, 100 and 200 metres and measure the horizon after a deck landing. The terrain check uses another isolated server for exact terrain contacts and camera poses. It exercises surface edits, underground geometry, landing, construction, reload, seed isolation and unavailable storage. The excavation check cuts into a pit wall, walks through the bore, checks collision, tests backfill and history, builds a lit chamber and verifies reload and seed isolation. The landscape suite tests material blending, grass suppression, object collision and removal, a cabin built on cleared land, a shaft through a trail, storage failure and reload. The underground check measures the rain mix and reverb, mounts and switches a lamp, restores the lit outpost and drills and seals a skylight. The refinement check measures the same wall after each finishing pass, checks the opposite surface, holds Ctrl during undo, verifies a box room, a round extension and a skylight after reload, and builds on the new floor. Other smoke tests launch a local preview and headless installed Chrome. They write screenshots and frame samples to `tests/output/`. Append `-- gpu` or `-- gl` to a construction, weather, terrain, excavation, landscape, underground, refinement or survey smoke command to check one renderer. Set `BASE_URL` to the root URL of a running server to test it instead. Run `npm.cmd run format` to format TS, CSS, HTML and tests.
+
+See [current results](STATUS.md), [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md) and [asset credits](ASSETS.md).

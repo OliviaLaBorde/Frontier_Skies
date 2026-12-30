@@ -1,0 +1,65 @@
+# Assets and licensing
+
+## Terrain and bark
+
+All six local files in `public/textures/` are 1K diffuse JPEGs from Poly Haven, released under [CC0 1.0](https://polyhaven.com/license). The game applies its own tint, scale, layering and lighting. It makes no runtime requests to Poly Haven.
+
+| File | Source | Use |
+| --- | --- | --- |
+| `grass_path_2.jpg` | [Grass Path 2](https://polyhaven.com/a/grass_path_2) | Grass and path detail |
+| `aerial_grass_rock.jpg` | [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) | Broad turf and alpine breakup |
+| `forest_ground_04.jpg` | [Forest Ground 04](https://polyhaven.com/a/forest_ground_04) | Forest soil and exposed earth |
+| `rock_face_03.jpg` | [Rock Face 03](https://polyhaven.com/a/rock_face_03) | Cliffs and boulders |
+| `sandy_gravel.jpg` | [Sandy Gravel](https://polyhaven.com/a/sandy_gravel) | Beaches |
+| `bark_willow_02.jpg` | [Bark Willow 02](https://polyhaven.com/a/bark_willow_02) | Stylized bark detail on trunks |
+
+The landscape, foliage atlas, tree and stone meshes, cloud and water shaders, mountain mark and HUD icons were created for this project. Screenshots in `screenshots/` are game captures. Fonts use the system stack. No external models, music or sounds are included.
+
+## Peregrine XV-7
+
+The airframe, cabin, lift assemblies, skids, markings and instrument graphics are original procedural assets in `src/flight/`. The screens and decals share a local canvas texture. The game creates motor, fan, wind, water and contact sounds in `src/audio/sound.ts` with Web Audio. The moon, star field and light beams use original shaders with no extra textures. There are no sample downloads or recorded tracks.
+
+## Construction kit
+
+All buildings, desk instruments, moving door leaves, landing marks and fixtures use original geometry in `src/build/models.ts` and `src/render/geometry.ts`. Markings and terminal displays are drawn in `src/build/view.ts`. Mechanical sounds use filtered Web Audio noise.
+
+Stage 4.6B adds original parametric models in `src/build/architecture.ts` and `plate.ts`, the lake house layout in `lodge.ts` and catalogue images rendered directly from these models in `thumbnails.ts`. The material swatches and procedural finishes use CSS and `outpost.frag`, including the existing local cliff and noise textures. Images under `screenshots/stage46b/` are in-game captures. No new external models, textures, fonts, packages or licences were added.
+
+## Furniture and decoration
+
+Stage 4.6C adds 100 original procedural models in `src/build/furniture/` and three layouts built from the local kit. The fabric treatment, patterned rugs, plants, instrument faces, framed landscape and charts are original. `prints.ts` draws eight 512 × 256 panels in the existing site atlas at runtime, using local system fonts. The catalogue renders the in-game geometry. Images in `screenshots/stage46c/` are actual gameplay captures. No third-party GLBs, images, fonts or dependencies were added.
+
+## Living environment
+
+Stage 4 uses original local assets. `src/living/landmarks.ts` builds the aqueduct, relay dish, refinery, tower, alpine rock formations and mineral seams. Their materials reuse the construction shaders and the CC0 rock texture above. `src/living/chart.ts` draws the atlas directly from terrain and vegetation data. Its symbols and field notebook illustration are original canvas drawings and inline SVG.
+
+Rain ribbons, canopy beads, fog, sky and the Skerry Light beam are procedural shaders in `src/render/`. `src/audio/wilderness.ts` generates stereo rainfall and positional ambience with Web Audio noise, filters and panners. No recordings, map tiles, fonts, dependencies or other external assets were added for this stage.
+
+## Terrain tools and bore study
+
+The tool icons, overlay, scalar field, tunnel and chamber geometry are original procedural work. The study uses the existing terrain textures, torch and shaders. Marching tetrahedra uses a locally written six-tetrahedron decomposition without external lookup tables. Stage 4.5A adds no external assets or dependencies.
+
+## Interactive excavation
+
+Stage 4.5B generates tunnel geometry, the brush outline and falling rock chips locally. The walls reuse the existing cliff texture and terrain shader. Digging and backfill sounds use synthesized noise and filters in `src/audio/sound.ts`. No new external assets, recordings or dependencies were added.
+
+## Ground materials and object management
+
+Stage 4.5C reuses the local CC0 terrain maps credited above. Meadow mixes grass_path_2 and aerial_grass_rock, Earth uses forest_ground_04, Sand uses sandy_gravel, Gravel mixes sandy_gravel and rock_face_03, and Granite uses the existing cliff projection. The palette thumbnails use the same local JPGs. The brush icons, selection lighting, falling spruce transforms and fragment bursts are original. Tree and rock sounds use Web Audio noise envelopes. This stage adds no external assets or dependencies.
+
+## Underground environment
+
+Stage 4.5D reuses the local CC0 rock_face_03 texture for fractured and damp surfaces. Mineral bands, relief, light scattering, dust, water droplets and splash particles are original procedural effects. The ceiling fixture, desk and path lights use the existing construction kit. The reverb impulses, filtered air and water impacts are synthesized locally with Web Audio. No new external assets, samples or dependencies were added.
+
+## Excavation refinement
+
+Stage 4.5E uses original distance-field operations, inline SVG brush icons, projected wire guides and shader overlays. The tools reuse the rock materials, debris and procedural drill and packing sounds. No external files, licenses or runtime dependencies were added.
+
+Stage 4.6A reuses the existing local cliff, alpine gravel, foliage and noise textures. Placement, rock strata, shading, frost and high-elevation foliage colour are original procedural work. The comparison images in `screenshots/stage46a/` are gameplay captures. No external asset or package was added.
+
+## Runtime dependencies
+
+- [Babylon.js](https://github.com/BabylonJS/Babylon.js) core 9.40.0, Apache-2.0. Vite copies the bundled glslang and twgsl compilers and Babylon license from the installed package into `public/compiler/` and the build. Keep those files paired with the locked engine version.
+- `@babylonjs/havok` 1.3.14, MIT per its packaged LICENSE. Vite bundles HavokPhysics.wasm from the installed package and copies the notice to `public/compiler/Havok-LICENSE.txt` and the build.
+
+Exact tooling and transitive dependency versions are in `package-lock.json`.

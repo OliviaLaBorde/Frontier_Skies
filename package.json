@@ -1,0 +1,40 @@
+{
+  "name": "frontier-skies",
+  "version": "1.0.0",
+  "description": "Frontier Skies - single-player wilderness exploration sandbox",
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/world.test.mjs tests/flight.test.mjs tests/construction.test.mjs tests/living.test.mjs tests/terraform.test.mjs tests/excavation.test.mjs tests/landscape.test.mjs tests/underground.test.mjs tests/refine.test.mjs tests/ecology.test.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "smoke:furniture": "node tests/furniture-browser.mjs",
+    "smoke:architecture": "node tests/architecture-browser.mjs",
+    "smoke:ecology": "node tests/ecology-browser.mjs",
+    "smoke:refine": "node tests/refine-browser.mjs",
+    "smoke:underground": "node tests/underground-browser.mjs",
+    "smoke:landscape": "node tests/landscape-browser.mjs",
+    "smoke:excavate": "node tests/excavation-browser.mjs",
+    "smoke:terrain": "node tests/terraform-browser.mjs",
+    "smoke:living": "node tests/living-browser.mjs",
+    "smoke:survey": "node tests/survey-browser.mjs",
+    "smoke:platform": "node tests/platform-browser.mjs",
+    "smoke:build": "node tests/construction-browser.mjs",
+    "smoke:relaxed": "node tests/relaxed-browser.mjs",
+    "smoke:flight": "node tests/flight-browser.mjs",
+    "smoke": "node tests/browser.mjs",
+    "format": "prettier --write src tests/*.mjs vite.config.ts index.html"
+  },
+  "type": "module",
+  "dependencies": {
+    "@babylonjs/core": "^9.40.0",
+    "@babylonjs/havok": "^1.3.14"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "private": true
+}

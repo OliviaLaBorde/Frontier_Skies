@@ -1,0 +1,570 @@
+import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
+import { paintAtlas } from './paint'
+import { Texture } from '@babylonjs/core/Materials/Textures/texture'
+import { RawTexture3D } from '@babylonjs/core/Materials/Textures/rawTexture3D'
+import { Constants } from '@babylonjs/core/Engines/constants'
+import { width, height, type Subsurface } from '../living/subsurface'
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture'
+import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture'
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
+import { Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector'
+import { Color4 } from '@babylonjs/core/Maths/math.color'
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
+import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder'
+import { PostProcess } from '@babylonjs/core/PostProcesses/postProcess'
+import { Effect } from '@babylonjs/core/Materials/effect'
+import '@babylonjs/core/Shaders/postprocess.vertex'
+import type { Scene } from '@babylonjs/core/scene'
+import type { Mesh } from '@babylonjs/core/Meshes/mesh'
+import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture'
+import { HALF, SIZE, type Region } from '../world/field'
+import { shade } from '../world/generate'
+import { random } from '../world/noise'
+import { celestial, type Climate } from '../living/climate'
+import { foliageAtlas } from './atlas'
+import lighting from './lighting.glsl?raw'
+import landVert from './land.vert?raw'
+import type { Stamp } from '../terraform/refine'
+import { cutGuide } from './cutGuide'
+import brushFragment from './brush.glsl?raw'
+import landFrag from './land.frag?raw'
+import floraVert from './flora.vert?raw'
+import floraFrag from './flora.frag?raw'
+import skyVert from './sky.vert?raw'
+import skyFrag from './sky.frag?raw'
+import waterFrag from './lake.frag?raw'
+import depthFrag from './depth.frag?raw'
+import vehicleVert from './airframe.vert?raw'
+import vehicleFrag from './airframe.frag?raw'
+import structureFrag from './outpost.frag?raw'
+import grade from './grade.frag?raw'
+
+export type Quality = 'economy' | 'balanced' | 'ultra'
+export const presets = {
+  economy: { scale: 1.35, water: 512, shadow: 1024, range: 0.72, grass: 0.5 },
+  balanced: { scale: 1, water: 896, shadow: 1536, range: 1, grass: 1 },
+  ultra: { scale: 0.85, water: 1280, shadow: 2048, range: 1.35, grass: 1.4 },
+}
+export type Environment = ReturnType<typeof environment>
+
+export function environment(scene: Scene, camera: FreeCamera, region: Region) {
+  const sun = new Vector3(),
+    center = new Vector3()
+  const light = new FreeCamera('shadow view', new Vector3(), scene)
+  light.mode = FreeCamera.ORTHOGRAPHIC_CAMERA
+  light.orthoLeft = light.orthoBottom = -88
+  light.orthoTop = light.orthoRight = 88
+  light.minZ = 0.5
+  light.maxZ = 512
+  const reflected = new FreeCamera('mirrored view', new Vector3(), scene)
+  reflected.updateUpVectorFromRotation = true
+  reflected.fov = camera.fov
+  reflected.minZ = 0.1
+  reflected.maxZ = camera.maxZ
+  scene.activeCamera = camera
+  const shadow = new RenderTargetTexture('canopy shadows', 1536, scene, false, true)
+  shadow.clearColor = new Color4(1, 1, 1, 1)
+  shadow.activeCamera = light
+  light.layerMask = reflected.layerMask = 0x5fffffff
+  shadow.refreshRate = 0
+  const mirror = new RenderTargetTexture('specular lake', { width: 896, height: 504 }, scene, false, true)
+  mirror.activeCamera = reflected
+  scene.customRenderTargets.push(shadow, mirror)
+  const field = RawTexture.CreateRGBATexture(
+    region.cover,
+    SIZE,
+    SIZE,
+    scene,
+    false,
+    false,
+    Texture.BILINEAR_SAMPLINGMODE,
+  )
+  field.wrapU = field.wrapV = Texture.CLAMP_ADDRESSMODE
+  let shadowField = RawTexture.CreateRGBATexture(
+    region.cover.slice(),
+    SIZE,
+    SIZE,
+    scene,
+    false,
+    false,
+    Texture.BILINEAR_SAMPLINGMODE,
+  )
+  shadowField.wrapU = shadowField.wrapV = Texture.CLAMP_ADDRESSMODE
+  let activeField = field
+  const reliefTex = RawTexture.CreateRGBATexture(
+    region.relief,
+    SIZE,
+    SIZE,
+    scene,
+    false,
+    false,
+    Texture.BILINEAR_SAMPLINGMODE,
+  )
+  reliefTex.wrapU = reliefTex.wrapV = Texture.CLAMP_ADDRESSMODE
+  const rng = random(1331)
+  const grain = RawTexture.CreateRGBATexture(
+    Uint8Array.from({ length: 256 * 256 * 4 }, () => rng() * 256),
+    256,
+    256,
+    scene,
+    true,
+    false,
+  )
+  grain.wrapU = grain.wrapV = Texture.WRAP_ADDRESSMODE
+  const load = (name: string) => {
+    const t = new Texture('/textures/' + name + '.jpg', scene)
+    t.anisotropicFilteringLevel = 8
+    return t
+  }
+  const atlas = foliageAtlas(scene),
+    cliffTex = load('rock_face_03'),
+    bark = load('bark_willow_02')
+  const caveMap = new RawTexture3D(
+    new Uint8Array(width * width * height * 4),
+    width,
+    width,
+    height,
+    Constants.TEXTUREFORMAT_RGBA,
+    scene,
+    false,
+    false,
+    Texture.BILINEAR_SAMPLINGMODE,
+  )
+  caveMap.wrapU = caveMap.wrapV = caveMap.wrapR = Texture.CLAMP_ADDRESSMODE
+  const caveMin = new Vector4(),
+    caveEye = new Vector4()
+  let version = -1
+  function subsurface(grid: Subsurface) {
+    if (version !== grid.revision) {
+      version = grid.revision
+      if (grid.active) caveMap.update(grid.pixels)
+    }
+    const o = grid.origin,
+      l = grid.listener
+    caveMin.set(o.x, o.y, o.z, +grid.active)
+    caveEye.set(l.shelter, l.sky, l.openness, l.cover)
+    for (const mat of all) {
+      mat.setVector4('caveOrigin', caveMin).setVector4('caveEye', caveEye)
+    }
+  }
+  const all: ShaderMaterial[] = []
+  function shader(
+    name: string,
+    vertexSource: string,
+    fragment: string,
+    textures: Record<string, BaseTexture>,
+    defines: string[] = [],
+  ) {
+    const depth = fragment === depthFrag
+    const cave = fragment === structureFrag || (vertexSource === landVert && fragment.endsWith(landFrag))
+    if (cave) textures = { ...textures, caveMap }
+    const samplers = depth
+      ? textures
+      : { field, priorField: shadowField, grain, shadowMap: shadow, ...textures }
+    const mat = new ShaderMaterial(
+      name,
+      scene,
+      { vertexSource, fragmentSource: depth ? fragment : lighting + fragment },
+      {
+        needAlphaBlending: defines.includes('PREVIEW') || defines.includes('GLASS'),
+        attributes:
+          vertexSource === vehicleVert
+            ? ['position', 'normal', 'uv', 'skin']
+            : vertexSource === skyVert
+              ? ['position']
+              : vertexSource === floraVert
+                ? ['position', 'normal', 'uv']
+                : ['position', 'normal'],
+        uniforms: [
+          'world',
+          'viewProjection',
+          ...(vertexSource === vehicleVert ? ['view', 'projection'] : []),
+          'eye',
+          'beacon',
+          'sweep',
+          'clockTime',
+          'skyState',
+          'breeze',
+          'sunDisk',
+          'maskFade',
+          'twilight',
+          'sun',
+          'mirrorPass',
+          'lightVP',
+          'lightCenter',
+          'reflectionVP',
+          'detailOrigin',
+          'detailRadius',
+          'ship',
+          'rotorState',
+          'drive',
+          'darkness',
+          'moon',
+          'lampOrigin',
+          'lampAxis',
+          'lampReach',
+          'guide',
+          'work0',
+          'work1',
+          'work2',
+          'work3',
+          'work4',
+          'work5',
+          'litSite',
+          'downlight',
+          'paintLayout',
+          'paintActive',
+          'selection',
+          'caveOrigin',
+          'caveEye',
+          'brushStart',
+          'brushEnd',
+          'brushLevels',
+          'cutAxis',
+          'cutRight',
+        ],
+        samplers: Object.keys(samplers),
+        defines: (cave ? [...defines, 'CAVERN'] : defines).map((x) => '#define ' + x),
+      },
+    )
+    for (const [key, val] of Object.entries(samplers)) mat.setTexture(key, val)
+    mat.backFaceCulling = false
+    mat.setVector3('sun', sun).setVector3('eye', camera.position).setVector3('lightCenter', center)
+    mat.setVector4('caveOrigin', caveMin).setVector4('caveEye', caveEye)
+    mat.setFloat('clockTime', 0).setFloat('mirrorPass', 0)
+    mat.setFloat('litSite', 0).setFloat('maskFade', 1)
+    all.push(mat)
+    return mat
+  }
+  const paint = paintAtlas(scene)
+  const terrain = shader('granite and turf', landVert, brushFragment + '\n' + landFrag, {
+    reliefTex,
+    paintTex: paint.pages,
+    paintIndex: paint.lookup,
+    grassTex: load('grass_path_2'),
+    dirtTex: load('forest_ground_04'),
+    sandTex: load('sandy_gravel'),
+    alpineTex: load('aerial_grass_rock'),
+    cliffTex,
+  })
+  terrain.setVector4('paintLayout', paint.layout).setFloat('paintActive', 0)
+  const start = new Vector4(),
+    end = new Vector4(),
+    levels = new Vector4()
+  const outline = cutGuide(camera),
+    cutAxis = new Vector3(),
+    cutRight = new Vector3()
+  function refinement(stamp: Stamp, invalid: boolean) {
+    const {
+      point: p,
+      frame: { right, axis },
+      name,
+      radius: r,
+      halfHeight: h,
+      halfLength: l,
+      fill,
+    } = stamp
+    const mode =
+      name === 'Flatten' ? 3 : name === 'Box' ? 4 : name === 'Cylinder' ? 5 : name === 'Polish' ? 6 : 2
+    brush(p.x, p.z, r, invalid ? -1 : 1, h, l, 0.66, false, p.y, 0, false, (fill ? -1 : 1) * mode)
+    terrain.setVector3('cutAxis', cutAxis.copyFromFloats(axis.x, axis.y, axis.z))
+    terrain.setVector3('cutRight', cutRight.copyFromFloats(right.x, right.y, right.z))
+    outline.draw(stamp, invalid)
+  }
+  function brush(
+    x = 0,
+    z = 0,
+    r = 0,
+    valid = 0,
+    bx = x,
+    bz = z,
+    hard = 0.5,
+    square = false,
+    y = 0,
+    by = y,
+    grade = false,
+    sphere = 0,
+  ) {
+    if (Math.abs(sphere) < 2) outline.clear()
+    for (const surface of [terrain, lake])
+      surface
+        .setVector4('brushStart', start.set(x, z, r, valid))
+        .setVector4('brushEnd', end.set(bx, bz, hard, +square))
+        .setVector4('brushLevels', levels.set(y, by, +grade, sphere))
+  }
+  const sky = CreateBox('troposphere', { size: 5000 }, scene)
+  sky.alwaysSelectAsActiveMesh = true
+  sky.material = shader('clouds', skyVert, skyFrag, {})
+  const water = CreateGround('alpine water', { width: HALF * 2, height: HALF * 2 }, scene)
+  const lake = shader('lake', landVert, brushFragment + '\n' + waterFrag, { reflection: mirror })
+  water.material = lake
+  brush()
+  const vegetation = (name: string, depth = false) =>
+    shader(name, floraVert, depth ? depthFrag : floraFrag, depth ? { atlas } : { atlas, bark, cliffTex }, [
+      name,
+    ])
+  const trees = vegetation('TREE'),
+    stands = vegetation('STAND'),
+    herbs = vegetation('HERBS'),
+    rocks = vegetation('STONE')
+  const target = new Vector4()
+  function highlight(x = 0, z = 0, r = 0, kind = 0) {
+    for (const mat of [trees, stands, herbs, rocks]) mat.setVector4('selection', target.set(x, z, r, kind))
+  }
+  highlight()
+  const depthTree = vegetation('TREE', true),
+    depthStone = vegetation('STONE', true)
+  function structureMaterials(labels: BaseTexture) {
+    const solid = shader('field alloy', vehicleVert, structureFrag, { labels, cliffTex })
+    const glass = shader('solar glazing', vehicleVert, structureFrag, { labels, cliffTex }, ['GLASS'])
+    const ghost = shader('assembly guide', vehicleVert, structureFrag, { labels, cliffTex }, ['PREVIEW'])
+    const depth = shader('outpost depth', vehicleVert, depthFrag, { atlas })
+    ghost.disableDepthWrite = glass.disableDepthWrite = true
+    function attach(mesh: Mesh) {
+      mirror.renderList!.push(mesh)
+      if (mesh.material === solid) {
+        shadow.renderList!.push(mesh)
+        shadow.setMaterialForRendering(mesh, depth)
+      }
+      mesh.onDisposeObservable.addOnce(() => {
+        for (const target of [mirror, shadow]) {
+          const list = target.renderList!
+          const i = list.indexOf(mesh)
+          if (i >= 0) list.splice(i, 1)
+        }
+      })
+    }
+    function fixtures(sources: { x: number; y: number; z: number; warm: boolean }[]) {
+      for (let i = 0; i < 6; i++) {
+        const lamp = sources[i]
+        const pos = lamp ? new Vector4(lamp.x, lamp.y, lamp.z, lamp.warm ? 1 : -1) : new Vector4(0, 0, 0, 0)
+        for (const mat of all) mat.setVector4('work' + i, pos)
+      }
+      for (const mat of all) mat.setFloat('litSite', sources.length ? 1 : 0)
+    }
+    return { solid, glass, ghost, attach, fixtures }
+  }
+  function aircraftMaterial(panel: BaseTexture) {
+    const mat = shader('aircraft paint', vehicleVert, vehicleFrag, { panel })
+    const depth = shader('aircraft depth', vehicleVert, depthFrag, { atlas })
+    function attach(mesh: Mesh) {
+      mirror.renderList!.push(mesh)
+      shadow.renderList!.push(mesh)
+      shadow.setMaterialForRendering(mesh, depth)
+    }
+    return { mat, attach }
+  }
+  mirror.renderList = [sky]
+  shadow.renderList = []
+  function register(mesh: Mesh, reflect: boolean, cast = false) {
+    if (reflect) {
+      mirror.renderList!.push(mesh)
+      mesh.onDisposeObservable.addOnce(() => {
+        const list = mirror.renderList
+        const i = list?.indexOf(mesh) ?? -1
+        if (list && i >= 0) list.splice(i, 1)
+      })
+    }
+    if (cast) {
+      shadow.renderList!.push(mesh)
+      shadow.setMaterialForRendering(mesh, mesh.material === trees ? depthTree : depthStone)
+    }
+  }
+  const skyState = new Vector4(),
+    breeze = new Vector4(),
+    sunDisk = new Vector3(),
+    moon = new Vector3()
+  const castWorker = new Worker(new URL('../world/sun.worker.ts', import.meta.url), { type: 'module' })
+  let firstTime = true,
+    busy = false,
+    initialized = false,
+    fade = 1,
+    lastHour = -1,
+    maskHour = -10,
+    stale = false
+  let pending: Uint8Array | undefined
+  castWorker.onmessage = ({ data }) => {
+    busy = false
+    if (!stale) pending = data
+    else {
+      stale = false
+      maskHour = -10
+    }
+  }
+  scene.onDisposeObservable.addOnce(() => castWorker.terminate())
+  function setTime(hours: number) {
+    const { night, daylight, lunar, isMoon, twilight } = celestial(hours)
+    sunDisk.set(...daylight).normalize()
+    moon.set(...lunar).normalize()
+    sun.copyFrom(isMoon ? moon : sunDisk)
+    for (const mat of all)
+      mat
+        .setFloat('darkness', night)
+        .setVector3('moon', moon)
+        .setVector3('sunDisk', sunDisk)
+        .setFloat('twilight', twilight)
+    center.setAll(1e5)
+    if (firstTime) {
+      shade(region, sun.x, sun.y, sun.z)
+      field.update(region.cover)
+      firstTime = false
+      maskHour = hours
+    }
+    if (Math.abs(hours - lastHour) > 0.25) {
+      if (busy) stale = true
+      pending = undefined
+      fade = 1
+    }
+    lastHour = hours
+    return night
+  }
+  const lantern = new Vector4(),
+    sweep = new Vector3()
+  let hasLight = false
+  function beacon(p?: { x: number; y: number; z: number }) {
+    hasLight = !!p
+    if (p) lantern.set(p.x, p.y, p.z, 0)
+  }
+  let night = 0
+  function weather(c: Climate, dt: number) {
+    if (Math.abs(c.hour - lastHour) > 0.004 || lastHour < 0) night = setTime(c.hour)
+    if (pending && fade >= 1) {
+      shadowField.update(pending)
+      pending = undefined
+      ;[activeField, shadowField] = [shadowField, activeField]
+      for (const mat of all)
+        if (mat.options.samplers.includes('field'))
+          mat.setTexture('field', activeField).setTexture('priorField', shadowField)
+      fade = 0
+    }
+    const distance = Math.abs(c.hour - maskHour)
+    if (!busy && !pending && distance >= 0.09) {
+      maskHour = c.hour
+      busy = true
+      castWorker.postMessage({ sun: sun.asArray(), region: initialized ? undefined : region })
+      initialized = true
+    }
+    fade = Math.min(1, fade + dt * (c.dayMinutes === 0 ? 4 : 1.3))
+    skyState.set(c.cloud, c.rain, c.fog, c.wet)
+    breeze.set(c.windX, c.windZ, c.driftX, c.driftZ)
+    if (hasLight) {
+      const range = Math.hypot(camera.position.x - lantern.x, camera.position.z - lantern.z)
+      lantern.w = Math.max(night, c.fog * 0.7, c.rain * 0.48) * Math.min(1, Math.max(0, (930 - range) / 290))
+      const angle = c.seconds * 0.41
+      sweep.set(Math.sin(angle), -0.073, Math.cos(angle)).normalize()
+    }
+    for (const mat of all)
+      mat
+        .setVector4('beacon', lantern)
+        .setVector3('sweep', sweep)
+        .setVector4('skyState', skyState)
+        .setVector4('breeze', breeze)
+        .setFloat('maskFade', fade)
+    return night
+  }
+  function surfaceChanged() {
+    reliefTex.update(region.relief)
+    pending = undefined
+    initialized = false
+    if (busy) stale = true
+    maskHour = -10
+    shadow.resetRefreshCounter()
+  }
+  function setQuality(q: Quality) {
+    const setting = presets[q]
+    const engine = scene.getEngine()
+    engine.setHardwareScalingLevel(setting.scale)
+    engine.resize()
+    mirror.resize({ width: setting.water, height: (setting.water * 9) / 16 })
+    shadow.resize(setting.shadow)
+    shadow.resetRefreshCounter()
+  }
+  function viewpoint(isMirror: boolean) {
+    for (const mat of all)
+      mat
+        .setVector3('eye', isMirror ? reflected.position : camera.position)
+        .setFloat('mirrorPass', isMirror ? 1 : 0)
+  }
+  mirror.onBeforeRenderObservable.add(() => viewpoint(true))
+  mirror.onAfterRenderObservable.add(() => viewpoint(false))
+  function update(seconds: number, changed: boolean) {
+    reflected.position.copyFrom(camera.position)
+    reflected.position.y *= -1
+    reflected.rotation.copyFrom(camera.rotation)
+    reflected.rotation.x *= -1
+    reflected.rotation.z *= -1
+    reflected.fov = camera.fov
+    lake.setMatrix('reflectionVP', reflected.getViewMatrix().multiply(reflected.getProjectionMatrix()))
+    if (changed || Vector3.DistanceSquared(center, camera.position) > 144) {
+      center.copyFrom(camera.position)
+      light.position.copyFrom(center).addInPlace(sun.scale(256))
+      light.setTarget(center)
+      const matrix = light.getViewMatrix(true).multiply(light.getProjectionMatrix(true))
+      for (const mat of all) mat.setMatrix('lightVP', matrix)
+      shadow.resetRefreshCounter()
+    }
+    for (const mat of all) mat.setFloat('clockTime', seconds)
+  }
+  Effect.ShadersStore.frontierFragmentShader = grade
+  const post = new PostProcess(
+    'film',
+    'frontier',
+    ['pixelSize'],
+    [],
+    1,
+    camera,
+    Texture.BILINEAR_SAMPLINGMODE,
+  )
+  post.onApply = (effect) => effect.setFloat2('pixelSize', 1 / post.width, 1 / post.height)
+  const lampOrigin = new Vector3(),
+    lampAxis = new Vector3(),
+    ship = new Vector3()
+  function setLamp(enabled: boolean, piloting: boolean, survey: boolean, landing: boolean) {
+    const reach = enabled ? (piloting ? 435 : 54) : 0
+    const yaw = camera.rotation.y
+    const pitch = piloting ? Math.max(0.264, camera.rotation.x + 0.142) : camera.rotation.x
+    lampAxis.set(Math.cos(pitch) * Math.sin(yaw), -Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw))
+    lampOrigin.copyFrom(piloting ? ship : camera.position)
+    if (piloting) lampOrigin.y -= 0.66
+    if (survey) lampAxis.set(0, -1, 0)
+    const downlight = piloting ? (survey ? 0 : landing ? 0.98 : 0.61) : 0
+    for (const mat of all)
+      mat
+        .setVector3('lampOrigin', lampOrigin)
+        .setVector3('lampAxis', lampAxis)
+        .setFloat('lampReach', reach)
+        .setFloat('downlight', downlight)
+  }
+  const wake = new Vector3()
+  function setWake(p: Vector3, heading: number, thrust: number) {
+    ship.copyFrom(p)
+    for (const mat of [lake, terrain, herbs]) {
+      mat.setVector3('ship', p)
+      mat.setVector3('rotorState', wake.set(Math.sin(heading), Math.cos(heading), thrust))
+    }
+  }
+  return {
+    terrain,
+    trees,
+    stands,
+    herbs,
+    rocks,
+    register,
+    surfaceChanged,
+    subsurface,
+    sun,
+    refreshShadows: () => shadow.resetRefreshCounter(),
+    paint: paint.update.bind(null, terrain),
+    highlight,
+    brush,
+    refinement,
+    weather,
+    beacon,
+    setLamp,
+    setQuality,
+    update,
+    aircraftMaterial,
+    structureMaterials,
+    setWake,
+  }
+}

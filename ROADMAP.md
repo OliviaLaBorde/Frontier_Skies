@@ -1,0 +1,92 @@
+# Frontier Skies roadmap
+
+| Stage | Objective | Status |
+| --- | --- | --- |
+| 1 · World and rendering | Deterministic wilderness, LOD terrain, trees and ground cover, lake, lighting, walking, free camera and diagnostics | Approved |
+| 2 · Aircraft and flight | Peregrine XV-7, Classic and Relaxed controls, sloped landings, three cameras, pilot handoff, instruments, sound and manual night lighting | Approved |
+| 3 · Modular construction | 17 parts, editable cabin, pad walkways, collision, lights, door controls, undo/redo and per-seed IndexedDB saves | Approved |
+| 4 · Living environment | Day cycle, weather, wind, spatial sound, six landmarks, minerals, field atlas and persistent journal | Approved |
+| 4.5A · Terrain tools | Persistent surface sculpting, local mesh refinement and a temporary volumetric bore study | Approved |
+| 4.5B · Interactive volumetric excavation | Persistent 3D cuts and backfill, level bores, walkable chambers and underground construction | Approved |
+| 4.5C · Materials and objects | Five paint finishes, paths, persistent tree and rock removal, filtered area clearing and restoration | Approved |
+| 4.5D · Underground environment | Daylight through excavations, rock-mounted lights, rain shelter, dust, drips and spatial sound | Approved |
+| 4.5E · Excavation refinement | Smooth, Polish, pinned planes, rectangular rooms and cylindrical cuts | Approved |
+| 4.6A · Mountain ecology | Slope, support, treeline, scree and exposed rock | Approved |
+| 4.6B · Architecture | 52 components, two editable assemblies, material library and searchable catalogue | Approved |
+| 4.6C · Furnishing | 100 objects, surface placement and three editable furnished buildings | Implemented. Awaiting review |
+| 4.6D · Infrastructure | VTOL hangars, landing aids and underground architecture | Awaiting authorization |
+| 4.6E · Lighting | Fixtures, local controls, switches and groups | Awaiting authorization |
+| 4.6F · Creative tools | Precise placement, selection and reusable blueprints | Awaiting authorization |
+| 4.7 · Wildlife | Ambient life and reactions to the explorer | Awaiting authorization |
+| 4.8 · Interactive facilities | Functional interiors, instruments and remote controls | Awaiting authorization |
+| 5 · Optimization and polish | Profiling, streaming, controls, saves, usability and final visual polish | Awaiting authorization |
+
+The free camera remains a separate inspection tool. Keep a separate authorization checkpoint after every stage.
+
+## Creative direction
+
+Build toward three player-made places in the same world. A warm timber and glass lakeside cabin should feel lived in. A remote summit observatory should work in snow and poor visibility. A concealed mountainside hangar should let the player fly in, park, walk through a furnished workshop and look back over the valley from the quarters above. Keep exploration voluntary, with no mandatory missions, combat, survival timers or resource grind.
+
+For each pass, check the existing saves, terrain edits, flight and walking interactions it touches. Record fixed-seed gameplay screenshots, renderer, hardware and frame times. Profile furnished scenes and light counts as the catalogue grows. Keep assets local, track sources and licenses in ASSETS.md and preserve stable identifiers across additions. Large collections may need multiple review passes.
+
+## 4.6 · World detail and creative expansion
+
+### A · Mountain ecology and natural object placement
+
+- Aim for lush cover through 15°, thinning forests at 15–25°, sparse smaller trees up to 35°, then sheltered scrub and fractured rock through 45°. Prefer bedrock on 45–60° cliffs and bare geology above 60°. Blend by elevation, exposure and terrain shape to avoid contour stripes.
+- Check the actual root and boulder footprints for support, including ledges and excavated edges. Favour scree at the foot of cliffs, integrate rock faces with the terrain and break up exposed ridges with weathering, strata and slope-sensitive snow.
+- Compare identical mountain, summit and valley views. Check that distant stands, shadows, collisions, clearing, restoration and edited ground agree. Preserve the base heights, seed sequence and saved removals.
+
+### B · Architectural pieces and materials
+
+The [lake house](screenshots/stage46b/gpu-exterior.jpg) is the review build. Place it from Assembly and try a different wall finish on each side. The [field kit](screenshots/stage46b/gpu-kit.jpg) keeps the original part order and shortcuts. See [STATUS.md](STATUS.md) for verification and limitations.
+
+- Separate shape, finish, tint and trim. Support different faces for the interior and exterior. Give surfaces distinct texture scale, roughness and reflectivity. Preserve older part IDs and accent colours. Introduce searchable categories and rendered thumbnails early.
+- Materials include brushed aluminium, painted steel, corrugated metal, structural and architectural concrete, natural and dark timber, stone, composite panels, grating, clear and smoked glass, rubber flooring and ceramic tile.
+- Add half and quarter walls, gables, angled and curved sections, corner and strip windows, full-height glazing, partitions and shutters. Include triangular and curved decks, triangular foundations, roof pitches, glass roofs, skylights, ridge caps, eaves, suspended ceilings and raised floors.
+- Include hinged, double sliding and glass doors, shutters, hatches and ladders. Add beams, braces, trusses, retaining walls, cable and glass railings, cladding and trim. Check roof joints, walkability and independent indoor and outdoor finishes on a lakeside cabin.
+
+### C · Furniture and decoration
+
+Target roughly 80–120 placeable objects across coherent collections. Use original models and well-licensed GLB assets with consistent real-world scale, pivots, texture budgets, sensible collision and placement on supporting surfaces.
+
+- Residential — beds and bunks, sofas, armchairs, dining sets, coffee tables, cabinets, wardrobes, shelving, rugs, blinds, curtains, kitchen counters, appliances, bathroom fixtures and planters.
+- Research — workstations, wall screens, terrain tables, server racks, communications gear, weather instruments, science equipment, control panels, dishes and antennas.
+- Industrial — benches, tools, lockers, racks, crates, containers, tanks, generators, machinery, ventilation, pipework and cable trays.
+- Personal — mugs, books, maps, packs, helmets, toolboxes, bottles, cases, framed artwork, photos, small plants and loose tools. Verify a furnished cabin, observatory and workshop at human eye level and after reload.
+
+The [field kit](screenshots/stage46c/gpu-home.jpg) now includes 20 Home, 12 Galley & bath, 18 Research, 20 Industrial, 18 Personal and 12 Decor objects. The [retreat](screenshots/stage46c/gpu-retreat.jpg), [observatory](screenshots/stage46c/gpu-observatory.jpg) and [workshop](screenshots/stage46c/gpu-workshop.jpg) are available under Assembly. The objects use original procedural meshes with shared finishes. Straight wall and worktop placement are available now. Broader editing tools remain in 4.6F and functional interactions in 4.8.
+
+### D · Aircraft and underground infrastructure
+
+- Size a functional retractable door and approach lane against the Peregrine with nacelle clearance. Add modular pad markings, numbers, guidance strips, runway edges, windsocks driven by local wind, maintenance platforms, refuelling props, floodlights, towers and warning beacons.
+- Match tunnel liners, reinforced arches, supports and concrete sections to Box and Cylinder cuts. Add blast doors, bulkheads, ducts, overhead pipes, conduits, emergency fixtures, directional signs, grated walkways and vertical access. Evaluate passenger and freight lifts as a separate mechanical task.
+- Verify a night approach in fog, opening and closing collision, parking and disembarking inside a mountain, then walking into lined tunnels after reloading the site.
+
+### E · Lighting and atmosphere
+
+- Recessed spots, LED strips, sconces, pendants, desk and floor lamps, fluorescent fixtures, exterior spots, ground lights, warning beacons, emergency red and indirect light.
+- Adjust colour, temperature, intensity and range. Add individual power, dusk activation, persistent groups and wall switches. Budget active lights by visibility and distance. Test a warm cabin beside a dark lake and a large illuminated hangar for flicker, light leaks and frame cost.
+
+### F · Construction usability and blueprints
+
+- Extend the catalogue with filters, favourites, a custom hotbar and an eyedropper that copies the selected part and finish. Support duplication, moving placed objects, fine positioning, free rotation, surface snapping to furniture, walls and ceilings, and repainting installed parts.
+- Add multi-selection and named local blueprints. Capture transforms relative to an anchor, contents, finishes and light groups. Preview, rotate, validate and undo a whole placement, remapping IDs on each copy. Test a furnished research module and illuminated landing pad at two sites.
+
+## 4.7 · Wildlife and environmental detail
+
+Start with circling alpine birds and flocks startled by approaching aircraft. Add meadow deer, shallow-water fish, butterflies, insects and nighttime fireflies where habitat and time permit. Stream activity near observers, keep density restrained and test reactions from the cockpit and on foot.
+
+## 4.8 · Interactive objects and facilities
+
+Support sitting, advancing time by sleeping, opening storage, adjusting blinds and using terminals. Connect weather stations and wall maps to existing simulation and journal data. Allow the pilot to operate a compatible hangar door remotely, with clearance checks and feedback. Verify persistence and safe return to walking or flight.
+
+## 5 · Optimization and polish
+
+Profile CPU, GPU, streaming, memory, draw calls, LOD and worst frame times on both renderers. Improve loading, quality presets, controller support, remapping, save management, flight, walking, building and minimal UI. Revisit all three reference builds and document remaining limits against the 60 FPS target.
+
+## Further ideas · Unscheduled
+
+- Water — terrain-following rivers and streams, waterfalls, waves, shallow transparency, docks, floating platforms, swimming and underwater exploration. Resolve how excavations, dams and terrain edits affect flow first.
+- Regional diversity — expand beyond Kestrel Basin with snowfields, autumn woods, temperate rainforest, rocky coasts, dry canyons, volcanic regions and wetlands, keeping existing seeds intact.
+- Photography — hide HUD, compose with free camera, field of view, depth of field and exposure, preview weather and time, capture high-resolution images and restore the original play state.

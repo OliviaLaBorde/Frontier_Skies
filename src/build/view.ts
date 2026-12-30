@@ -1,0 +1,296 @@
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
+import type { Mesh } from '@babylonjs/core/Meshes/mesh'
+import type { Scene } from '@babylonjs/core/scene'
+import type { Environment } from '../render/environment'
+import { Geometry } from '../render/geometry'
+import { covers, fixture, footing, incline, local, operable, slab, type Part } from './parts'
+import type { Motion } from './architecture'
+import { model, leaf } from './models'
+import type { Structures } from './structures'
+
+import { prints } from './furniture/prints'
+import { furnishing, stock } from './furniture/inventory'
+
+// Soft occlusion where a furnishing touches a flat support. Bake one quad
+// into the cell's transparent stream. Skip free-height and natural terrain.
+function contact(g: Geometry, site: Structures, p: Part) {
+  if (!furnishing(p.kind)) return
+  const { fit, w, d } = stock[p.kind]
+  if (fit !== 'floor' && fit !== 'small') return
+  for (const { part, boxes } of site.near(p.x, p.z, 0)) {
+    if (part === p || (!slab(part.kind) && !furnishing(part.kind) && part.kind !== 'bench')) continue
+    const support = boxes.find((b) => covers(b, p.x, p.z) && Math.abs(b.y + b.h * 0.5 - p.y) < 0.002)
+    if (!support) continue
+    // Use a small offset above rug fibres on decks. Keep tabletop shading
+    // within the bounds of the receiving board.
+    const floor = slab(part.kind),
+      y = p.y + (floor ? 0.016 : 0.0015)
+    const W = (p.rot % 2 ? d : w) * 0.5,
+      D = (p.rot % 2 ? w : d) * 0.5
+    const pad = Math.min(floor ? 0.34 : 0.078, 0.56 * Math.min(W, D))
+    const limit = (u: number, c: number, r: number) => (floor ? u : Math.min(c + r, Math.max(c - r, u)))
+    const a = limit(p.x - W - pad, support.x, support.w / 2),
+      b = limit(p.x + W + pad, support.x, support.w / 2)
+    const l = limit(p.z - D - pad, support.z, support.d / 2),
+      r = limit(p.z + D + pad, support.z, support.d / 2)
+    const airy = [
+      'chair',
+      'swivel',
+      'stool',
+      'writingDesk',
+      'coffee',
+      'dining',
+      'labTable',
+      'workbench',
+      'telescope',
+      'roundTable',
+    ].includes(p.kind)
+    const color =
+      (Math.round((255 * (W - pad * 0.8)) / (W + pad)) << 16) |
+      (Math.round((255 * (D - pad * 0.8)) / (D + pad)) << 8)
+    g.quad([a, y, l], [b, y, l], [b, y, r], [a, y, r], color, airy ? -0.32 : -0.52, [
+      (a - p.x) / (W + pad),
+      (l - p.z) / (D + pad),
+      (b - a) / (W + pad),
+      (r - l) / (D + pad),
+    ])
+    return
+  }
+}
+function signs(scene: Scene) {
+  const t = new DynamicTexture('site labels', { width: 2048, height: 1024 }, scene, true)
+  const ctx = t.getContext() as CanvasRenderingContext2D
+  prints(ctx)
+  ctx.scale(2, 1)
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = '#1d2933'
+    ctx.fillRect(0, i * 128, 512, 128)
+    ctx.fillStyle = i === 3 ? '#ffb244' : '#e4eae9'
+    ctx.textAlign = 'center'
+    ctx.font = 'bold 54px Consolas,monospace'
+    ctx.fillText(['//  ACCESS  //', 'FS  |  04', '//  OPEN  //', 'VTOL   12 M'][i], 256, i * 128 + 83)
+    for (const x of [10, 491]) {
+      ctx.fillStyle = '#efb458'
+      ctx.fillRect(x, i * 128 + 18, 9, 92)
+    }
+  }
+  ctx.translate(0, 512)
+  ctx.fillStyle = '#082330'
+  ctx.fillRect(0, 0, 512, 512)
+  ctx.fillStyle = '#95fbef'
+  ctx.textAlign = 'left'
+  ctx.font = 'bold 16px Consolas,monospace'
+  ctx.fillText('▲  FRONTIER   /   FIELD TERMINAL', 21, 32)
+  ctx.fillStyle = '#e3b066'
+  ctx.fillText('FS–04', 439, 32)
+  ctx.strokeStyle = '#366674'
+  ctx.lineWidth = 1.5
+  for (let i = 0; i <= 10; i++) {
+    ctx.beginPath()
+    ctx.moveTo(18, 54 + i * 20)
+    ctx.lineTo(323, 54 + i * 20)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(18 + i * 30, 54)
+    ctx.lineTo(18 + i * 30, 254)
+    ctx.stroke()
+  }
+  ctx.strokeStyle = '#65c3bf'
+  ctx.lineWidth = 2
+  for (let i = 0; i < 9; i++) {
+    ctx.beginPath()
+    for (let j = 0; j <= 300; j += 3)
+      ctx.lineTo(18 + j, 217 - i * 12 + Math.sin(j * 0.039 + i * 0.295) * 21 + Math.sin(j * 0.091) * 7)
+    ctx.stroke()
+  }
+  ctx.fillStyle = '#9eadb4'
+  for (let i = 0; i < 4; i++) {
+    const y = 76 + i * 49
+    ctx.fillText(['LINK', 'SIGNAL', 'STORAGE', 'POWER'][i], 349, y)
+    for (let j = 0; j < 11; j++) {
+      ctx.fillStyle = j > 9 - i ? '#335064' : i === 2 ? '#efa766' : '#85eadd'
+      ctx.fillRect(349 + j * 13, y + 9, 10, 8)
+    }
+    ctx.fillStyle = '#adc5c9'
+  }
+  t.update(false)
+  return t
+}
+export function constructionView(scene: Scene, env: Environment, site: Structures) {
+  const materials = env.structureMaterials(signs(scene))
+  let revision = -1,
+    ghost: Mesh | undefined,
+    ghostKey = '',
+    rigidGhost: Mesh | undefined,
+    rigidKey = '',
+    lightKey = ''
+  const groupCache = new Map<string, { pieces: Part[]; meshes: Mesh[] }>()
+  const doors = new Map<string, { leaves: { mesh: Mesh; pose: Motion }[]; open: number; part: Part }>()
+  let lights: Part[] = []
+  const valid = new Vector3(0.25, 1, 0.8),
+    invalid = new Vector3(1, 0.23, 0.13)
+  function preview(items: Part[], reason: string) {
+    const key = JSON.stringify(items)
+    materials.ghost.setVector3('guide', reason ? invalid : valid)
+    if (key === ghostKey) return
+    ghostKey = key
+    ghost?.dispose()
+    ghost = undefined
+    // Only the foundation piers and approach change shape over terrain.
+    // Move the rest of a furnished preview as one mesh while aiming.
+    const rigid: Part[] = [],
+      fitted: Part[] = []
+    const furnished = items.some((p) => furnishing(p.kind))
+    for (const p of items) {
+      if (furnished && !footing(p.kind) && !incline(p.kind)) rigid.push(p)
+      else fitted.push(p)
+    }
+    const origin = rigid[0]
+    const shape = rigid
+      .map((p) =>
+        [
+          p.kind,
+          p.rot,
+          p.rise,
+          (p.x - origin.x).toFixed(4),
+          (p.y - origin.y).toFixed(4),
+          (p.z - origin.z).toFixed(4),
+        ].join(','),
+      )
+      .join('|')
+    if (shape !== rigidKey) {
+      rigidKey = shape
+      rigidGhost?.dispose()
+      rigidGhost = undefined
+      if (origin) {
+        const mesh = new Geometry()
+        for (const p of rigid)
+          model(
+            mesh,
+            mesh,
+            { ...p, x: p.x - origin.x, y: p.y - origin.y, z: p.z - origin.z },
+            site.sample,
+            true,
+          )
+        rigidGhost = mesh.mesh('furnishings preview', scene, materials.ghost)
+        rigidGhost.alphaIndex = 5
+      }
+    }
+    if (rigidGhost) rigidGhost.position.set(origin.x, origin.y, origin.z)
+    if (!fitted.length) return
+    const g = new Geometry()
+    for (const p of fitted) model(g, g, p, site.sample, true)
+    ghost = g.mesh('placement', scene, materials.ghost)
+    ghost.alphaIndex = 5
+  }
+  function sync() {
+    revision = site.revision
+    const groups = new Map<string, Part[]>()
+    lights = []
+    for (const { part: p } of site.entries.values()) {
+      const key = Math.floor(p.x / 16) + ',' + Math.floor(p.z / 16)
+      if (!groups.has(key)) groups.set(key, [])
+      groups.get(key)!.push(p)
+      if (fixture(p.kind) && p.active) lights.push(p)
+    }
+    const previous = new Map([...doors].map(([id, d]) => [id, d.open]))
+    for (const [key, old] of groupCache) {
+      const parts = groups.get(key)
+      if (parts && parts.length === old.pieces.length && parts.every((p, i) => p === old.pieces[i])) continue
+      old.meshes.forEach((m) => m.dispose())
+      for (const part of old.pieces) doors.delete(part.id)
+      groupCache.delete(key)
+    }
+    for (const [key, pieces] of groups)
+      if (!groupCache.has(key)) {
+        const g = new Geometry(),
+          glass = new Geometry()
+        const moving: Mesh[] = []
+        for (const part of pieces) {
+          if (!operable(part.kind)) {
+            model(g, glass, part, site.sample)
+            contact(glass, site, part)
+            continue
+          }
+          const tracks: { solid: Geometry; pane: Geometry; pose: Motion }[] = []
+          model(g, glass, part, site.sample, false, (pose) => {
+            const solid = new Geometry(),
+              pane = new Geometry()
+            tracks.push({ solid, pane, pose })
+            return [solid, pane]
+          })
+          if (part.kind === 'door')
+            for (const side of [-1, 1])
+              tracks.push({
+                solid: leaf(side, part),
+                pane: new Geometry(),
+                pose: (t) => ({ x: side * (0.451 + 0.915 * t) }),
+              })
+          const leaves: { mesh: Mesh; pose: Motion }[] = []
+          for (const { solid, pane, pose } of tracks)
+            for (const geo of [solid, pane]) {
+              if (!geo.indices.length) continue
+              const mesh = geo.mesh(
+                part.kind + ' leaf',
+                scene,
+                geo === solid ? materials.solid : materials.glass,
+              )
+              materials.attach(mesh)
+              moving.push(mesh)
+              leaves.push({ mesh, pose })
+            }
+          doors.set(part.id, { part, leaves, open: previous.get(part.id) ?? Number(part.active) })
+        }
+        const meshes = [g.mesh('outpost ' + key, scene, materials.solid)]
+        if (glass.indices.length) meshes.push(glass.mesh('glazing ' + key, scene, materials.glass))
+        meshes.forEach((m) => {
+          materials.attach(m)
+          m.freezeWorldMatrix()
+        })
+        groupCache.set(key, { pieces, meshes: meshes.concat(moving) })
+      }
+  }
+  function update(eye: Vector3, dt: number) {
+    let dirty = revision !== site.revision
+    const rebuilt = dirty
+    if (dirty) sync()
+    for (const d of doors.values()) {
+      const p = d.part,
+        target = p.active ? 1 : 0
+      if (!rebuilt && target === d.open) continue
+      if (target !== d.open) {
+        d.open += Math.sign(target - d.open) * Math.min(dt * 2.7, Math.abs(target - d.open))
+        dirty = true
+      }
+      const t = d.open * d.open * (3 - 2 * d.open)
+      for (const { mesh, pose } of d.leaves) {
+        const { x = 0, y = 0, z = 0, angle = 0, sx = 1, sy = 1 } = pose(t)
+        const v = local(p, x, y, z)
+        mesh.position.set(v.x, v.y, v.z)
+        mesh.rotation.y = (p.rot * Math.PI) / 2 + angle
+        mesh.isVisible = sx * sy > 0.001
+        mesh.scaling.set(Math.max(0.001, sx), Math.max(0.001, sy), 1)
+      }
+    }
+    const dist = (p: Part) => (eye.x - p.x) ** 2 + (eye.y - p.y) ** 2 + (eye.z - p.z) ** 2
+    const closest = lights
+      .filter((p) => dist(p) < 14400)
+      .sort((a, b) => dist(a) - dist(b))
+      .slice(0, 6)
+    const key = closest.map((p) => p.id).join(':')
+    if (key !== lightKey || dirty) {
+      lightKey = key
+      materials.fixtures(
+        closest.map((p) => ({
+          x: p.x,
+          y: p.y + (p.kind === 'lamp' ? -0.28 : 0.96),
+          z: p.z,
+          warm: p.kind === 'lamp',
+        })),
+      )
+    }
+    return dirty
+  }
+  return { preview, update, materials }
+}

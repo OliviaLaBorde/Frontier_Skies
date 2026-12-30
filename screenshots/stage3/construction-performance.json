@@ -1,0 +1,30 @@
+[
+  {
+    "renderer": "WebGPU",
+    "label": "walkway preview",
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  },
+  {
+    "renderer": "WebGPU",
+    "label": "landed outpost",
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  },
+  {
+    "renderer": "WebGL 2",
+    "label": "walkway preview",
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 17.1
+  },
+  {
+    "renderer": "WebGL 2",
+    "label": "landed outpost",
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.8
+  }
+]

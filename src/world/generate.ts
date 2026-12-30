@@ -1,0 +1,125 @@
+import { geography, ground, HALF, SIZE, STEP, START, type Region, slope } from './field.ts'
+import { relief } from './relief.ts'
+import { clamp, noise, random, smooth } from './noise.ts'
+import { treeSize, canopyWeight } from './ecology.ts'
+
+export function generate(seed: number): Region {
+  const heights = new Float32Array(SIZE * SIZE)
+  const cover = new Uint8Array(SIZE * SIZE * 4)
+  const shape = geography(seed),
+    n = noise(seed + 158)
+  for (let j = 0, k = 0; j < SIZE; j++)
+    for (let i = 0; i < SIZE; i++, k++) heights[k] = shape(i * STEP - HALF, j * STEP - HALF)
+
+  const trees: number[] = []
+  const rng = random(seed + 735)
+  function plant(x: number, z: number, h: number, variant: number) {
+    x = Math.fround(x)
+    z = Math.fround(z)
+    const y = ground(heights, x, z)
+    if (y < 2.4) return
+    h = treeSize(heights, seed, x, z, y, h)
+    if (!h) return
+    trees.push(x, y, z, h, variant)
+    const u = (x + HALF) / STEP,
+      v = (z + HALF) / STEP
+    for (let j = Math.max(0, Math.floor(v) - 2); j <= Math.min(SIZE - 1, v + 2); j++)
+      for (let i = Math.max(0, Math.floor(u) - 2); i <= Math.min(SIZE - 1, u + 2); i++) {
+        const k = 4 * (i + j * SIZE) + 2
+        cover[k] = Math.max(
+          cover[k],
+          230 * clamp(1 - (((u - i) ** 2 + (v - j) ** 2) * 0.018 * 900) / (h * h)),
+        )
+      }
+  }
+
+  for (let j = 0, k = 0; j < SIZE; j++)
+    for (let i = 0; i < SIZE; i++, k++) {
+      const x = i * STEP - HALF,
+        z = j * STEP - HALF,
+        y = heights[k]
+      cover[k * 4] = clamp(0.5 + y / 64) * 255
+      if (y < 1 || y > 503) continue
+      const grade = slope(heights, x, z)
+      const t = n(x / 228, z / 255) + 0.5 * n(x / 78, z / 93) + 0.27 * n(x / 32, z / 36)
+      const line = 299 + 48 * n(x / 270, z / 333)
+      const clearing = Math.min(
+        smooth(77, 141, Math.hypot(x + 646, z + 815)),
+        smooth(70, 121, Math.hypot(x - 771, z + 162)),
+      )
+      const sight = Math.abs(x - START.x - 0.31 * (z - START.z)) - Math.max(0, z - START.z) * 0.55
+      const view = Math.max(smooth(15, 43, sight), smooth(182, 269, z - START.z), smooth(0, 53, START.z - z))
+      const forest = smooth(1.6, 7, y) * smooth(line, line - 99, y) * smooth(1, 0.42, grade) * view * clearing
+      const density = forest * (0.089 + 0.9 * smooth(-0.32, 0.29, t))
+      // Keep the original draw schedule for all seeded candidates. Only
+      // the ground tint and final, jittered placements use the new filter.
+      cover[k * 4 + 1] = 255 * density * canopyWeight(grade)
+      if (i < SIZE - 1 && j < SIZE - 1 && rng() < density * 0.7) {
+        const height = (6 + 12 * rng() + 3 * density) * (1 - 0.35 * smooth(210, 425, y))
+        plant(x + 0.25 + 3.5 * rng(), z + 0.25 + 3.5 * rng(), height, rng())
+      }
+    }
+  for (const [dx, dz, h] of [
+    [-5, 15, 12],
+    [-11, 22, 19],
+    [-13, 12, 11],
+    [22, 14, 14],
+    [32, 22, 20],
+    [27, 21, 11],
+    [40, 45, 22],
+    [-19, 51, 19],
+    [-24, 54, 13],
+    [-22, 48, 10],
+    [-18, 63, 9],
+    [73, 62, 18],
+    [69, 65, 12],
+  ])
+    plant(START.x + dx, START.z + dz, h, rng())
+  return { seed, relief: relief(heights), heights, cover, trees: new Float32Array(trees) }
+}
+
+// Sweep orthogonal to the dominant sunlight axis. Carry the upstream horizon
+// down one row at a time, interpolating between the two neighboring rays.
+export function shade(region: Region, sx: number, sy: number, sz: number) {
+  const { heights, trees, cover } = region
+  const row = Math.abs(sz) > Math.abs(sx)
+  const major = row ? sz : sx,
+    minor = row ? sx : sz
+  const rise = (STEP * sy) / Math.max(0.001, Math.abs(major))
+  const shift = minor / Math.max(0.001, Math.abs(major))
+  let prev = new Float32Array(SIZE).fill(-1000),
+    next = new Float32Array(SIZE)
+  for (let j = 0; j < SIZE; j++) {
+    const a = major > 0 ? SIZE - 1 - j : j
+    for (let i = 0; i < SIZE; i++) {
+      const k = row ? a * SIZE + i : i * SIZE + a
+      const p = clamp(i + shift, 0, SIZE - 1),
+        l = Math.floor(p),
+        r = Math.min(SIZE - 1, l + 1)
+      const horizon = prev[l] + (prev[r] - prev[l]) * (p - l) - rise
+      next[i] = Math.max(heights[k], horizon)
+      cover[k * 4 + 3] = 255 * smooth(0, 9, horizon - heights[k])
+    }
+    ;[prev, next] = [next, prev]
+  }
+  // Sample the projected crowns for middle and far-field forest shadows.
+  for (let i = 0; i < trees.length; i += 5) {
+    if (trees[i + 1] < -100) continue
+    const x = trees[i],
+      z = trees[i + 2],
+      h = trees[i + 3]
+    const span = h / Math.max(0.19, sy)
+    for (let s = span * 0.16; s < span; s += 3) {
+      const u = (x - sx * s + HALF) / STEP,
+        v = (z - sz * s + HALF) / STEP
+      const a = Math.floor(u),
+        b = Math.floor(v)
+      if (a < 0 || a >= SIZE - 1 || b < 0 || b >= SIZE - 1) continue
+      for (let j = b; j <= b + 1; j++)
+        for (let l = a; l <= a + 1; l++) {
+          const k = (j * SIZE + l) * 4 + 3
+          cover[k] = Math.max(cover[k], 235 * clamp(1 - ((l - u) ** 2 + (j - v) ** 2) * 0.71))
+        }
+    }
+  }
+}

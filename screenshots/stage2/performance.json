@@ -1,0 +1,74 @@
+[
+  {
+    "renderer": "WebGPU",
+    "label": "overlook",
+    "frames": 126,
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  },
+  {
+    "renderer": "WebGPU",
+    "label": "running",
+    "frames": 144,
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  },
+  {
+    "renderer": "WebGPU",
+    "label": "aerial",
+    "frames": 202,
+    "fps": 59.4,
+    "p95": 16.8,
+    "worst": 50
+  },
+  {
+    "renderer": "WebGPU",
+    "label": "forest",
+    "frames": 108,
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  },
+  {
+    "renderer": "WebGPU",
+    "label": "low traverse",
+    "frames": 354,
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  },
+  {
+    "renderer": "WebGL 2",
+    "label": "overlook",
+    "frames": 126,
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  },
+  {
+    "renderer": "WebGL 2",
+    "label": "running",
+    "frames": 144,
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.8
+  },
+  {
+    "renderer": "WebGL 2",
+    "label": "aerial",
+    "frames": 204,
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  },
+  {
+    "renderer": "WebGL 2",
+    "label": "forest",
+    "frames": 108,
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.9
+  }
+]

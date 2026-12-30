@@ -1,0 +1,123 @@
+import type { Site } from './sites.ts'
+import { HALF } from '../world/field.ts'
+import type { XYZ } from '../build/parts.ts'
+export type Pin = { x: number; z: number; label: string }
+export type RecordBook = { visited: string[]; samples: string[]; pin: Pin | null }
+export function bearing(from: { x: number; z: number }, to: { x: number; z: number }) {
+  const x = to.x - from.x,
+    z = to.z - from.z
+  const degrees = (360 + Math.round((Math.atan2(x, z) * 180) / Math.PI)) % 360
+  return { degrees, distance: Math.hypot(x, z) }
+}
+export const distanceText = (n: number) => (n >= 1000 ? (n / 1000).toFixed(2) + ' km' : Math.round(n) + ' m')
+export const degreesText = (n: number) => String(n).padStart(3, '0') + '°'
+export class Journal {
+  readonly visited = new Set<string>()
+  readonly samples = new Set<string>()
+  readonly sites: Site[]
+  pin: Pin | null = null
+  storage = 'Saved locally'
+  save: (value: RecordBook) => void
+  constructor(sites: Site[], save: (s: RecordBook) => void = () => {}, data?: Partial<RecordBook>) {
+    this.sites = sites
+    this.save = save
+    for (const site of sites) {
+      if (Array.isArray(data?.visited) && data.visited.includes(site.id)) this.visited.add(site.id)
+      if (Array.isArray(data?.samples) && data.samples.includes(site.id)) this.samples.add(site.id)
+    }
+    const p = data?.pin
+    if (
+      p &&
+      typeof p.label === 'string' &&
+      Number.isFinite(p.x) &&
+      Number.isFinite(p.z) &&
+      Math.max(Math.abs(p.x), Math.abs(p.z)) <= HALF
+    )
+      this.pin = p
+  }
+  private record() {
+    this.save({ visited: [...this.visited], samples: [...this.samples], pin: this.pin })
+  }
+  mark(pin: Pin | null) {
+    this.pin = pin
+    this.record()
+  }
+  discover(p: XYZ) {
+    for (const site of this.sites) {
+      if (
+        !this.visited.has(site.id) &&
+        Math.hypot(p.x - site.x, p.z - site.z) < 79 &&
+        Math.abs(p.y - site.y) < 112
+      ) {
+        this.visited.add(site.id)
+        this.record()
+        return site
+      }
+    }
+  }
+  nearby(p: XYZ) {
+    return this.sites.find(
+      (s) =>
+        !this.samples.has(s.id) &&
+        Math.hypot(s.sample.x - p.x, s.sample.z - p.z) < 5.2 &&
+        Math.abs(p.y - s.sample.y) < 4.7,
+    )
+  }
+  collect(p: XYZ) {
+    const s = this.nearby(p)
+    if (s) {
+      this.visited.add(s.id)
+      this.samples.add(s.id)
+      this.record()
+    }
+    return s
+  }
+}
+export async function openJournal(seed: number, sites: Site[]) {
+  const key = 'kestrel:v1:' + seed
+  let database: IDBDatabase | undefined
+  try {
+    const db = (database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('FrontierSurvey', 1)
+      req.onupgradeneeded = () => req.result.createObjectStore('journal')
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = req.onblocked = () => reject(new Error('Journal unavailable'))
+    }))
+    const value = await new Promise<RecordBook>((resolve, reject) => {
+      const req = db.transaction('journal').objectStore('journal').get(key)
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+    window.addEventListener('pagehide', (e) => {
+      if (!e.persisted) db.close()
+    })
+    db.onversionchange = () => db.close()
+    let sequence = 0
+    const book: Journal = new Journal(
+      sites,
+      (next) => {
+        book.storage = 'Saving…'
+        const seq = ++sequence
+        try {
+          const tx = db.transaction('journal', 'readwrite')
+          tx.oncomplete = () => {
+            if (seq === sequence) book.storage = 'Saved locally'
+          }
+          tx.onabort = () => {
+            if (seq === sequence) book.storage = 'Save failed'
+          }
+          tx.objectStore('journal').put(next, key)
+        } catch {
+          book.storage = 'Save failed'
+        }
+      },
+      value,
+    )
+    return book
+  } catch {
+    database?.close()
+    const book = new Journal(sites)
+    book.storage = 'Session only'
+    return book
+  }
+}

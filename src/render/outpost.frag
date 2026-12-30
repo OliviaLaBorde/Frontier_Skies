@@ -1,0 +1,231 @@
+varying vec3 pos;
+varying vec3 N;
+varying vec3 localPos;
+varying vec4 coating;
+varying vec2 atlasUV;
+uniform sampler2D labels;
+uniform sampler2D cliffTex;
+uniform vec3 guide;
+// Filter stripes by their screen footprint. Once a feature is smaller than
+// a pixel, its coverage tends to zero instead of blinking on and off.
+float stripe(float d,float halfWidth,float pixel){
+  return sat((halfWidth-abs(d))/pixel+.5)*min(1.,2.*halfWidth/pixel);
+}
+float rectangle(vec2 p,vec2 extent,float pixel){
+  return stripe(p.x,extent.x,pixel)*stripe(p.y,extent.y,pixel);
+}
+vec3 deckPaint(vec2 p,float kind,vec3 accent,vec3 label,float pixel){
+  bool pad=kind>1.035;
+  bool roof=kind>1.025&&!pad;
+  bool slats=kind>1.015&&kind<1.025;
+  float radius=pad?6.:2.;
+  float tile=(radius-.11)/(pad?3.:2.);
+  vec2 q=abs(p);
+  float edge=radius-max(q.x,q.y);
+  vec2 cell=abs(fract(p/tile)-.5)*tile;
+  float seam=tile*.5-max(cell.x,cell.y);
+  float line=stripe(seam,.0075,pixel);
+  vec3 steel=vec3(.271,.329,.384);
+  float variant=mix(step(1.5,mod(dot(floor(p/tile),vec2(1.))+4.,3.)),.333,smoothstep(.22,.85,pixel));
+  vec3 body=mix(vec3(.518,.533,.529),vec3(.463,.49,.486),variant);
+  if(roof){
+    body=mix(vec3(.176,.271,.341),vec3(.29,.36,.404),stripe(seam,.024,pixel));
+    float bus=stripe(min(cell.y,abs(cell.y-.212)),.0065,pixel)*stripe(cell.x,.426,pixel);
+    body=mix(body,vec3(.45,.54,.59),bus);
+  }else if(slats){
+    float vent=stripe(mod(cell.y+.0555,.111)-.0555,.012,pixel);
+    vent*=rectangle(cell,vec2(.393,.37),pixel)*(1.-smoothstep(.05,.125,pixel));
+    body=mix(vec3(.325,.365,.369),vec3(.09,.13,.17),vent);
+  }else if(pad)body=vec3(.349,.4,.42);
+  body=mix(body,steel,line);
+  body=mix(body,vec3(.58,.64,.67),stripe(edge-.061,.055,pixel));
+  vec2 bolt=q-(radius-.199);
+  body=mix(body,vec3(.161,.208,.239),rectangle(bolt,vec2(.0795),pixel));
+  body=mix(body,vec3(.58,.64,.67),rectangle(bolt,vec2(.037),pixel));
+  if(pad){
+    float r=length(p);
+    float dash=fract(atan(p.y,p.x+.00001)*5.092958);
+    float mask=stripe(r-4.94,.07,pixel)*stripe(dash-.333,.333,pixel*.033);
+    body=mix(body,accent,mask);
+    float h=max(rectangle(vec2(q.x-.761,q.y),vec2(.193,1.73),pixel),
+                rectangle(q,vec2(.595,.18),pixel));
+    body=mix(body,vec3(.847,.859,.831),max(h,stripe(r-4.62,.1,pixel)));
+    body=mix(body,vec3(.96,.706,.353),rectangle(q-vec2(0.,3.38),vec2(.095,.55),pixel));
+    body=mix(body,label,rectangle(q-vec2(0.,2.64),vec2(.77,.19),pixel)*(1.-smoothstep(.027,.12,pixel)));
+  }
+  return pad?body:body*accent;
+}
+void main(){
+  vec3 n=normalize(N);
+  vec3 v=normalize(eye-pos);
+  if(dot(v,n)<0.)n=-n;
+  float facing=sat(dot(v,n));
+  float rim=pow(1.-facing,4.);
+  #ifdef PREVIEW
+    vec3 grid=abs(fract(pos+.5)-.5)/max(fwidth(pos),vec3(.0001));
+    grid+=step(vec3(.97),abs(n))*500.;
+    float line=1.-smoothstep(.22,1.52,min(min(grid.x,grid.y),grid.z));
+    float band=.5+.5*cos(pos.y*24.-clockTime*2.7);
+    float light=.38+.44*abs(dot(n,sun))+.09*band+.32*line;
+    gl_FragColor=vec4(guide*light+vec3(.08)*line,.23+rim*.28+line*.23+band*.046);
+    return;
+  #endif
+  bool clipped=mirrorPass>.5&&pos.y<0.;
+  vec4 sky=daylight(pos,n,0.);
+  float shelter=1.-sky.g;
+  float exposure=.028+.972*sky.r;
+  vec3 r=reflect(-v,n);
+  float metalness=coating.a;
+  vec3 base=coating.rgb;
+  vec3 reflected=mix(vec3(.115,.18,.21),horizon(r),smoothstep(-.09,.11,r.y));
+  reflected=mix(reflected,vec3(.168,.325,.52),sat(r.y));
+  float clouds=noise2(r.xz/(.17+abs(r.y))*4.5+9.);
+  reflected+=smoothstep(.5,.82,clouds)*.21;
+  float shine=sat(dot(normalize(sun+v),n));
+  #ifdef GLASS
+    float smoke=step(.65,metalness);
+    vec3 tint=base*.21+reflected*(.48+rim*.43-.21*smoke);
+    tint=tint*exposureTint()+solar()*pow(shine,154.)*.78;
+    tint=tint*exposure+base*siteLight(pos,n)*shelter*.48;
+    gl_FragColor=vec4(atmosphere(tint,pos),.22+.42*rim+.32*smoke);
+    if(metalness<0.){
+      vec2 q=max(abs(atlasUV)-base.xy,vec2(0.))/(1.-base.xy);
+      float mask=1.-smoothstep(0.,1.,length(q));
+      gl_FragColor=vec4(.012,.016,.022,-metalness*mask*(1.-smoothstep(8.,16.,length(eye-pos))));
+    }
+    if(clipped)discard;
+    return;
+  #endif
+  float detail=noise2(pos.xz*142.+vec2(1.,.6)*pos.y*157.);
+  float weather=noise2((pos.xz+pos.y*.88)*1.57);
+  vec2 uv=abs(n.y)>.5?pos.xz:vec2(abs(n.x)>.5?pos.z:pos.x,pos.y);
+  // Keep derivatives and texture reads outside material-dependent control flow.
+  float pixel=max(.0001,length(fwidth(atlasUV))*.7071);
+  vec2 signUV=vec2(.5+atlasUV.x/1.54,.437+(2.64-abs(atlasUV.y))*.321);
+  vec3 mark=texture2D(labels,(metalness>1.035?signUV:atlasUV)*vec2(.5,1.)).rgb;
+  float timber= noise2(uv*vec2(237.,3.1));
+  float footprint=max(.0001,length(fwidth(uv))*.7071);
+  if(metalness>2.){
+    // Architectural skins use world metres, so joints align across modules.
+  }else if(metalness>1.){
+    base=deckPaint(atlasUV,metalness,base,mark,pixel);
+    metalness=metalness>1.025&&metalness<1.035?.32:.16;
+  }else if(metalness>.95)base=mark;
+  else if(metalness>.54&&metalness<.6){
+    float thread=1.-smoothstep(.001,.009,footprint);
+    base*=.91+.13*weather+.13*detail+.055*thread*(sin(uv.x*847.)+cos(uv.y*767.));
+  }else if(metalness>.45&&metalness<.54){
+    base*=.66+.67*timber;
+  }else if(metalness>.1&&metalness<.22){
+    vec2 d=abs(fract(uv*23.)-.5);
+    base*=1.-.18*(1.-smoothstep(.065,.14,length(d)))*(1.-smoothstep(2.,8.,length(eye-pos)));
+  }
+  base*=.907+.087*weather+.108*detail;
+  float flake=noise2(uv*vec2(.71,3.55)+5.3);
+  vec3 crag=texture2D(cliffTex,uv*.098).rgb;
+  vec3 strata=texture2D(cliffTex,uv*vec2(.036,.052)).rgb;
+  float rough=.6;
+  float spec=.36;
+  vec2 grainUV=uv.yx;
+  float fibre=noise2(grainUV*vec2(3.,128.));
+  float woodWarp=noise2(grainUV*vec2(.91,11.));
+  float ring=noise2(vec2(grainUV.x*1.65,grainUV.y*37.+woodWarp*1.7));
+  float mortar=noise2(uv*vec2(4.8,14.));
+  if(metalness>2.){
+    float id=metalness-2.;
+    float nearFade=1.-smoothstep(.014,.086,footprint);
+    if(id<1.5){
+      base*=.84+.31*fibre;
+      rough=.25;spec=.94;
+    }else if(id<2.5){
+      rough=.35;spec=.76;
+      base*=.97+detail*.07;
+    }else if(id<3.5){
+      float rib=cos(uv.x*39.2699);
+      base*=1.+(.14*rib-.19*smoothstep(.68,.97,rib))*(1.-smoothstep(.035,.156,footprint));
+      rough=.36;spec=.73;
+    }else if(id<5.5){
+      bool fair=id>4.5;
+      vec2 form=abs(fract(uv/vec2(2.,1.5)+.5)-.5)*vec2(2.,1.5);
+      float line=stripe(min(1.-form.x,.75-form.y),.004,footprint);
+      float tie=stripe(length(form-vec2(.78,.53)),.024,footprint);
+      float pores=smoothstep(.74,.96,detail)*nearFade;
+      base*=.85+.24*weather+.09*detail-.16*line-.44*tie-.44*pores;
+      if(!fair)base*=.69+.63*crag.g+.14*mortar;
+      spec=.19;rough=.84;
+    }else if(id<7.5){
+      // Staggered boards, variable heartwood, long fibres and wavy growth rings.
+      float width=id<6.5?.167:.227;
+      float row=floor(grainUV.y/width);
+      float phase=fract(row*.61803);
+      float joint=min(abs(fract(grainUV.y/width+.5)-.5)*width,
+                      abs(fract(grainUV.x/3.73+phase)-.5)*3.73);
+      float band=1.-smoothstep(.038,.19,footprint);
+      float streak=(ring-.5)*.36+(fibre-.5)*.29+(woodWarp-.5)*.2;
+      base*=1.+streak+band*((phase-.5)*.24-.59*stripe(joint,.0038,footprint)+.11*stripe(joint-.008,.003,footprint));
+      base.b*=.9+.2*woodWarp;
+      spec=id<6.5?.24:.41;rough=id<6.5?.65:.44;
+    }else if(id<8.5){
+      float offset=floor(uv.y/.3)*.371;
+      vec2 unit=vec2(.72,.3);
+      vec2 course=uv+vec2(offset,0.)+vec2(mortar,weather)*.019;
+      vec2 gap=abs(fract(course/unit+.5)-.5)*unit;
+      float line=stripe(min(gap.x,gap.y),.009,footprint);
+      float fleck=fract(dot(floor(course/unit),vec2(.617,.417)));
+      base*=.41+crag*.94+strata*.41+.17*(fleck-.5)*(1.-smoothstep(.05,.23,footprint));
+      base=mix(base,vec3(.17,.16,.145),line*.81);
+      rough=.95;spec=.13;
+    }else if(id<9.5){
+      vec2 gap=abs(fract(uv/vec2(1.,1.5)+.5)-.5)*vec2(1.,1.5);
+      base*=1.-.53*stripe(min(gap.x,gap.y),.007,footprint)-.48*stripe(length(gap-.047),.012,footprint);
+      rough=.37;spec=.55;
+    }else if(id<10.5){
+      vec2 cell=abs(fract(uv/vec2(.048,.137))-.5)*vec2(.048,.137);
+      float slot=rectangle(cell,vec2(.017,.059),footprint);
+      base*=mix(1.-slot*.83,.5,smoothstep(.013,.053,footprint));
+      rough=.51;spec=.74;
+    }else if(id<11.5){
+      float lug=length(fract(uv/.045)-.5)*.045;
+      base*=.9+.28*stripe(lug,.014,footprint)*nearFade;
+      rough=.96;spec=.08;
+    }else{
+      vec2 cell=abs(fract(uv/.5+.5)-.5)*.5;
+      float joint=min(cell.x,cell.y);
+      base*=1.-.55*stripe(joint,.0045,footprint)+.12*stripe(joint-.009,.003,footprint);
+      rough=.21;spec=.68;
+    }
+  }
+  if(metalness>.665&&metalness<.76){
+    float moss=smoothstep(.50,.84,weather*.55+flake*.45+n.y*.22);
+    base=mix(base,vec3(.31,.36,.199),moss*.72);
+    base*=.57+.3*detail+.46*flake;
+    if(metalness>.73){
+      vec3 stone=mix(strata,crag,.68);
+      stone=mix(stone,vec3(dot(stone,vec3(.32,.52,.16))),.52)*vec3(.81,.89,.98);
+      float snow=smoothstep(370.,590.,pos.y)*smoothstep(.18,.71,n.y+.23*flake+.22*stone.r);
+      base=mix(stone*(.47+coating.rgb)*(.48+strata*1.27),vec3(.94,.96,1.),snow);
+    }
+  }
+  float shadowing=shadow(pos+n*.14,land(pos));
+  float visibility=(1.-shadowing*.78)*sky.a;
+  vec3 ambient=mix(vec3(.225,.268,.298),vec3(.54,.593,.65),n.y*.5+.5);
+  vec3 paint=base*(ambient+solar()*visibility*sat(dot(n,sun))*.71);
+  float sheen=metalness>.27&&metalness<.4?.94:.36;
+  if(metalness>2.)sheen=spec;
+  if(metalness>.54&&metalness<.6)sheen=.055;
+  paint+=sheen*visibility*solar()*(.135*pow(shine,14.)+.43*pow(shine,metalness>2.?mix(186.,12.,rough):94.));
+  paint=mix(paint,reflected,sheen*(.064+.46*rim));
+  paint=mix(paint,paint*.65+reflected*rim*.41,skyState.w*sat(n.y)*.8*sky.g);
+  paint=paint*exposureTint()*exposure+base*(beam(pos,n)+siteLight(pos,n));
+  paint=mix(paint,paint/(1.+.55*paint),shelter);
+  if(metalness>.61&&metalness<.66){
+    float vein=smoothstep(.58,.84,.43*flake+.57*weather);
+    paint=mix(paint,reflected*base,.27)+base*(.084+.12*vein+.086*detail)+reflected*(.09+.32*rim);
+    if(metalness>.64)paint+=base*.22;
+  }
+  if(metalness>.78&&metalness<.9)paint=coating.rgb*1.26;
+  if(metalness>.84&&metalness<.88)paint*=.29+1.58*pow(.5+.5*cos(clockTime*3.7),6.);
+  if(metalness>.9&&metalness<.94)paint=mark;
+  gl_FragColor=vec4(atmosphere(paint,pos),1.);
+  if(clipped)discard;
+}
