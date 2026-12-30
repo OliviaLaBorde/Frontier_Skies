@@ -3,7 +3,6 @@ import type { Scene } from '@babylonjs/core/scene'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
 import type { Structures } from '../build/structures'
-import { fixture } from '../build/parts'
 import type { Subsurface } from '../living/subsurface'
 import { random, hash, smooth } from '../world/noise'
 
@@ -127,7 +126,7 @@ export function caveAir(scene: Scene, site: Structures, grid: Subsurface, seed: 
       }
   }
   const repeat = (x: number) => x - 12 * Math.round(x / 12)
-  return (camera: FreeCamera, torch: boolean, night: number, dt: number) => {
+  return (camera: FreeCamera, torch: boolean, night: number, glow: () => number, dt: number) => {
     const { shelter, sky } = grid.listener
     mesh.setEnabled(grid.active && shelter > 0.03)
     if (!mesh.isEnabled()) return
@@ -139,11 +138,7 @@ export function caveAir(scene: Scene, site: Structures, grid: Subsurface, seed: 
     time += dt
     used = 0
     find(x, y, z)
-    let lamp = 0
-    for (const { part: p } of site.near(x, z, 9)) {
-      if (!p.active || !fixture(p.kind)) continue
-      lamp = Math.max(lamp, 1 - smooth(1.5, 8, Math.hypot(p.x - x, p.y - y, p.z - z)))
-    }
+    const lamp = glow()
     const ambient = lamp * 0.56 + sky * (1 - night * 0.88)
     for (const [a, b, c, q] of dust) {
       const dx = repeat(a - x + 0.26 * Math.sin(time * 0.33 + c)),

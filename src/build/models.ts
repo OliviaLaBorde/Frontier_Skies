@@ -1,7 +1,9 @@
+import { lightModel } from './lighting/model'
 import { Geometry, type Point } from '../render/geometry'
 import { architecture, skin, type Track } from './architecture'
 import { swatch, tints } from './materials'
 import { plate } from './plate'
+import { infrastructureModel } from './infrastructure/model'
 import { furnish } from './furniture/model'
 import { colors, fixture, footing, incline, local, radius, slab, type Part } from './parts'
 
@@ -68,7 +70,12 @@ export function model(
   }
   const outer = swatch(p),
     inner = swatch(p, true)
-  if (furnish(g, p) || architecture(g, preview ? g : pane, p, leg, track)) {
+  if (
+    lightModel(g, p) ||
+    infrastructureModel(g, p, leg, track) ||
+    furnish(g, p) ||
+    architecture(g, preview ? g : pane, p, leg, track)
+  ) {
     // The new profiles share the same local-to-world transform below.
   } else if (slab(k)) {
     const pad = k === 'pad',

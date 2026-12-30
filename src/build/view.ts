@@ -4,11 +4,13 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { Scene } from '@babylonjs/core/scene'
 import type { Environment } from '../render/environment'
 import { Geometry } from '../render/geometry'
-import { covers, fixture, footing, incline, local, operable, slab, type Part } from './parts'
+import { covers, type XYZ, footing, incline, local, operable, slab, type Part } from './parts'
 import type { Motion } from './architecture'
 import { model, leaf } from './models'
 import type { Structures } from './structures'
 
+import { LightRig, addressable } from './lighting/rig'
+import { infrastructurePrints } from './infrastructure/paint'
 import { prints } from './furniture/prints'
 import { furnishing, stock } from './furniture/inventory'
 
@@ -59,8 +61,9 @@ function contact(g: Geometry, site: Structures, p: Part) {
   }
 }
 function signs(scene: Scene) {
-  const t = new DynamicTexture('site labels', { width: 2048, height: 1024 }, scene, true)
+  const t = new DynamicTexture('site labels', { width: 2048, height: 1280 }, scene, true)
   const ctx = t.getContext() as CanvasRenderingContext2D
+  infrastructurePrints(ctx)
   prints(ctx)
   ctx.scale(2, 1)
   for (let i = 0; i < 4; i++) {
@@ -123,11 +126,10 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
     ghost: Mesh | undefined,
     ghostKey = '',
     rigidGhost: Mesh | undefined,
-    rigidKey = '',
-    lightKey = ''
+    rigidKey = ''
   const groupCache = new Map<string, { pieces: Part[]; meshes: Mesh[] }>()
   const doors = new Map<string, { leaves: { mesh: Mesh; pose: Motion }[]; open: number; part: Part }>()
-  let lights: Part[] = []
+  const rig = new LightRig(site, materials.fixtures)
   const valid = new Vector3(0.25, 1, 0.8),
     invalid = new Vector3(1, 0.23, 0.13)
   function preview(items: Part[], reason: string) {
@@ -143,7 +145,8 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
       fitted: Part[] = []
     const furnished = items.some((p) => furnishing(p.kind))
     for (const p of items) {
-      if (furnished && !footing(p.kind) && !incline(p.kind)) rigid.push(p)
+      if (furnished && p.kind !== 'bayDeck' && p.kind !== 'apron' && !footing(p.kind) && !incline(p.kind))
+        rigid.push(p)
       else fitted.push(p)
     }
     const origin = rigid[0]
@@ -187,13 +190,14 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
   function sync() {
     revision = site.revision
     const groups = new Map<string, Part[]>()
-    lights = []
+    const lights: Part[] = []
     for (const { part: p } of site.entries.values()) {
       const key = Math.floor(p.x / 16) + ',' + Math.floor(p.z / 16)
       if (!groups.has(key)) groups.set(key, [])
       groups.get(key)!.push(p)
-      if (fixture(p.kind) && p.active) lights.push(p)
+      if (addressable(p)) lights.push(p)
     }
+    rig.sync(lights)
     const previous = new Map([...doors].map(([id, d]) => [id, d.open]))
     for (const [key, old] of groupCache) {
       const parts = groups.get(key)
@@ -208,8 +212,10 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
           glass = new Geometry()
         const moving: Mesh[] = []
         for (const part of pieces) {
-          if (!operable(part.kind)) {
-            model(g, glass, part, site.sample)
+          if (!operable(part.kind) && part.kind !== 'sock') {
+            const first = g.colors.length
+            model(g, glass, addressable(part) ? { ...part, active: true } : part, site.sample)
+            if (addressable(part)) rig.tag(g, part, first)
             contact(glass, site, part)
             continue
           }
@@ -251,16 +257,29 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
         groupCache.set(key, { pieces, meshes: meshes.concat(moving) })
       }
   }
-  function update(eye: Vector3, dt: number) {
+  let clock = 0
+  function update(eye: Vector3, dt: number, windX = 0, windZ = 0, look: XYZ) {
+    clock += dt
     let dirty = revision !== site.revision
     const rebuilt = dirty
     if (dirty) sync()
     for (const d of doors.values()) {
       const p = d.part,
         target = p.active ? 1 : 0
+      if (p.kind === 'sock') {
+        const speed = Math.hypot(windX, windZ)
+        for (const { mesh } of d.leaves) {
+          mesh.position.set(p.x, p.y + 4.5, p.z)
+          mesh.rotation.y = Math.atan2(windX, windZ) + 0.079 * Math.sin(clock * 3 + p.x)
+          mesh.rotation.x = 0.07 + 1.1 * Math.exp(-speed * 0.38) + 0.041 * Math.sin(clock * 7 + p.z)
+        }
+        continue
+      }
       if (!rebuilt && target === d.open) continue
       if (target !== d.open) {
-        d.open += Math.sign(target - d.open) * Math.min(dt * 2.7, Math.abs(target - d.open))
+        d.open +=
+          Math.sign(target - d.open) *
+          Math.min(dt * (p.kind === 'bayGate' ? 0.8 : 2.7), Math.abs(target - d.open))
         dirty = true
       }
       const t = d.open * d.open * (3 - 2 * d.open)
@@ -273,24 +292,8 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
         mesh.scaling.set(Math.max(0.001, sx), Math.max(0.001, sy), 1)
       }
     }
-    const dist = (p: Part) => (eye.x - p.x) ** 2 + (eye.y - p.y) ** 2 + (eye.z - p.z) ** 2
-    const closest = lights
-      .filter((p) => dist(p) < 14400)
-      .sort((a, b) => dist(a) - dist(b))
-      .slice(0, 6)
-    const key = closest.map((p) => p.id).join(':')
-    if (key !== lightKey || dirty) {
-      lightKey = key
-      materials.fixtures(
-        closest.map((p) => ({
-          x: p.x,
-          y: p.y + (p.kind === 'lamp' ? -0.28 : 0.96),
-          z: p.z,
-          warm: p.kind === 'lamp',
-        })),
-      )
-    }
+    rig.update(eye, look, env.night, dt)
     return dirty
   }
-  return { preview, update, materials }
+  return { preview, update, materials, rig }
 }

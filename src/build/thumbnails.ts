@@ -1,8 +1,11 @@
+import { ceiling } from './lighting/kit'
 import { Geometry } from '../render/geometry'
 import { model } from './models'
 import { cabin, part, type Tool } from './parts'
 import { lodge } from './lodge'
 import { furnished } from './furniture/rooms'
+import { station } from './infrastructure/kit'
+import { stationLayout } from './infrastructure/layout'
 import { isRoom } from './furniture/inventory'
 import { styled, type Style } from './materials'
 
@@ -12,16 +15,21 @@ export function thumbnail(tool: Tool, finish: number, style: Style) {
   const solid = new Geometry(),
     glass = new Geometry()
   const at = { x: 0, y: 0, z: 0 }
-  const items = isRoom(tool)
-    ? furnished(tool, at, 0, finish, style).filter(
-        (p) => !['alpine', 'ridge', 'roof', 'skylight', 'glassRoof', 'lamp', 'gable'].includes(p.kind),
+  const items = station(tool)
+    ? stationLayout(tool, at, 0, finish, style).filter(
+        (p) => !['bayRoof', 'lamp', 'duct', 'pipesOver', 'conduit'].includes(p.kind),
       )
-    : tool === 'lodge'
-      ? lodge(at, 0, finish, style)
-      : tool === 'cabin'
-        ? cabin(at, 0, finish).map((p) => styled(p, style))
-        : [styled(part(tool, 0, 0, 0, 0, finish, tool === 'gable' ? 2 : 3.2), style)]
+    : isRoom(tool)
+      ? furnished(tool, at, 0, finish, style).filter(
+          (p) => !['alpine', 'ridge', 'roof', 'skylight', 'glassRoof', 'lamp', 'gable'].includes(p.kind),
+        )
+      : tool === 'lodge'
+        ? lodge(at, 0, finish, style)
+        : tool === 'cabin'
+          ? cabin(at, 0, finish).map((p) => styled(p, style))
+          : [styled(part(tool, 0, 0, 0, 0, finish, tool === 'gable' ? 2 : 3.2), style)]
   for (const item of items) {
+    if (item.kind === 'number') item.digit = 8
     model(solid, glass, item, () => -1.15, item.kind === 'door')
   }
   const canvas = document.createElement('canvas')
@@ -31,7 +39,7 @@ export function thumbnail(tool: Tool, finish: number, style: Style) {
   const img = ctx.createImageData(w, h),
     depth = new Float32Array(w * h).fill(-Infinity)
   const az = tool === 'diagonal' ? -0.41 : 0.49,
-    el = 0.41
+    el = ceiling(tool) ? -0.41 : 0.41
   const s = Math.sin(az),
     c = Math.cos(az),
     sin = Math.sin(el),
@@ -86,7 +94,7 @@ export function thumbnail(tool: Tool, finish: number, style: Style) {
         id = g.colors[k + 3],
         deck = id > 1 && id < 2
       const rgb = [g.colors[k], g.colors[k + 1], g.colors[k + 2]]
-      if (deck) for (let j = 0; j < 3; j++) rgb[j] = [0.52, 0.61, 0.65][j] * (id === 1.04 ? 1 : rgb[j])
+      if (deck) for (let j = 0; j < 3; j++) rgb[j] = [0.52, 0.61, 0.65][j] * (id >= 1.04 ? 1 : rgb[j])
       const endX = Math.ceil(Math.max(x, x + u, x + r)),
         endY = Math.ceil(Math.max(y, y + l, y + m))
       for (let py = Math.floor(Math.min(y, y + l, y + m)); py <= endY; py++)
@@ -101,6 +109,22 @@ export function thumbnail(tool: Tool, finish: number, style: Style) {
           let light = shade
           if (id === 8 || id === 9 || id === 5) light *= 0.92 + 0.11 * Math.sin((px + py * 0.2) * 0.98)
           if (g === glass) light = 0.66 + 0.44 * (1 - py / h) + 0.12 * Math.sin((px + py) * 0.062)
+          if ((id === 1.05 || id === 1.06) && g === solid) {
+            const u = (a / 3) * 2,
+              v = (b / 3) * 2,
+              z = (d / 3) * 2
+            const q = Math.abs((1 - f - e) * g.uvs[u] + f * g.uvs[v] + e * g.uvs[z])
+            const r = (1 - f - e) * g.uvs[u + 1] + f * g.uvs[v + 1] + e * g.uvs[z + 1]
+            if (Math.abs(q - 4.84) < 0.17) light *= 1.95
+            if (id === 1.05 && Math.abs(Math.hypot(q, r) - 3.81) < 0.14) light *= 1.72
+            if (
+              id === 1.06 &&
+              q < 3.4 &&
+              q > 1.28 &&
+              Math.abs(Math.sin((r + 0.67 * q) * Math.PI * 0.5)) < 0.28
+            )
+              light *= 2.2
+          }
           if (id === 1.04 && Math.abs(Math.hypot(px - w / 2, (py - h / 2 + 6) / sin) - scale * 4.8) < 1.5)
             light *= 1.72
           for (let a = 0; a < 3; a++) img.data[j * 4 + a] = (rgb[a] * light + 0.036) * 255

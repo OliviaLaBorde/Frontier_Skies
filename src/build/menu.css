@@ -10,7 +10,7 @@
 #save {
   display: none;
 }
-.building footer,
+.building #hud footer,
 .building #interact,
 .building #flight-note,
 .building #reticle,

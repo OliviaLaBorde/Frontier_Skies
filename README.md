@@ -29,6 +29,43 @@ Pushing to `main` starts [Publish Frontier Skies](.github/workflows/pages.yml). 
 
 To check a release locally, run `npm.cmd run build:pages` then `npm.cmd run smoke:pages` with Chrome installed. Run `npm.cmd run smoke:pages -- --live` after deployment to check both renderers against the public URL. Use `npm.cmd run build` to return to a root-path preview. Development always runs at the root.
 
+## Light an outpost
+
+Try [Kestrel Basin at 22:00](http://127.0.0.1:5173/?seed=71403&hour=22&day=0&weather=Clear) or press **N**. Use **B → Tab → Lighting** for all sixteen adjustable lights and the wall switch. Airfield and tunnel lamps also stay in their original categories.
+
+1. Aim at the underside of a roof or a broad rock ceiling for overhead fixtures. **R** turns long strips. For a sconce, switch, red light, spotlight or indirect wash, aim at the desired side of a straight wall. Aim down at a desk, table or shelf for the task lamp. Use a deck or the ground for the tripod and ground light.
+2. Aim at a placed light and press **I** on foot, in free camera or in build mode. Adjust white temperature (1,800–8,000 K), intensity (10–300%) and range (2–20 m). Pick a swatch or custom colour. Moving the temperature slider restores white light. **Only after dusk** follows the sun. Preview changes live and choose **Apply** to save. **Esc**, **I** or **×** cancels.
+3. For one room, aim at its wall switch, press **I**, choose a circuit and check **Link unassigned within 10 m**. This is a one-time action that can reach through walls and floors. Assign individual fixtures in their own inspector for finer control. Groups 01–12 are shared across the whole saved world. Pick a different number for a separate outpost.
+4. Exit construction with **B**. On foot, press **E** within 10 m to toggle the targeted lamp or switch. All switches on one circuit act together. Switching the group back on leaves manually disabled lamps off. Removing the last switch restores local control. **F3** shows active lighting slots and the powered fixture count.
+
+![Adjusting a copper pendant above the lakeside lounge](screenshots/stage46e/panel.jpg)
+
+Lights keep full brightness through 220 m of viewing distance and fade out by 320 m. **Range** controls how far a fixture shines onto nearby surfaces. In dense outposts, up to 28 lights contribute at once, with four extra slots for transitions.
+
+For a warm lounge, start with a 2700 K pendant over a coffee table, add a tripod by the window and put a sconce beside the bed. Try a cool blue wall wash in a hangar with red markers near the entrance. The [test scenes](STATUS.md) use separate temporary saves.
+
+## Build a mountain hangar
+
+Start locally with a [clear afternoon](http://127.0.0.1:5173/?seed=71403&weather=Clear&hour=15.75&day=0) or [night mist](http://127.0.0.1:5173/?seed=71403&weather=Mist&hour=22&day=0). These links set the conditions. Build your own site in the game. The test captures use a separate browser profile.
+
+**Try the surface kit first.** In a clearing, press **F** for the free camera and look down. Use **B → Tab → Assembly → Peregrine hangar**. Allow 14 m across and 26 m from the approach threshold to the back wall. The door faces south at 0°. Use **R** to turn, **+ / −** to adjust height and **Enter** to place. Clear trees and large rocks first with **0** outside build mode. One undo removes the whole assembly if the site is clear. Each piece can also be edited separately.
+
+**Fly in.** The bay starts open. Approach along the arrows with about 1–2 m of skid clearance above the deck. Brake with **X** before entering. Hold **Q** in either control scheme for fine movement. Stop over the H, press **G** to land and **E** to exit. On foot, look toward a door or jamb and press **E** to operate it. To depart, open the shutter first, board with **E**, hold **Q** and tap **Space** to lift, then back out with **S**.
+
+**Excavate first if building underground.** Leave the aircraft clear of the dig. Existing terrain protection also blocks excavation near built pieces. Use **8** and press **K** to cycle the three construction cuts. Look along the intended route. A preset takes the nearest cardinal heading and rounds the floor beneath the eye to half a metre. The cut starts 1 m behind you. Tap **Enter** for one cut or hold the mouse button to extend. **G** or changing size returns to manual shaping. **T** puts the tools away.
+
+| Cut | Dimensions | Matching assembly |
+| --- | --- | --- |
+| Hangar | 16 m wide, 9 m high, 16 m long | Peregrine hangar. Allow a second overlapping cut for the approach on a steep face. |
+| Passage | 5 × 5 × 8 m | Service passage, two 4 m sections per 8 m |
+| Bore | Radius 3.25 m, length 8 m | Bore passage with a curved liner and level deck |
+
+In **Join** mode, aim at the floor near the centre of a recent matching cut. The preview follows the cut heading. Use **G** for Grid or Free instead. Connect the first passage to the rear blast door and aim near the far end of each walkway to extend it. A shaft needs headroom above the 3.2 m hatch. Open the hatch with **E**, face the ladder and use **W / S** to climb or descend.
+
+**Customize.** The Airfield and Tunnels tabs contain 29 individual pieces. Aim pad markings at decking. Choose a numeral with **[ / ]**, then **X** to update an existing number. **C** changes a direction sign's destination and **R** turns it. **E** switches floodlights, warning beacons and emergency lanterns outside build mode. Windsocks respond to wind. Leave room for the fabric to swing.
+
+[Airfield catalogue](screenshots/stage46d/catalogue.jpg) · [Night approach](screenshots/stage46d/approach.jpg) · [Touchdown](screenshots/stage46d/landed.jpg) · [Bore passage](screenshots/stage46d/tube.jpg) · [Exact test coordinates](STATUS.md#recreate-the-mountain-site)
+
 ## Explore the mountain slopes
 
 Open the [default seed in clear afternoon light](http://127.0.0.1:5173/?seed=71403&hour=15.75&day=0&weather=Clear). Press **F** on foot, **E / Q** to climb or descend, **WASD** to move and **Shift** to boost. Use **F3** for XYZ. Try flying east to **(1320, 95, −839)** and looking southeast over the forest, or approach **(−766, 355, 543)** looking west and slightly up at the crags. **R** returns to the overlook.
@@ -218,6 +255,7 @@ Try [a rainy flight](http://127.0.0.1:5173/?weather=Rain&hour=16&day=6) or [a fi
 | R · C | Turn 90° · cycle Ember, Glacier, Ochre and Juniper trim |
 | + / − · Shift + wheel · 0 | Adjust height in 20 cm steps · reset offset with 0. Selecting a part resets height and rotation |
 | G | Cycle Join, Grid (1 m) and Free (5 cm precision) for architecture. Furnishings use finer spacing as described above |
+| I | Adjust the targeted light or switch. Use E on foot to operate it after leaving construction |
 | X | Replace a compatible target or repaint it using the current finish. Select a wall, window, doorway, sliding door or rail to swap between those types |
 | Ctrl + Z / Ctrl + Y | Undo / redo up to 100 construction edits this session. Ctrl + Shift + Z also redoes |
 
@@ -254,6 +292,7 @@ Press **M** at any time or choose **Flight controls → Relaxed** in **H**. Clas
 | M | Switch Classic / Relaxed |
 | A / D · Z / C | Classic turns with A/D and strafes with Z/C. Relaxed strafes with A/D |
 | ↑ / ↓ · ← / → | Classic only · nose down / up · roll left / right |
+| Hold Q | Precision translation in either scheme, 4 m/s horizontal target and 1.4 m/s vertical target |
 | X · G | Hold air brake · engage or cancel assisted landing |
 | V · hold B | Switch cockpit / chase · downward landing camera |
 | Mouse | Look around and recenter in Classic · steer and look in Relaxed |
@@ -300,7 +339,11 @@ npm.cmd run smoke:refine
 npm.cmd run smoke:ecology
 npm.cmd run smoke:architecture
 npm.cmd run smoke:furniture
+npm.cmd run smoke:infrastructure
+npm.cmd run smoke:lighting
 ```
+
+The lighting check places fixtures through the catalogue, previews and cancels a tint, links and reloads a circuit, operates the switch on foot and checks dawn and dusk. It compares lit and unlit hangar frames and samples the light reaching the far side of a door. Append `-- gpu` or `-- gl` to test a single renderer.
 
 The furniture check generates every object, places the three furnished buildings from the catalogue, tests history, reloads each outpost and walks through its entrance. It checks worktop, wall and shelf placement, captures eye-level views and samples 120 frame intervals in the retreat. Append `-- gpu` or `-- gl` to target one renderer.
 

@@ -1,10 +1,104 @@
-# Stage 4.6C checkpoint · Furniture and decoration
+# Stage 4.6E checkpoint · Lighting and atmosphere
 
 ## Repository and hosting
 
-The local 4.6C baseline is tagged [stage-4.6c](https://github.com/OliviaLaBorde/Frontier_Skies/tree/stage-4.6c). The [hosted game](https://olivialaborde.github.io/Frontier_Skies/) uses the same code as the local game with a different Vite base path. See [deployment and verification](README.md#github-pages). This hosting checkpoint adds no 4.6D features.
+The local 4.6C baseline is tagged [stage-4.6c](https://github.com/OliviaLaBorde/Frontier_Skies/tree/stage-4.6c). The approved infrastructure and lighting work shares a local checkpoint. The [hosted game](https://olivialaborde.github.io/Frontier_Skies/) remains on the previous release. See [deployment and verification](README.md#github-pages).
 
-Stage 4.6B is approved. Stage 4.6C is ready for review. Stage 4.6D requires separate authorization.
+Stages 4.6D and 4.6E are approved.
+
+## Review the lighting
+
+Open [Kestrel Basin at night](http://127.0.0.1:5173/?seed=71403&hour=22&day=0&weather=Clear). Select **B → Tab → Lighting**. Aim at a placed lamp or wall switch and press **I**. Use **E** on foot outside construction to toggle it. Press **N** to test dusk mode. See [lighting controls](README.md#light-an-outpost).
+
+- The catalogue has 202 entries. The [lighting filter](screenshots/stage46e/catalogue.jpg) includes eleven new lights, a wall switch and the five previous light types. Existing outposts receive default profiles on load. No save migration or new dependencies are required.
+- The [inspector](screenshots/stage46e/panel.jpg) previews white temperature, custom tints, range, intensity, power and dusk activation. A [wall switch](screenshots/stage46e/switch.jpg) can link nearby independent fixtures in one action. Switches share one of twelve persistent circuits per world. A linked fixture can still be turned off individually.
+- Structural visibility, directional lighting, long diffusers, highlights and coloured haze share a fixed budget. **F3** reports shading slots in use and powered lights. See [technical notes](ARCHITECTURE.md#outpost-lighting).
+
+## Reproduce the captures
+
+Use a fresh browser profile for a separate world. The automation used temporary profiles, so the buildings in the screenshots are absent from a new game.
+
+1. For the [lake house](screenshots/stage46e/shore.jpg), follow the [furnished building guide](README.md#furnish-a-room) at X 180, Z 791, zero rotation, raised by 0.6 m. Replace the lounge light by deleting it and hanging a copper pendant above the coffee table. Set 2700 K, 155%, 8 m and dusk activation. Add the tripod at the window, a bedside sconce, task lamp on the dining table and a switch by the wardrobe. Link nearby fixtures to Circuit 03. The [furnished interior](screenshots/stage46e/retreat.jpg) has 90 parts.
+2. Separately, place a [hangar](screenshots/stage46e/hangar.jpg) on that site with a 1 m lift. Add a fluorescent, LED, recessed spot, two ground uplights, exterior spotlight, red emergency lamp and blue indirect light, plus a wall switch. The [approach](screenshots/stage46e/approach.jpg) has 31 parts and 16 powered fixtures. The [aircraft view](screenshots/stage46e/peregrine.jpg) uses a test hook to park the Peregrine for inspection.
+
+## Verification
+
+- The 100 Node tests cover old and new part records, validation, supports, switches, local overrides, history, group writes, directional shadows, light selection, fades, dusk and preview cancellation.
+- `npm.cmd run smoke:lighting` uses Vite test hooks for camera poses, engine instrumentation and isolated comparison scenes. It drives the construction catalogue, placement, inspector, native controls, reload, on-foot switch and day/night keys. The test samples 120 animation frame intervals from a fixed viewpoint per power state and turns the camera through 360° over 100 frames.
+- The lighting route passed on WebGPU and WebGL 2 with no reported browser, shader or GPU validation errors. It placed every new piece through the catalogue, linked five fixtures, reloaded the 90-part save, switched the circuit twice and verified that the dusk lamp dropped out in daylight and returned at night. Comparing the same 90 × 30 pixels of decking on the far side of a door, mean RGB values on both renderers were 10.8/255 with the lamp off, 10.8 with it on behind a closed door and 70.3 with the door open.
+- `npm.cmd run smoke:underground` passed on both renderers. It exercised mounting and toggling a ceiling light on excavated rock, saving and reloading the [underground workstation](screenshots/stage46e/underground.jpg), torch lighting and opening and sealing a skylight.
+- The infrastructure test passed on both renderers during development, including floodlight operation and the mountain hangar flight route.
+- `npm.cmd run build` and `npm.cmd run build:pages` passed. The local `smoke:pages` check loaded the project path on both renderers, verified 18 WebGPU and 14 WebGL paths, opened the catalogue, moved the free camera and reset. The final root-path build is in `dist/`.
+
+### Follow-up · Approach lighting
+
+- The old camera fade started at 95 m and ended at 120 m. Full output now lasts to 220 m with a smooth fade to 320 m. The moving cave volume blends rock occlusion separately from emitted power. The lighting selector now leaves room for different areas ahead and the shader rejects groups of four fixtures outside their combined reach.
+- The new automated check holds all sixteen hangar fixtures from [180 m](screenshots/stage46e/distance-180.jpg) through [90 m](screenshots/stage46e/distance-90.jpg), 45 m and 20 m. WebGPU and WebGL 2 passed this check and retained the full set through the 360° turn. A unit test puts 36 lamps in front of a more distant room and verifies its light at 200, 270 and 330 m.
+- On the same hardware and 120-frame test described below, the first expanded run averaged 52.7 FPS on WebGPU and 59.7 FPS on WebGL 2. Skipping the scattering loop in clear air brought a WebGPU hangar retest to 60.2 FPS lit and 60.2 FPS unlit, with 18.4 and 18.7 ms at the 95th percentile. The WebGL 2 figure predates the clear-air optimization. The tests measure short-term frame pacing. The maximum 28-light load and long-distance underground approaches still need profiling.
+
+### Hangar performance before the distance adjustment
+
+Headless Chrome 159.0.8154.113 on Windows at 1600 × 900, Balanced quality, seed 71403, clear 22:00. The WebGPU adapter reported NVIDIA Turing with fallback disabled. WebGL 2 identified the GeForce GTX 1660 Ti through ANGLE D3D11. Measurements were taken with the hangar empty.
+
+| Renderer | Powered fixtures | Average FPS | Mean frame interval | 95th percentile |
+| --- | ---: | ---: | ---: | ---: |
+| WebGPU | 16 | 60.2 | 16.61 ms | 17.5 ms |
+| WebGPU | 0 | 60.3 | 16.58 ms | 17.5 ms |
+| WebGL 2 | 16 | 60.2 | 16.61 ms | 17.4 ms |
+| WebGL 2 | 0 | 60.0 | 16.66 ms | 17.4 ms |
+
+Both renderers held one selection throughout the 120 lit frames, then used 10–11 slots across the turn. The samples appear limited by display pacing. They cannot establish GPU cost, sustained performance, or the absence of flicker at every camera angle.
+
+## Limits and next review
+
+- Up to 28 lamps illuminate surfaces at once with four more slots available for fades. The distance fade runs from 220 to 320 m. The individual range control still sets the size of a light’s pool. Other powered lenses remain visible. In dense builds the balance can change while moving. Very large installations and long sessions remain unprofiled.
+- Shadowing uses simplified structure shapes, a small per-light depth map and the existing cave field. Small props and fine trim do not cast local shadows. Very close corners and openings can show leaks or hard edges. Light from the indirect wash is approximate. Warning beacons deliberately pulse.
+- Circuit numbers span the entire saved region. Linking within 10 m reaches through walls and floors. Each fixture belongs to one group. Power and inspector edits save immediately on toggle or Apply, outside placement undo history. Use Cancel before applying to discard a preview.
+- Review the balance between visibility, colour and darkness on the intended display before approving [4.6F](ROADMAP.md#f--construction-usability-and-blueprints).
+
+<details>
+<summary>Approved checkpoint · 4.6D aircraft and underground infrastructure</summary>
+
+## What changed
+
+- The catalogue now has 190 entries. [Airfield](screenshots/stage46d/catalogue.jpg) has 17 parts, Tunnels has 12, and Assembly has four new editable layouts. A 22-piece hangar includes a 12 × 6 m shutter, marked approach, parking deck, maintenance area, work lights and a blast door at the rear.
+- Use **8 → K** for level excavation presets. Join can centre a matching layout in a recent cut. Concrete and vaulted passage kits connect at a shared height. An access shaft adds a ladder, hatch and four supports. See the [controls and dimensions](README.md#build-a-mountain-hangar).
+- Hold **Q** for precision manoeuvring in either flight scheme. Both external cameras retract under obstructions. Disembarking checks the deck and local rock clearance even when a mountain is overhead.
+
+## Recreate the mountain site
+
+The screenshots show a temporary test profile. The examples are not prebuilt in player saves. Use a separate browser profile for a fresh test world.
+
+1. Open [seed 71403 in mist at 22:00](http://127.0.0.1:5173/?seed=71403&hour=22&day=0&weather=Mist). Use **F** and **F3**. Head to X −1636 and Z −815. Face north along +Z. The test eye height was 206.73 m, giving a 205 m excavation floor. Keep this height and X while moving forward.
+2. Use **8 → K** and tap **Enter** for Hangar cuts at Z −815 and −803. Press **K** for Passage cuts at −789 and −782, then **K** for a Bore at −775. Let the meshes finish. **T** closes terrain tools. Make all cuts before building.
+3. Look down near X −1636, Z −796 from inside the cavity. **B → Tab → Assembly → Peregrine hangar** in Join mode should read “Bay centred in cut”. Place with **Enter**. The deck is at Y 205.32. Join two service passages to the rear and three bore passages beyond them. The test adds an arch and a second blast door. The completed complex contains 54 parts.
+4. [Approach from the south](screenshots/stage46d/approach.jpg). The test starts the aircraft 27 m south of centre at Y 208.05 and heading 0°. Hold **Q + W**, release W about 1.3 m before the centre, brake if needed and press **G** when stationary. [Touch down](screenshots/stage46d/landed.jpg), exit with **E**, open the rear door and [walk into the passage](screenshots/stage46d/tube.jpg).
+5. For an easier review, try the [lakeside site](screenshots/stage46d/daylight.jpg) in clear daylight. In free camera look down at X 180, Z 791 from Y 24. Select the hangar at 0° and raise it by 1 m with five taps of **+** before placing it over the boulder.
+
+## Verification and performance
+
+- `npm.cmd test` passed 93 tests. Coverage includes all four headings, per-piece fit, closed-door Havok contact, opening and closing guards, precision entry, touchdown, reboarding, Relaxed takeoff and reversing out, access stairs, ladders, cut history, camera clearance and supported pad markings.
+- `npm.cmd run smoke:infrastructure` uses Chrome and temporary Vite instrumentation to position the free camera and start the aircraft already aligned in a hover. It drives the real terrain tools, catalogue, flight controls, landing, exit, door interactions and foot movement. A reload preserves five cuts, 54 parts and the open rear door. The test moves the explorer back to the site and walks from the bay through both liner profiles. The outdoor site is built separately in the same world.
+- Both WebGPU and WebGL 2 passed the route, tower placement, pad number replacement, windsock motion and floodlight toggle. No browser or shader errors were reported on the final run. Additional views show the [shutter](screenshots/stage46d/shutter.jpg), [cockpit](screenshots/stage46d/cockpit.jpg), [parked aircraft](screenshots/stage46d/parked.jpg) and [rectangular passage](screenshots/stage46d/passage.jpg).
+- `npm.cmd run build` and `npm.cmd run build:pages` passed. `npm.cmd run smoke:pages` passed locally under `/Frontier_Skies/` on both renderers, including paths, WASM, catalogue, free camera and reset. The final build in `dist/` uses the local root path.
+
+Headless Chrome 159.0.8154.113 on Windows, Balanced, 1600 × 900, 120 animation frame intervals per renderer. The camera was stationary outside the reloaded 54-piece site in Mist at 22:00, with the aircraft reset at spawn. Frame intervals reflect browser pacing and display limits. This short view does not measure sustained flight, editing spikes or GPU headroom.
+
+| Renderer | Adapter | Mean interval | 95th percentile | Observed FPS |
+| --- | --- | ---: | ---: | ---: |
+| WebGPU | NVIDIA Turing, non-fallback | 16.66 ms | 17.4 ms | 60.0 |
+| WebGL 2 | GTX 1660 Ti via ANGLE D3D11 | 16.61 ms | 17.1 ms | 60.2 |
+
+## Known limits and review
+
+- Release the brake before moving. Q sets speed targets, so slow down before the threshold. The shutter and blast doors switch collision at interaction and animate to their new state. Operate them on foot. The fuel skid is decorative. Moving passenger and freight lifts and remote controls remain separate work. See the [lift assessment](ROADMAP.md#d--aircraft-and-underground-infrastructure).
+- Cut guides follow the current excavation history. After reload use grid placement or snap to a built part. The existing protection around outposts limits excavation near completed pieces. Walk and vehicle collisions approximate curves with boxes. The windsock sleeve can intersect nearby objects. Only the mast has collision.
+- Only six nearby fixtures illuminate surfaces at once. Emissive markers stay visible farther away. A reload returns pilot and aircraft to the original launch area. It does not restore a parked vehicle. Check the feel of Q, the threshold camera and switching between areas on your own hardware before 4.6E.
+
+</details>
+
+<details>
+<summary>Approved checkpoint · 4.6C furniture and decoration</summary>
 
 ## Try a furnished building
 
@@ -45,6 +139,8 @@ A separate WebGPU comparison at the same camera with the door closed alternated 
 - Furniture, machinery, charts and screens are decorative. Sitting, sleeping, storage access and live displays are on the 4.8 roadmap. Use a straight wall or window for wall pieces. Placement uses quarter turns. Manual height offsets can intentionally leave objects above a surface.
 - Collision uses boxes, so tight fits may feel wider than the visible model. Some handles and trim extend up to 5 cm beyond the nominal dimensions. Soft contact shading approximates indoor surfaces and fades with distance.
 - Review small item placement and camera movement on a furnished site. Repeat frame pacing measurements under controlled GPU load before drawing performance conclusions. The next planned pass is [4.6D aircraft and underground infrastructure](ROADMAP.md#d--aircraft-and-underground-infrastructure).
+
+</details>
 
 <details>
 <summary>Approved checkpoint · 4.6B architectural pieces and material library</summary>

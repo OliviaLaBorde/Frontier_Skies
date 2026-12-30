@@ -1,7 +1,17 @@
+import { fittings, fitting, emits, ceiling, size, type Settings } from './lighting/kit.ts'
 import type { Style } from './materials.ts'
 import { profile } from './profiles.ts'
 import { props, roomTools, furnishing, stock, type Room } from './furniture/inventory.ts'
 import { furnitureBounds } from './furniture/fit.ts'
+import {
+  bayHeight,
+  extent,
+  facility,
+  facilityBounds,
+  infrastructure,
+  stations,
+  type Station,
+} from './infrastructure/kit.ts'
 export const catalogue = [
   ['foundation', 'Foundation', 'Ground', '4 × 4 m • Aim at open ground and adjust height with + or −'],
   ['floor', 'Floor', 'Ground', '4 × 4 m • Aim at a deck edge to extend it'],
@@ -59,9 +69,12 @@ export const catalogue = [
   ['trim', 'Fascia trim', 'Structure', 'Join along the top of a wall • R twice flips the face'],
   ...roomTools,
   ...props,
+  ...stations,
+  ...infrastructure,
+  ...fittings,
 ] as const
 export type Tool = (typeof catalogue)[number][0]
-export type Kind = Exclude<Tool, 'cabin' | 'lodge' | Room>
+export type Kind = Exclude<Tool, 'cabin' | 'lodge' | Room | Station>
 export type XYZ = { x: number; y: number; z: number }
 export type Part = XYZ &
   Style & {
@@ -71,13 +84,17 @@ export type Part = XYZ &
     finish: number
     rise: number
     active: boolean
+    light?: Settings
+    support?: string
+    digit?: number
   }
 export type Block = XYZ & { w: number; h: number; d: number }
 export const STOREY = 3.2
 export const finishes = ['Ember', 'Glacier', 'Ochre', 'Juniper']
 export const colors = [0xeb5824, 0x56bfda, 0xffb62c, 0x52b096]
 export const doorway = (k: Tool) => ['door', 'slider', 'hinge', 'glassDoor', 'roller'].includes(k)
-export const operable = (k: Tool) => doorway(k) || k === 'shutters' || k === 'hatch'
+export const operable = (k: Tool) =>
+  doorway(k) || k === 'shutters' || k === 'hatch' || k === 'bayGate' || k === 'blast'
 export const wall = (k: Tool) =>
   doorway(k) ||
   [
@@ -95,19 +112,21 @@ export const wall = (k: Tool) =>
 export const rail = (k: Tool) => ['rail', 'cable', 'balustrade'].includes(k)
 export const edge = (k: Tool) => wall(k) || rail(k) || ['brace', 'beam', 'truss', 'gable'].includes(k)
 export const heightOf = (k: Tool) =>
-  k === 'beam'
-    ? 0.24
-    : k === 'truss'
-      ? 0.6
-      : k === 'half'
-        ? 1.5
-        : k === 'quarter'
-          ? 0.75
-          : k === 'retaining'
-            ? 2
-            : rail(k)
-              ? 1.13
-              : 3
+  k === 'bayGate' || k === 'bayBack'
+    ? bayHeight
+    : k === 'beam'
+      ? 0.24
+      : k === 'truss'
+        ? 0.6
+        : k === 'half'
+          ? 1.5
+          : k === 'quarter'
+            ? 0.75
+            : k === 'retaining'
+              ? 2
+              : rail(k)
+                ? 1.13
+                : 3
 export const pitched = (k: Tool) => k === 'pitch' || k === 'alpine'
 export const pitchRise = (k: Tool) => (k === 'alpine' ? 2 : 1)
 export const roof = (k: Tool) => ['roof', 'glassRoof', 'skylight'].includes(k)
@@ -116,30 +135,49 @@ export const triangle = (k: Tool) => k === 'triBase' || k === 'triFloor'
 export const slab = (k: Tool) =>
   roof(k) ||
   triangle(k) ||
-  ['foundation', 'floor', 'platform', 'pad', 'roundFloor', 'hatch', 'raised', 'ceiling'].includes(k)
+  [
+    'foundation',
+    'floor',
+    'platform',
+    'pad',
+    'roundFloor',
+    'hatch',
+    'raised',
+    'ceiling',
+    'bayDeck',
+    'apron',
+    'grateDeck',
+    'bayRoof',
+  ].includes(k)
 export const incline = (k: Tool) => k === 'stairs' || k === 'ramp'
-export const fixture = (k: Tool) => k === 'lamp' || k === 'beacon'
+export const fixture = emits
 export const footing = (k: Tool) => k === 'foundation' || k === 'pad' || k === 'triBase'
 export const radius = (k: Tool) =>
-  furnishing(k)
-    ? Math.max(stock[k].w, stock[k].d) / 2
-    : k === 'pad' || k === 'lodge' || k === 'retreat'
-      ? 6
-      : k === 'cabin' || k === 'observatory' || k === 'workshop'
-        ? 4
-        : 2
+  fitting(k)
+    ? Math.max(size[k][0], size[k][2]) / 2
+    : facility(k)
+      ? extent(k)
+      : furnishing(k)
+        ? Math.max(stock[k].w, stock[k].d) / 2
+        : k === 'pad' || k === 'lodge' || k === 'retreat'
+          ? 6
+          : k === 'cabin' || k === 'observatory' || k === 'workshop'
+            ? 4
+            : 2
 export const family = (k: Tool) =>
-  k === 'beam' || k === 'truss' || k === 'gable' || k === 'brace'
+  facility(k)
     ? k
-    : edge(k)
-      ? 'edge'
-      : incline(k)
-        ? 'incline'
-        : slab(k) && !roof(k) && !['pad', 'ceiling', 'raised'].includes(k)
-          ? 'deck'
-          : cover(k)
-            ? 'cover'
-            : k
+    : k === 'beam' || k === 'truss' || k === 'gable' || k === 'brace'
+      ? k
+      : edge(k)
+        ? 'edge'
+        : incline(k)
+          ? 'incline'
+          : slab(k) && !roof(k) && !['pad', 'ceiling', 'raised'].includes(k)
+            ? 'deck'
+            : cover(k)
+              ? 'cover'
+              : k
 export const east = [1, 0, -1, 0],
   north = [0, 1, 0, -1]
 export function local(p: XYZ & { rot: number }, x: number, y: number, z: number) {
@@ -148,7 +186,7 @@ export function local(p: XYZ & { rot: number }, x: number, y: number, z: number)
   return { x: p.x + c * x + s * z, y: p.y + y, z: p.z - s * x + c * z }
 }
 export function part(kind: Kind, x: number, y: number, z: number, rot = 0, finish = 0, rise = STOREY): Part {
-  return { id: '', kind, x, y, z, rot, finish, rise, active: fixture(kind) }
+  return { id: '', kind, x, y, z, rot, finish, rise, active: kind === 'switchPanel' || fixture(kind) }
 }
 export function cabin(center: XYZ, rot: number, finish: number) {
   const result: Part[] = []
@@ -179,6 +217,22 @@ export function blocks(p: Part, ground: (x: number, z: number, level?: number) =
   }
   const k = p.kind,
     r = radius(k)
+  if (fitting(k)) {
+    const [w, h, d] = size[k]
+    box(0, ((ceiling(k) ? -1 : 1) * h) / 2, 0, w, h, d)
+    return out
+  }
+  if (facility(k)) {
+    facilityBounds(k, p.active, box)
+    if (k === 'bayDeck' || k === 'apron')
+      for (const i of [-1, 1])
+        for (const j of [-1, 1]) {
+          const at = local(p, i * (r - 0.48), 0, j * (r - 0.48)),
+            h = p.y - ground(at.x, at.z, p.y) - 0.24
+          if (h > 0.05) box(i * (r - 0.48), -0.24 - h / 2, j * (r - 0.48), 0.56, h, 0.56)
+        }
+    return out
+  }
   if (furnishing(k)) {
     furnitureBounds(k, box)
     return out
@@ -241,4 +295,22 @@ export function covers(b: Block, x: number, z: number, r = 0) {
 }
 export function distanceTo(b: Block, x: number, z: number) {
   return Math.hypot(Math.max(0, Math.abs(b.x - x) - b.w / 2), Math.max(0, Math.abs(b.z - z) - b.d / 2))
+}
+export function rayBox(p: XYZ, d: XYZ, b: Block) {
+  let near = 0,
+    far = 26
+  for (const axis of ['x', 'y', 'z'] as const) {
+    const a = b[axis] - p[axis],
+      r = (axis === 'x' ? b.w : axis === 'y' ? b.h : b.d) / 2
+    if (Math.abs(d[axis]) < 1e-7) {
+      if (Math.abs(a) > r) return Infinity
+      continue
+    }
+    const t = (a - r) / d[axis],
+      u = (a + r) / d[axis]
+    near = Math.max(near, Math.min(t, u))
+    far = Math.min(far, Math.max(t, u))
+    if (near > far) return Infinity
+  }
+  return near
 }

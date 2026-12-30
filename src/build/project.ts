@@ -1,4 +1,6 @@
-import { catalogue, type Part } from './parts.ts'
+import { validLight } from './lighting/kit.ts'
+import { catalogue, fixture, type Part } from './parts.ts'
+import { station } from './infrastructure/kit.ts'
 import { isRoom } from './furniture/inventory.ts'
 import { validStyle } from './materials.ts'
 import type { Structures } from './structures.ts'
@@ -21,6 +23,18 @@ export class Project {
     const ids = new Set(drop.map((p) => p.id))
     this.parts = this.parts.filter((p) => !ids.has(p.id)).concat(add)
     this.site.set(this.parts)
+    this.save(this.parts)
+  }
+  // These properties never affect collision or vertex buffers. Keep the
+  // part shared with the spatial index and undo record, so redo retains
+  // the most recent settings and Havok can keep the existing body.
+  setLights(edits: Part[]) {
+    for (const edit of edits) {
+      const p = this.site.entries.get(edit.id)?.part
+      if (!p || p.kind !== edit.kind || (!fixture(p.kind) && p.kind !== 'switchPanel')) continue
+      p.active = edit.active
+      if (edit.light) p.light = { ...edit.light }
+    }
     this.save(this.parts)
   }
   edit(before: Part[], after: Part[], history = true) {
@@ -55,7 +69,11 @@ export function valid(item: Part) {
     item.rise > 0 &&
     item.rise <= 36 &&
     validStyle(item) &&
+    validLight(item) &&
+    (item.support === undefined || typeof item.support === 'string') &&
     !isRoom(item.kind) &&
+    !station(item.kind) &&
+    (item.digit === undefined || (Number.isInteger(item.digit) && item.digit >= 0 && item.digit <= 9)) &&
     catalogue.some(([k]) => k !== 'lodge' && k !== 'cabin' && k === item.kind) &&
     [item.x, item.y, item.z, item.rise].every(Number.isFinite) &&
     [item.rot, item.finish].every((n) => Number.isInteger(n) && n >= 0 && n < 4)

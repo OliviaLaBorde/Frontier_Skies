@@ -1,3 +1,5 @@
+import { fitting, ceiling, mounted } from './lighting/kit.ts'
+import { fitLight } from './lighting/fit.ts'
 import { column } from '../terraform/mine.ts'
 import { APRON, START, HALF } from '../world/field.ts'
 import type { Explorer } from '../sim/explorer.ts'
@@ -25,6 +27,7 @@ import {
   overlap,
   part,
   radius,
+  rayBox,
   slab,
   wall,
   type Block,
@@ -35,32 +38,17 @@ import {
 
 import { furnishing, isRoom, roomTools, stock } from './furniture/inventory.ts'
 import { arrange, coveredHatch, mat } from './furniture/fit.ts'
+import { facility, station, marking } from './infrastructure/kit.ts'
+import { sitePlan } from './infrastructure/layout.ts'
 import { furnished } from './furniture/rooms.ts'
 export type Aim = XYZ & { hit?: Part; box?: Block; distance: number; rockCeiling?: number }
 export type Options = Style & {
   tool: Tool
+  digit?: number
   rot: number
   offset: number
   finish: number
   snap: 'Join' | 'Grid' | 'Free'
-}
-function rayBox(p: XYZ, d: XYZ, b: Block) {
-  let near = 0,
-    far = 26
-  for (const axis of ['x', 'y', 'z'] as const) {
-    const a = b[axis] - p[axis],
-      r = (axis === 'x' ? b.w : axis === 'y' ? b.h : b.d) / 2
-    if (Math.abs(d[axis]) < 1e-7) {
-      if (Math.abs(a) > r) return Infinity
-      continue
-    }
-    const t = (a - r) / d[axis],
-      u = (a + r) / d[axis]
-    near = Math.max(near, Math.min(t, u))
-    far = Math.min(far, Math.max(t, u))
-    if (near > far) return Infinity
-  }
-  return near
 }
 export function aim(site: Structures, p: XYZ, yaw: number, pitch: number): Aim {
   const dir = { x: Math.sin(yaw) * Math.cos(pitch), z: Math.cos(yaw) * Math.cos(pitch), y: -Math.sin(pitch) }
@@ -152,6 +140,8 @@ export function proposal(
     rise = STOREY
   let label = snap === 'Free' ? 'Free placement' : '1 m grid'
   const anchor = snap === 'Join' ? a.hit : undefined
+  if (fitting(k)) return fitLight(site, a, options, k)
+  if (station(k) || facility(k)) return sitePlan(site, a, options, k)
   if (furnishing(k)) return arrange(site, a, options, k)
   if (isRoom(k)) {
     y = terrainTop(site, x, z, radius(k), a.y + 0.38) + 0.38 + offset
@@ -589,7 +579,7 @@ export function validate(
     )
     if (!bounds.length) continue
     if (Math.max(Math.abs(p.x), Math.abs(p.z)) + radius(p.kind) > HALF) return 'Beyond region'
-    const terrain = site.sample(p.x, p.z, p.y + (p.kind === 'lamp' ? -0.07 : 0.22))
+    const terrain = site.sample(p.x, p.z, p.y + (ceiling(p.kind) ? -0.04 : 0.22))
     if (p.y + (incline(p.kind) ? p.rise / 2 : 0) < Math.max(0, terrain) - 0.18) return 'Below surface'
     if (footing(p.kind)) {
       if (bounds.some((b) => b.h > 36)) return 'Footings too deep'
@@ -599,6 +589,37 @@ export function validate(
       )
         return 'Raise above the terrain'
       if (p.y - terrain > 36) return 'Footings too deep'
+    }
+    if (p.kind === 'apron' || p.kind === 'bayDeck') {
+      if (bounds.some((b) => b.h > 36)) return 'Footings too deep'
+      const r = radius(p.kind)
+      for (let i = -r; i <= r; i++)
+        for (let j = -r; j <= r; j++) {
+          if (site.sample(p.x + i, p.z + j, p.y + 0.1) > p.y - 0.025) return 'Clear or raise the deck'
+        }
+    }
+    if (marking(p.kind)) {
+      const b = bounds[0]
+      for (const dx of [-0.499, 0, 0.499])
+        for (const dz of [-0.499, 0, 0.499]) {
+          const x = b.x + dx * b.w,
+            z = b.z + dz * b.d
+          if (
+            !items.some(
+              (v) =>
+                slab(v.kind) &&
+                Math.abs(v.y - p.y) < 0.002 &&
+                blocks(v, site.sample).some((a) => distanceTo(a, x, z) < 0.001),
+            ) &&
+            ![...site.near(x, z, 0)].some(
+              (e) =>
+                slab(e.part.kind) &&
+                Math.abs(e.part.y - p.y) < 0.002 &&
+                e.boxes.some((v) => distanceTo(v, x, z) < 0.001),
+            )
+          )
+            return 'Keep the marking on a deck'
+        }
     }
     const nearby = site.near(p.x, p.z, 8)
     for (const b of bounds) {
@@ -613,7 +634,7 @@ export function validate(
               z = b.z + b.d * (j / nz - 0.5)
             const low = b.y - b.h * 0.5
             if (!site.mine.columns.has(column(x, z))) continue
-            const space = site.mine.span(x, low + (p.kind === 'lamp' ? 0.07 : 0.24), z)
+            const space = site.mine.span(x, low + (ceiling(p.kind) ? 0.035 : 0.24), z)
             if (space.ceiling < b.y + b.h * 0.5 - 0.025 || (space.solid && site.mine.top(x, z) > b.y + 1))
               return 'Rock in footprint'
           }
@@ -643,11 +664,12 @@ export function validate(
 }
 export function replacement(old: Part, options: Options): Part | undefined {
   const k = options.tool
-  if (isRoom(k) || k === 'cabin' || k === 'lodge' || family(k) !== family(old.kind)) return
+  if (station(k) || isRoom(k) || k === 'cabin' || k === 'lodge' || family(k) !== family(old.kind)) return
   return {
     ...styled(old, options),
     kind: k,
-    rot: furnishing(k) && stock[k].fit === 'wall' ? old.rot : (old.rot + options.rot) % 4,
+    ...(k === 'number' ? { digit: options.digit ?? 1 } : {}),
+    rot: mounted(k) || (furnishing(k) && stock[k].fit === 'wall') ? old.rot : (old.rot + options.rot) % 4,
     finish: options.finish,
     rise: k === 'stairs' && k !== old.kind ? STOREY : old.rise,
     active: k === old.kind ? old.active : fixture(k),

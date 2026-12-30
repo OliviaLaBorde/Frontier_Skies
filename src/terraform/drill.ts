@@ -16,6 +16,7 @@ import {
   type BrushName,
   type Alignment,
 } from './refine'
+import { constructionCut, recordCuts, cuts, dimensions, type Cut } from './infrastructure'
 import { ground } from '../world/field'
 import { column } from './mine'
 import type { Explorer } from '../sim/explorer'
@@ -49,7 +50,18 @@ export function drill(
   function depth(v: number) {
     settings.depth = clamp(v, 0, Math.floor(settings.radius * 3) * 0.25)
   }
+  let preset: Cut | undefined
+  let guides: Stamp[] = []
+  function presetCut() {
+    finish()
+    const next = cuts[preset ? (cuts.indexOf(preset) + 1) % cuts.length : 0]
+    releaseLevel()
+    preset = next
+    Object.assign(settings, dimensions(next))
+    say(next + ' · Cut from feet · Face into rock')
+  }
   function resize(v: number) {
+    preset = undefined
     settings.radius = clamp(v, 1, 8)
     depth(settings.depth)
   }
@@ -91,6 +103,7 @@ export function drill(
   let lastFinish: Stamp | undefined
   function choose(name: BrushName) {
     finish()
+    preset = undefined
     if (name !== settings.name) {
       settings.name = name
       settings.align = name === 'Box' ? 'Level' : name === 'Flatten' ? 'Surface' : 'Aim'
@@ -101,6 +114,7 @@ export function drill(
   }
   function align(to?: Alignment) {
     finish()
+    preset = undefined
     settings.align = to ?? alignments[(alignments.indexOf(settings.align) + 1) % alignments.length]
     pin = undefined
     settings.offset = 0
@@ -120,6 +134,7 @@ export function drill(
     say('Plane pinned　·　C to release')
   }
   function adjust(v: number, shift = false, alt = false) {
+    preset = undefined
     // Shape dimensions and reference planes stay fixed during a held stroke.
     if (cutting && settings.name !== 'Drill') finish()
     if (alt && settings.name === 'Box') settings.height = clamp(settings.height + v * 0.5, 1, 12)
@@ -145,6 +160,9 @@ export function drill(
       const probe = along(contact, frame.axis, 0.32)
       if (mine.value(probe.x, probe.y, probe.z) >= 0) return
       stamp = { ...lastShape, point: along(point, frame.axis, 2 * l - 0.5) }
+    } else if (preset) {
+      stamp = constructionCut(p, preset, fill)
+      contact = stamp.point
     } else {
       const hit = mine.ray(p, p.yaw, p.pitch, 0)
       if (!hit) return
@@ -227,6 +245,7 @@ export function drill(
     samples += edit.samples
     quantity += edit.count * 0.125
     previous = contact
+    if (preset && !stamp.fill) guides.push(stamp)
     if (solidBrush(stamp.name)) lastShape = stamp
     else lastFinish = stamp
     changed(edit.bounds, false, true)
@@ -240,7 +259,12 @@ export function drill(
     else env.brush()
     const text = hit
       ? hit.issue ||
-        distance(p, hit.contact).toFixed(1) + ' m away　·　' + hit.stamp.point.y.toFixed(1) + ' m elevation'
+        (preset
+          ? preset + ' · Centre X ' + Math.round(hit.stamp.point.x) + ' Z ' + Math.round(hit.stamp.point.z)
+          : distance(p, hit.contact).toFixed(1) +
+            ' m away　·　' +
+            hit.stamp.point.y.toFixed(1) +
+            ' m elevation')
       : 'Aim at rock within 96 m'
     return {
       text,
@@ -300,6 +324,7 @@ export function drill(
       else choose(settings.name === 'Smooth' ? 'Polish' : 'Smooth')
       return
     }
+    guides = []
     samples = 0
     cutting = true
     backfill = settings.fill !== secondary
@@ -320,6 +345,7 @@ export function drill(
     })
     if (!b) return
     changed(b, true, true)
+    if (!cancel && preset) recordCuts(mine, preset, guides)
     if (!cancel) store.save(true)
     else quantity = 0
   }
@@ -381,6 +407,7 @@ export function drill(
     say(settings.level ? 'Aim level for a flat floor' : 'Free drilling')
   }
   function releaseLevel() {
+    preset = undefined
     pin = undefined
     settings.offset = 0
     height = undefined
@@ -388,6 +415,10 @@ export function drill(
   }
   return {
     settings,
+    presetCut,
+    get preset() {
+      return preset
+    },
     choose,
     align,
     adjust,

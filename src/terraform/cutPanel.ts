@@ -104,9 +104,9 @@ export function cutPanel(root: HTMLElement, rock: Drill, update: () => void) {
     if (b.name === 'Box') slider(2, 'Height', 1, 12, 0.5, b.height)
     if (flat) slider(2, 'Plane offset', -1, 1, 0.1, b.offset)
     find('help').innerHTML = round
-      ? 'Left cut　·　Right backfill　·　R reverse<br>G　Flat floor　　 C　New level'
+      ? 'Left cut　·　Right backfill　·　R reverse<br>K　Build cuts　　 G　Flat floor　　 C　New level'
       : shape
-        ? 'G　Axis　　 Shift + wheel　Length<br>Right click　Backfill　·　R　Reverse'
+        ? 'K　Build cuts　·　G　Axis　·　Shift + wheel　Length<br>Right click　Backfill　·　R　Reverse'
         : flat
           ? 'G　Axis　　 C　Pin / release plane<br>Shift + wheel　Strength　·　±　Offset'
           : 'Wheel　Radius　　 Shift + wheel　Strength<br>Right click　Switch Smooth / Polish'
@@ -139,13 +139,13 @@ export function display(rock: Drill, fill: boolean) {
         : 'Right click for ' + (b.name === 'Smooth' ? 'Polish' : 'Smooth'))
   return {
     scale,
-    guide,
+    guide: rock.preset ? 'K Next cut · From feet\nG Manual · R Reverse' : guide,
     grid: flat
       ? (rock.pinned ? 'Pinned' : b.align) + '  ' + (b.offset > 0 ? '+' : '') + b.offset.toFixed(1) + ' m'
       : shape
         ? b.align
         : 'Rock',
-    name: (fill ? 'Fill · ' : '') + b.name,
+    name: (fill ? 'Fill · ' : '') + (rock.preset ?? b.name),
     tips:
       (shape
         ? fill
@@ -153,6 +153,6 @@ export function display(rock: Drill, fill: boolean) {
           : 'Hold to extend　 ·　 Right click to fill'
         : flat
           ? 'Hold to flatten'
-          : 'Hold and sweep') + '　 ·　 [ ] brushes　 ·　 Tab options　 ·　 T exit',
+          : 'Hold and sweep') + '　 ·　 K build cuts　 ·　 [ ] brushes　 ·　 Tab options　 ·　 T exit',
   }
 }

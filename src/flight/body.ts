@@ -6,6 +6,7 @@ import type {
   Vector3,
   Quaternion,
 } from '@babylonjs/havok'
+import { marking } from '../build/infrastructure/kit.ts'
 import type { Structures } from '../build/structures.ts'
 import { tileData } from '../world/mesh.ts'
 import { HALF } from '../world/field.ts'
@@ -149,7 +150,7 @@ export function flightBody(hk: HK, heights: Float32Array, config: Chassis) {
       }
     if (!site) return
     for (const [id, entry] of [...site.entries, ...site.features])
-      if (!fixed.has(id)) {
+      if (!fixed.has(id) && !('part' in entry && marking(entry.part.kind))) {
         const items = entry.boxes.map((b) => {
           const shape = hk.HP_Shape_CreateBox([0, 0, 0], ident, [b.w, b.h, b.d])[1]
           const body = hk.HP_Body_Create()[1]

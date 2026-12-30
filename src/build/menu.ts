@@ -1,4 +1,4 @@
-import { catalogue, colors, finishes } from './parts'
+import { catalogue, fixture, colors, finishes } from './parts'
 import { surfaces, tints, type Style } from './materials'
 import { thumbnail } from './thumbnails'
 import { furnishing, stock } from './furniture/inventory'
@@ -25,7 +25,7 @@ export function constructionMenu(
         <div id="tools"></div>
         <div id="library"><kbd>Tab</kbd> Catalogue</div>
       </div>
-      <div id="keys"><b>Click</b> Place　<b>RMB</b> Remove　<b>R</b> Rotate　<b>±</b> Height　<b>G</b> Snap　<b>C</b> Trim　<b>X</b> Replace　<b>Ctrl Z / Y</b> Undo / Redo　<b>B</b> Exit</div>
+      <div id="keys"><b>Click</b> Place　<b>RMB</b> Remove　<b>R</b> Rotate　<b>±</b> Height　<b>G</b> Snap　<b>C</b> Trim　<b>I</b> Lighting　<b>X</b> Replace　<b>Ctrl Z / Y</b> Undo / Redo　<b>B</b> Exit</div>
     </div>
     <section id="catalogue" aria-label="Construction catalogue">
       <div id="kithead">
@@ -113,7 +113,7 @@ export function constructionMenu(
     const words = query.split(/\s+/)
     const matches = (s: string) => words.every((word) => s.toLowerCase().includes(word))
     const scores = catalogue.map(([key, title, category, tip]) => {
-      if (group !== 'All' && category !== group) return 0
+      if (group !== 'All' && category !== group && !(group === 'Lighting' && fixture(key))) return 0
       if (title.toLowerCase() === query) return 3
       const name = [title, category, key].join(' ')
       return matches(name) ? 2 : matches(name + ' ' + tip) ? 1 : 0

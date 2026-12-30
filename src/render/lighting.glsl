@@ -6,12 +6,12 @@ uniform vec3 sunDisk;
 uniform float twilight;
 uniform float maskFade;
 uniform sampler2D priorField;
-uniform vec4 work0;
-uniform vec4 work1;
-uniform vec4 work2;
-uniform vec4 work3;
-uniform vec4 work4;
-uniform vec4 work5;
+uniform vec4 workLights[32];
+uniform vec4 workColors[32];
+uniform vec4 workAxes[32];
+uniform vec4 workSpans[32];
+uniform sampler2D lampDepth;
+uniform vec4 workBounds[16];
 uniform float litSite;
 uniform vec3 eye;
 uniform vec3 sun;
@@ -51,12 +51,13 @@ vec4 daylight(vec3 p,vec3 n,float deep){
   return mix(exterior*(1.-deep),clamp(result,0.,1.),w);
 }
 float fixtureVisibility(vec3 p,vec3 ray,float d){
-  if(caveOrigin.w<.5||gridWeight(p)<.2||d<1.5)return 1.;
+  float weight=gridWeight(p);
+  if(weight<=0.||d<1.5)return 1.;
   float wall=0.;
   for(int i=1;i<=5;i++){
     wall=max(wall,rockSample(p+ray*(float(i)/6.)).b);
   }
-  return 1.-smoothstep(.50,.92,wall);
+  return 1.-weight*smoothstep(.50,.92,wall);
 }
 #endif
 float noise2(vec2 p){return texture2D(grain,p/256.).r;}
@@ -85,47 +86,78 @@ vec3 beam(vec3 p,vec3 n){
   float flood=downlight*smoothstep(.57,.98,-dir.y)*(1.-smoothstep(9.,100.,d));
   return vec3(1.,.943,.842)*facing*(center*power+flood*1.22);
 }
-vec3 fixtureLight(vec4 source,vec3 p,vec3 n){
+// Six 48 px faces per lamp. The first hit is stored in millimetres
+// along the dominant axis. Compare first, then filter the four taps.
+float lampTap(vec2 tile,vec2 coord,vec3 distances){
+  vec2 uv=(tile+clamp(coord,vec2(.5),vec2(47.5)))/vec2(288.,1536.);
+  vec3 plane=textureLod(lampDepth,uv,0.).rgb;
+  float depth=dot(plane.rg,vec2(65.28,.255));
+  float d=plane.b<.25?distances.x:(plane.b<.75?distances.y:distances.z);
+  return step(d,depth);
+}
+float lampVisibility(int i,vec3 delta){
+  vec3 v=abs(delta);
+  float dist=max(.001,max(v.x,max(v.y,v.z)));
+  vec3 d=v.x>=max(v.y,v.z)?delta:(v.y>=v.z?delta.yzx:delta.zxy);
+  float face=v.x>=max(v.y,v.z)?0.:(v.y>=v.z?2.:4.);
+  vec2 tile=48.*vec2(face+float(d.x<0.),float(i));
+  vec2 uv=23.5+24.*d.yz/dist;
+  vec2 a=floor(uv)+.5;
+  vec2 w=fract(uv);
+  vec3 z=v-.045;
+  return mix(mix(lampTap(tile,a,z),lampTap(tile,a+vec2(1.,0.),z),w.x),
+    mix(lampTap(tile,a+vec2(0.,1.),z),lampTap(tile,a+vec2(1.),z),w.x),w.y);
+}
+vec3 lampEnergy(int i){
+  vec4 c=workColors[i];
+  float pulse=c.w<0.?.08+1.42*pow(.5+.5*cos(clockTime*3.7),6.):1.;
+  return c.rgb*abs(c.w)*pulse;
+}
+vec3 fixtureLight(int i,vec3 p,vec3 n,vec3 reflected,float gloss){
+  vec4 source=workLights[i];
   vec3 ray=source.xyz-p;
   float q=dot(ray,ray);
-  if(source.w==0.||q>169.)return vec3(0.);
-  float overhead=0.;
+  float r2=source.w*source.w;
+  if(source.w<.1||q>r2)return vec3(0.);
+  // Approximate a linear diffuser by the nearest point on its luminous
+  // segment. Keep the single visibility test at the physical centre.
+  vec4 span=workSpans[i];
+  vec3 closest=ray;
+  closest.xz-=span.xy*clamp(dot(ray.xz,span.xy),-span.z,span.z);
+  float sq=dot(closest,closest);
+  vec3 dir=closest*inversesqrt(max(sq,.001));
+  vec4 axis=workAxes[i];
+  float shoulder=axis.w==-1.?1.32:.32;
+  float spread=mix(span.w,1.,smoothstep(axis.w,min(1.,axis.w+shoulder),-dot(dir,axis.xyz)));
+  if(spread<=.001)return vec3(0.);
+  float visibility=lampVisibility(i,n*.047-ray);
   #ifdef CAVERN
-  if(source.w>0. && gridWeight(source.xyz)>.1){
-    overhead=1.-rockSample(source.xyz-vec3(0.,.6,0.)).g;
-  }
+  visibility*=fixtureVisibility(p,ray,q);
   #endif
-  float radius2=mix(64.,169.,overhead);
-  if(q>radius2)return vec3(0.);
-  float ndl=sat(dot(n,ray)*inversesqrt(max(q,.001)));
-  float spread=source.w>0.?smoothstep(-.32,.33,ray.y):1.;
-  vec3 tint=source.w>0.?vec3(1.,.715,.423):vec3(.42,.778,1.);
-  float visibility=1.;
-  #ifdef CAVERN
-  visibility=fixtureVisibility(p,ray,q);
-  #endif
-  float intensity=2.58/(1.+q*mix(.27,.093,overhead));
-  return visibility*tint*(.26+.74*ndl)*spread*(1.-smoothstep(7.,radius2,q))*intensity;
+  float t=sq/r2;
+  float shine=gloss*pow(sat(dot(reflected,dir)),24.);
+  float strength=spread*visibility*(.24+.76*sat(dot(n,dir))+shine)*(1.-smoothstep(.08,1.,t))/(1.+14.*t);
+  return lampEnergy(i)*strength;
 }
-#ifdef CAVERN
-// Airborne dust catches a warm downlight or the cooler glow of a bollard.
-// Restrict the halo to the view segment in front of the nearest surface.
-vec3 fixtureHaze(vec4 source,vec3 dir,float depth){
-  if(source.w==0.)return vec3(0.);
+vec3 fixtureHaze(int i,vec3 dir,float depth){
+  vec4 source=workLights[i];
+  if(source.w<.1)return vec3(0.);
   vec3 toward=source.xyz-eye;
   float t=dot(toward,dir);
-  if(t<0.||t>min(18.,depth+.2))return vec3(0.);
+  if(t<0.||t>min(64.,depth+.2))return vec3(0.);
   vec3 offset=toward-dir*t;
   float q=dot(offset,offset);
   if(q>12.)return vec3(0.);
   float extent=smoothstep(0.,1.2,t)*smoothstep(-.2,.45,depth-t);
-  float fall=1.-smoothstep(8.,18.,t);
+  float fall=1.-smoothstep(22.,64.,t);
   float lens=.21*exp(-12.*q)+.09*exp(-2.*q);
   float haze=.052*exp(-.48*q)*smoothstep(-.1,1.,offset.y);
-  vec3 tint=source.w>0.?vec3(1.,.68,.36):vec3(.39,.75,1.);
-  return tint*fall*extent*(lens+haze)*(1.-rockSample(source.xyz-.5*offset).b);
+  float volume=darkness*(skyState.z*.76+skyState.y*.36);
+  #ifdef CAVERN
+  if(caveOrigin.w>.5&&caveEye.x>.06)volume=mix(volume,1.-rockSample(source.xyz-.5*offset).b,caveEye.x);
+  #endif
+  return lampEnergy(i)*.38*fall*extent*(lens+haze)*volume;
 }
-#endif
 // Closest approach between the view ray and the two rotating shafts.
 // Clamp to the visible segment so opaque geometry masks the haze.
 vec3 shaft(vec3 dir,float depth){
@@ -145,7 +177,7 @@ vec3 shaft(vec3 dir,float depth){
   float distanceFade=exp(-max(.0,t)*(.00086+skyState.z*.003+skyState.y*.001));
   return vec3(.63,.92,1.)*beacon.w*(column+glow)*distanceFade;
 }
-vec3 siteLight(vec3 p,vec3 n){
+vec3 siteLight(vec3 p,vec3 n,float gloss){
   vec3 pool=vec3(0.);
   if(beacon.w>.001){
     vec3 ray=p-beacon.xyz;
@@ -155,18 +187,28 @@ vec3 siteLight(vec3 p,vec3 n){
     float lit=1.-smoothstep(.4,1.2,offset/(1.5+.076*dist));
     pool=vec3(.74,1.08,1.25)*beacon.w*lit*(1.-smoothstep(42.,310.,dist))*(.32+.68*sat(dot(-ray,n)/max(.1,dist)));
   }
-  if(litSite<.5||dot(eye-p,eye-p)>22500.)return pool;
-  float power=.43+.57*darkness;
+  if(litSite<.5)return pool;
+  // The moving cave probe volume must not switch on fixture output.
+  // Only occlusion and outdoor illumination depend on its coverage.
+  float power=.88+.12*darkness;
   #ifdef CAVERN
-  if(caveOrigin.w>.5&&gridWeight(p)>.01){
-    float covered=1.-rockSample(p+n*.42).g;
-    power=mix(power,.88,covered);
-    pool*=1.-covered;
+  if(beacon.w>.001&&gridWeight(p)>0.){
+    pool*=mix(1.,rockSample(p+n*.42).g,gridWeight(p));
   }
   #endif
-  return pool+(fixtureLight(work0,p,n)+fixtureLight(work1,p,n)+fixtureLight(work2,p,n)+
-    fixtureLight(work3,p,n)+fixtureLight(work4,p,n)+fixtureLight(work5,p,n))*power;
+  vec3 localPool=vec3(0.);
+  vec3 reflected=reflect(normalize(p-eye),n);
+  for(int groupId=0;groupId<8;groupId++){
+    int start=groupId*4;
+    if(float(start)>=litSite)break;
+    if(any(lessThan(p,workBounds[2*groupId].xyz))||any(greaterThan(p,workBounds[2*groupId+1].xyz)))continue;
+    for(int j=0;j<4;j++)localPool+=fixtureLight(start+j,p,n,reflected,gloss)*power;
+  }
+  // Gentle shoulder keeps the grain in bright surfaces under overlapping beams.
+  float peak=max(localPool.r,max(localPool.g,localPool.b));
+  return pool+localPool/(1.+.39*max(0.,peak-.48));
 }
+vec3 siteLight(vec3 p,vec3 n){return siteLight(p,n,0.);}
 vec3 nightHorizon(vec3 dir){
   return vec3(.113,.171,.265)+vec3(.057,.085,.109)*pow(sat(dot(dir,moon)),5.);
 }
@@ -203,10 +245,7 @@ vec3 atmosphere(vec3 col,vec3 p){
     float tunnel=max(caveEye.x*(1.-smoothstep(14.,61.,d)),underground);
     optical=mix(optical,d*.0028,tunnel);
     mist=mix(mist,vec3(.076,.105,.134)*(.18+.82*caveEye.y),tunnel);
-    if(caveEye.x>.06 && litSite>.5){
-      col+=caveEye.x*(fixtureHaze(work0,dir,d)+fixtureHaze(work1,dir,d)+fixtureHaze(work2,dir,d)
-        +fixtureHaze(work3,dir,d)+fixtureHaze(work4,dir,d)+fixtureHaze(work5,dir,d));
-    }
+
     if(caveEye.x>.06 && darkness<.99){
       // Integrate a short column of sunlit dust between the eye and rock.
       // The volume already encodes obstruction towards the current sun.
@@ -224,6 +263,18 @@ vec3 atmosphere(vec3 col,vec3 p){
     }
   }
   #endif
+  // No scattering pass in clear air. The lens and surface illumination
+  // remain active independently of haze.
+  bool scatterLights=darkness*(skyState.y+skyState.z)>.001;
+  #ifdef CAVERN
+  scatterLights=scatterLights||(caveOrigin.w>.5&&caveEye.x>.06);
+  #endif
+  if(litSite>.5&&mirrorPass<.5&&scatterLights){
+    for(int i=0;i<32;i++){
+      if(float(i)>=litSite)break;
+      col+=fixtureHaze(i,dir,d);
+    }
+  }
   return mix(mist,col,exp(-optical))+shaft(dir,d)*(1.-underground);
 }
 float shadowTap(vec2 uv,float depth) {

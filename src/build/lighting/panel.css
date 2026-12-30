@@ -1,0 +1,159 @@
+.tuning :is(#hud, #workshop, #play, #diagnostics) {
+  visibility: hidden;
+}
+#lighting {
+  margin: auto 3vw auto auto;
+  width: 340px;
+  max-height: 94vh;
+  padding: 18px 24px 22px;
+  color: #eef8fb;
+  background: linear-gradient(150deg, #162b35f7, #0b1b23f5);
+  border: 1px solid #97cbda42;
+  border-radius: 14px;
+  box-shadow: 0 15px 64px #0006;
+  font:
+    14px 'Segoe UI',
+    sans-serif;
+  accent-color: #91e1d0;
+  color-scheme: dark;
+}
+#lighting::backdrop {
+  background: linear-gradient(90deg, transparent 55%, #06101355);
+}
+#lighting :is(header, footer, label, .tints) {
+  position: static;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#lighting header {
+  font-size: 11px;
+  letter-spacing: 2.1px;
+  font-weight: 700;
+  color: #9fe3d5;
+}
+#lighting h2 {
+  font-size: 24px;
+  letter-spacing: 0;
+  font-weight: 500;
+  margin: 0 0 17px;
+  text-transform: none;
+}
+#lighting section {
+  border-top: 1px solid #bbdde425;
+  padding: 8px 0;
+}
+#lighting label {
+  margin: 7px 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+#lighting output {
+  font:
+    13px Consolas,
+    monospace;
+  color: #fbd49e;
+}
+#lighting input {
+  margin: 0;
+  cursor: pointer;
+}
+#lighting input[type='checkbox'] {
+  appearance: none;
+  border: 1px solid #a3ced64d;
+  background: #06141c;
+  width: 35px;
+  height: 20px;
+  border-radius: 20px;
+  padding: 3px;
+}
+#lighting input[type='checkbox']::before {
+  display: block;
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #9eb5bd;
+}
+#lighting input:checked {
+  background: #93dfce;
+}
+#lighting input:checked::before {
+  background: #0e3435;
+  transform: translateX(15px);
+}
+#lighting input[type='range'] {
+  width: 100%;
+  height: 16px;
+  margin: 0 0 6px;
+}
+#lt-kelvin {
+  appearance: none;
+  background: linear-gradient(to right, #ff792b, #ffba78, #fff8e8, #bfdaff) center / 100% 5px no-repeat;
+}
+#lt-kelvin::-webkit-slider-thumb {
+  appearance: none;
+  border: 2px solid white;
+  width: 14px;
+  height: 14px;
+  background: #173039;
+  border-radius: 50%;
+}
+#lighting .tints {
+  margin: 7px 0 16px;
+}
+#lighting .tints button,
+#lt-color {
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #ffffff37;
+}
+#lighting .tints button:hover {
+  outline: 2px solid white;
+}
+#lt-color {
+  width: 33px;
+  border-radius: 5px;
+  background: none;
+}
+#lighting button,
+#lighting select {
+  cursor: pointer;
+  padding: 9px 13px;
+  border: 1px solid #93cbd54f;
+  border-radius: 6px;
+  background: #233e48;
+  color: white;
+  font: inherit;
+}
+#lighting button:hover {
+  filter: brightness(1.22);
+}
+#lighting #lt-save {
+  background: #9de2d1;
+  color: #0c2429;
+  font-weight: 600;
+  min-width: 48%;
+}
+#lighting #lt-cancel {
+  border: 0;
+  background: none;
+  font-size: 21px;
+  color: #b9ced2;
+  line-height: 1;
+  padding: 3px 5px;
+}
+#lighting p {
+  color: #abc2ca;
+  line-height: 1.5;
+  font-size: 13px;
+  margin: 12px 0;
+}
+#lighting footer {
+  gap: 10px;
+}
+#lighting footer button {
+  flex: 1;
+}

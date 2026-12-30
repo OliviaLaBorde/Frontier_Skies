@@ -63,3 +63,11 @@ Stage 4.6A reuses the existing local cliff, alpine gravel, foliage and noise tex
 - `@babylonjs/havok` 1.3.14, MIT per its packaged LICENSE. Vite bundles HavokPhysics.wasm from the installed package and copies the notice to `public/compiler/Havok-LICENSE.txt` and the build.
 
 Exact tooling and transitive dependency versions are in `package-lock.json`.
+
+## Airfield and underground kit
+
+Stage 4.6D adds original procedural meshes in `src/build/infrastructure/`, eight original sign panels drawn with system fonts and shader-based deck markings. The hangar reuses the project’s existing ceiling lights, locker, trolley, materials and interaction sounds. All images in `screenshots/stage46d/` are actual Chrome game captures from the automated test world. No new fonts, external models, texture downloads, audio files or dependencies are required.
+
+## Lighting and atmosphere
+
+Stage 4.6E adds original procedural luminaire and wall switch geometry in `src/build/lighting/model.ts`. Catalogue thumbnails use those meshes. The fixture palette and visibility textures are generated in memory. Switching reuses the existing synthesized cue. Images in `screenshots/stage46e/` are in-game Chrome captures of temporary test saves. No new external assets, fonts or runtime dependencies were added.

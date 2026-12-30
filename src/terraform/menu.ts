@@ -174,6 +174,7 @@ export function panel(
           site.clear.radius = s.valueAsNumber
           site.clear.area = true
         } else if (brush.tool === 'Excavate') {
+          if (rock.preset) rock.align('Level')
           const b = rock.settings,
             v = s.valueAsNumber
           if (i === 0) rock.resize(b.name === 'Box' ? v / 2 : v)

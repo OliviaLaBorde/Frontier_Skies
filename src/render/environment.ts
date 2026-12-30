@@ -1,3 +1,5 @@
+import { atlasWidth, atlasHeight } from '../build/lighting/shadow'
+import type { LightFrame } from '../build/lighting/rig'
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
 import { paintAtlas } from './paint'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture'
@@ -148,6 +150,18 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     }
   }
   const all: ShaderMaterial[] = []
+  const lookup = (w: number, h: number) =>
+    RawTexture.CreateRGBATexture(
+      new Uint8Array(w * h * 4),
+      w,
+      h,
+      scene,
+      false,
+      false,
+      Texture.NEAREST_SAMPLINGMODE,
+    )
+  const lampDepth = lookup(atlasWidth, atlasHeight)
+  const lensMap = lookup(256, 256)
   function shader(
     name: string,
     vertexSource: string,
@@ -160,7 +174,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     if (cave) textures = { ...textures, caveMap }
     const samplers = depth
       ? textures
-      : { field, priorField: shadowField, grain, shadowMap: shadow, ...textures }
+      : { field, priorField: shadowField, grain, lampDepth, shadowMap: shadow, ...textures }
     const mat = new ShaderMaterial(
       name,
       scene,
@@ -204,12 +218,11 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
           'lampAxis',
           'lampReach',
           'guide',
-          'work0',
-          'work1',
-          'work2',
-          'work3',
-          'work4',
-          'work5',
+          'workLights',
+          'workColors',
+          'workAxes',
+          'workSpans',
+          'workBounds',
           'litSite',
           'downlight',
           'paintLayout',
@@ -314,10 +327,16 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   highlight()
   const depthTree = vegetation('TREE', true),
     depthStone = vegetation('STONE', true)
+  const receivers = [lake, terrain, herbs]
   function structureMaterials(labels: BaseTexture) {
-    const solid = shader('field alloy', vehicleVert, structureFrag, { labels, cliffTex })
-    const glass = shader('solar glazing', vehicleVert, structureFrag, { labels, cliffTex }, ['GLASS'])
-    const ghost = shader('assembly guide', vehicleVert, structureFrag, { labels, cliffTex }, ['PREVIEW'])
+    const solid = shader('field alloy', vehicleVert, structureFrag, { labels, cliffTex, lensMap })
+    receivers.push(solid)
+    const glass = shader('solar glazing', vehicleVert, structureFrag, { labels, cliffTex, lensMap }, [
+      'GLASS',
+    ])
+    const ghost = shader('assembly guide', vehicleVert, structureFrag, { labels, cliffTex, lensMap }, [
+      'PREVIEW',
+    ])
     const depth = shader('outpost depth', vehicleVert, depthFrag, { atlas })
     ghost.disableDepthWrite = glass.disableDepthWrite = true
     function attach(mesh: Mesh) {
@@ -334,13 +353,17 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
         }
       })
     }
-    function fixtures(sources: { x: number; y: number; z: number; warm: boolean }[]) {
-      for (let i = 0; i < 6; i++) {
-        const lamp = sources[i]
-        const pos = lamp ? new Vector4(lamp.x, lamp.y, lamp.z, lamp.warm ? 1 : -1) : new Vector4(0, 0, 0, 0)
-        for (const mat of all) mat.setVector4('work' + i, pos)
-      }
-      for (const mat of all) mat.setFloat('litSite', sources.length ? 1 : 0)
+    function fixtures(frame: LightFrame, depth?: Uint8Array, palette?: Uint8Array) {
+      if (depth) lampDepth.update(depth)
+      if (palette) lensMap.update(palette)
+      for (const mat of all)
+        mat
+          .setArray4('workLights', frame.positions)
+          .setArray4('workColors', frame.colors)
+          .setArray4('workAxes', frame.axes)
+          .setArray4('workSpans', frame.spans)
+          .setArray4('workBounds', frame.bounds)
+          .setFloat('litSite', frame.end)
     }
     return { solid, glass, ghost, attach, fixtures }
   }
@@ -538,7 +561,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   const wake = new Vector3()
   function setWake(p: Vector3, heading: number, thrust: number) {
     ship.copyFrom(p)
-    for (const mat of [lake, terrain, herbs]) {
+    for (const mat of receivers) {
       mat.setVector3('ship', p)
       mat.setVector3('rotorState', wake.set(Math.sin(heading), Math.cos(heading), thrust))
     }
@@ -552,6 +575,9 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     register,
     surfaceChanged,
     subsurface,
+    get night() {
+      return night
+    },
     sun,
     refreshShadows: () => shadow.resetRefreshCounter(),
     paint: paint.update.bind(null, terrain),

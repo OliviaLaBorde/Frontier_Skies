@@ -1,3 +1,4 @@
+import { marking } from '../src/build/infrastructure/kit.ts'
 import { test } from 'node:test'
 import { attached } from '../src/build/furniture/fit.ts'
 import { stock, roomTools } from '../src/build/furniture/inventory.ts'
@@ -41,7 +42,9 @@ test('every catalogue item has bounded collision volumes on all quarter turns', 
   const { site, y, p } = setup()
   for (const [tool] of catalogue)
     for (let i = 0; i < 4; i++) {
-      const { items } = proposal(site, { x, y, z, distance: 12 }, options(tool, i))
+      const hit = marking(tool) ? { ...part('pad', x, y + 1, z), id: 'pad' } : undefined
+      site.set(hit ? [hit] : [])
+      const { items } = proposal(site, { x, y: hit?.y ?? y, z, hit, distance: 12 }, options(tool, i))
       assert.equal(validate(items, p, craft), '', tool)
       for (const item of items) {
         const boxes = blocks(item, site.sample)
@@ -534,4 +537,210 @@ test('round side tables and steel drums reject objects extending beyond their ri
     assert.equal(target(0).issue, undefined)
     assert.match(target(stock[kind].w * 0.46).issue, /inside round/)
   }
+})
+
+import { stationLayout } from '../src/build/infrastructure/layout.ts'
+import { cameraReach } from '../src/flight/clearance.ts'
+import { constructionCut, recordCuts, cutSocket } from '../src/terraform/infrastructure.ts'
+import { Mine, mines } from '../src/terraform/mine.ts'
+import { refine } from '../src/terraform/refine.ts'
+
+test('hangar assembly, service connections, markings and persistence in all headings', () => {
+  for (let rot = 0; rot < 4; rot++) {
+    const { site, y, p, build, project } = setup()
+    const bay = proposal(site, { x, y, z, distance: 10 }, options('hangar', rot))
+    build(...bay.items)
+    assert.ok(project.parts.every(valid))
+    const rear = project.parts.find((o) => o.kind === 'blast')
+    const pass = proposal(site, { ...rear, hit: rear, distance: 2 }, options('passage'))
+    assert.equal(validate(pass.items, p, craft), '')
+    const end = local(bay, 0, 0, 9)
+    assert.ok(Math.hypot(pass.x - end.x, pass.z - end.z) < 1e-5)
+    build(...pass.items)
+    const tile = project.parts.find((o) => o.kind === 'grateDeck')
+    const tube = proposal(site, { ...local(tile, 0, 0, 1.5), hit: tile, distance: 2 }, options('tube'))
+    assert.equal(validate(tube.items, p, craft), '')
+    assert.equal(tube.rot, rot)
+    const apron = project.parts.find((o) => o.kind === 'apron')
+    assert.ok(attached(site, apron, new Set([apron.id])))
+    const num = project.parts.find((o) => o.kind === 'number')
+    const painted = replacement(num, { ...options('number'), digit: 8 })
+    assert.equal(validate([painted], p, craft, num.id), '')
+    assert.ok(valid(painted) && !valid({ ...painted, digit: 10 }))
+    assert.equal(validate([{ ...painted, x: x + 35 }], p, craft, num.id), 'Keep the marking on a deck')
+    assert.equal(
+      project.reverse(false, () => true),
+      'Undone',
+    )
+    assert.equal(
+      project.reverse(false, () => true),
+      'Undone',
+    )
+    assert.equal(site.entries.size, 0)
+    assert.equal(
+      project.reverse(true, () => true),
+      'Redone',
+    )
+    assert.ok(site.entries.size === bay.items.length)
+  }
+})
+
+test('closed shutter blocks the Havok aircraft, opens for precision flight and refuses to close through it', (t) => {
+  const { site, y, p, build, project } = setup()
+  const top = y + 4,
+    body = flightBody(hk, heights, PEREGRINE)
+  t.after(() => body.dispose())
+  const a = new Aircraft(PEREGRINE, heights, body, p.contacts)
+  build(...stationLayout('hangar', { x, y: top, z }, 0, 0, {}))
+  const gate = project.parts.find((o) => o.kind === 'bayGate')
+  const closed = { ...gate, active: false }
+  project.edit([gate], [closed], false)
+  body.sync(site)
+  Object.assign(a, {
+    x,
+    y: top + 2.5,
+    holdY: top + 2.5,
+    z: z - 16,
+    yaw: 0,
+    aimYaw: 0,
+    grounded: false,
+    occupied: true,
+  })
+  const keys = new Set(['KeyQ', 'KeyW'])
+  for (let i = 0; i < 280; i++) a.step(keys)
+  assert.ok(a.z < z - 9 && a.z > z - 12, 'blocked at ' + (a.z - z))
+  assert.equal(validateToggle(gate, p, a), '')
+  project.edit([closed], [gate], false)
+  body.sync(site)
+  for (let i = 0; i < 160; i++) a.step(keys)
+  assert.equal(validateToggle(closed, p, a), 'Aircraft clearance')
+  assert.ok(a.speed > 3.8 && a.speed < 4.2)
+  for (let i = 0; i < 180 && a.z < z - 1.2; i++) a.step(keys)
+  for (let i = 0; i < 150; i++) a.step(new Set(['KeyQ']))
+  assert.ok(Math.abs(a.z - z) < 0.5, 'stopped ' + (a.z - z))
+  assert.equal(a.hazard, '')
+  a.toggleLanding()
+  for (let i = 0; i < 300; i++) a.step(new Set())
+  assert.ok(a.grounded)
+  assert.equal(validateToggle(closed, p, a), '')
+  a.interact(p)
+  assert.ok(!a.occupied && Math.abs(p.y - top - 1.73) < 0.01)
+  a.interact(p)
+  assert.ok(a.occupied)
+  a.setRelaxed(true)
+  for (let i = 0; i < 86; i++) a.step(new Set(['KeyQ', 'Space']))
+  assert.ok(!a.grounded && a.agl > 0.55 && a.agl < 1.65)
+  for (let i = 0; i < 380; i++) a.step(new Set(['KeyQ', 'KeyS']))
+  assert.ok(a.z < z - 14 && a.agl > 0.5, 'back out under the open shutter')
+})
+
+test('maintenance stand stairs, access shaft ladder and blast door obstruction', () => {
+  const { site, p, y, build, walk, stand, project } = setup()
+  const top = y + 1
+  build(part('pad', x, top, z), part('serviceStand', x, top, z))
+  stand(x, top, z - 3)
+  walk(0.73, 'KeyW')
+  assert.ok(Math.abs(p.y - top - 2.83) < 0.01, 'stand height ' + (p.y - top))
+  project.edit(project.parts, stationLayout('shaftKit', { x, y: top, z }, 0, 0, {}))
+  const hatch = project.parts.find((o) => o.kind === 'hatch')
+  project.edit([hatch], [{ ...hatch, active: true }], false)
+  stand(x, top, z - 0.18)
+  walk(1.17, 'KeyW')
+  assert.ok(Math.abs(p.y - top - 4.93) < 0.01, 'shaft height ' + (p.y - top))
+  project.edit(project.parts, [part('grateDeck', x, top, z), part('blast', x, top, z + 1.8)])
+  stand(x, top, z - 1)
+  walk(0.85, 'KeyW')
+  assert.ok(p.z < z + 1.5)
+  const door = project.parts.at(-1)
+  project.edit([door], [{ ...door, active: true }], false)
+  stand(x, top, z + 1.8)
+  assert.equal(validateToggle(door, p, craft), 'Move clear of the site')
+  assert.equal(site.occupied(x, top, z + 1.8), false)
+})
+
+test('cut presets share the walking plane and camera boom stays inside rock and structural ceilings', () => {
+  const field = new Float32Array(heights.length).fill(88)
+  const mine = new Mine(field)
+  mines.set(field, mine)
+  const p = new Explorer(field)
+  const cuts = [
+    [-19, 'Hangar'],
+    [-7, 'Hangar'],
+    [7, 'Passage'],
+    [14, 'Passage'],
+    [21, 'Bore'],
+  ]
+  for (const [depth, name] of cuts) {
+    const stamp = constructionCut({ x, y: 51.73, z: z + depth, yaw: 0.04 }, name, false)
+    refine(mine, stamp)
+    mine.finish()
+    recordCuts(mine, name, [stamp])
+  }
+  const site = p.structures
+  const target = { x: x + 0.75, y: 49, z: z + 24 }
+  assert.equal(cutSocket(mine, target, 'tube')?.x, x)
+  mine.reverse(false, () => true)
+  assert.equal(cutSocket(mine, target, 'tube'), undefined)
+  mine.reverse(true, () => true)
+  assert.equal(cutSocket(mine, target, 'tube')?.z, z + 24)
+  const origin = { x, y: 52, z },
+    high = { ...origin, y: 61 }
+  const distance = () => 9 * cameraReach(site, origin, high)
+  assert.ok(distance() > 6.2 && distance() < 7)
+  const project = new Project(site)
+  const bay = proposal(site, { x, y: 50, z, distance: 4 }, options('hangar'))
+  assert.equal(validate(bay.items, p, craft), '')
+  project.edit([], bay.items)
+  assert.ok(distance() < 5.51 && distance() > 5)
+  const end = { ...origin, z: z - 13 }
+  assert.equal(cameraReach(site, origin, end), 1)
+  const gate = project.parts.find((o) => o.kind === 'bayGate')
+  project.edit([gate], [{ ...gate, active: false }])
+  assert.ok(cameraReach(site, origin, end) < 0.52)
+  const bore = proposal(site, { x, y: 49, z: z + 25, distance: 4 }, options('tube'))
+  assert.equal(validate(bore.items, p, craft), '')
+  assert.ok(Math.abs(bay.y - bore.y) < 0.05)
+})
+
+test('assembly members validate against neighbours and leave the Peregrine lane clear', () => {
+  for (const name of ['hangar', 'passage', 'tube', 'shaftKit']) {
+    const { site, p, y, build, project } = setup()
+    const top = y + 3
+    for (const item of stationLayout(name, { x, y: top, z }, 0, 1, {})) {
+      const issue = validate([item], p, craft)
+      assert.equal(issue, '', name + ' / ' + item.kind + ' / ' + issue)
+      build(item)
+    }
+    if (name === 'hangar') {
+      for (let dz = -18; dz <= 0.7; dz += 0.25)
+        assert.equal(site.obstruction(x, top, z + dz), false, 'approach obstructed at ' + dz)
+    } else if (name === 'shaftKit') {
+      const hit = project.parts.find((p) => p.kind === 'hatch')
+      const next = proposal(site, { ...hit, z: z + 1.6, hit, distance: 4 }, options('passage'))
+      assert.equal(next.z, z + 4)
+      assert.equal(next.y, top + 3.2)
+      assert.equal(validate(next.items, p, craft), '')
+    } else
+      for (const tool of ['blast', 'arch', 'bulkhead']) {
+        const hit = project.parts[0]
+        for (const sign of [-1, 1]) {
+          const next = proposal(site, { ...hit, z: z + 1.6 * sign, hit, distance: 4 }, options(tool))
+          assert.equal(validate(next.items, p, craft), '', tool + ' in ' + name)
+        }
+      }
+  }
+})
+test('paint spanning a deck seam or closed hatch requires both supports and stays flush underfoot', () => {
+  const { p, y, site, build, project, stand, walk } = setup()
+  const top = y + 1.5
+  build(part('hatch', x, top, z), part('floor', x + 4, top, z))
+  const [hatch, floor] = project.parts
+  const stripe = part('guide', x + 1.5, top, z, 1)
+  assert.equal(validate([stripe], p, craft), '')
+  build(stripe)
+  assert.ok(attached(site, floor, new Set([floor.id])))
+  assert.match(validateToggle({ ...hatch, active: true }, p, craft), /Clear the hatch/)
+  stand(x, top, z)
+  walk(0.3)
+  assert.ok(Math.abs(p.y - top - 1.73) < 0.001)
 })

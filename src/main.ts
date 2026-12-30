@@ -186,7 +186,7 @@ async function start() {
     const night = env.weather(climate, Math.min(ms * 0.001, 0.1))
     cavern.update(camera.position, env.sun, ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
     env.subsurface(cavern)
-    dust(camera, ui.lamp && !aircraft.occupied, night, ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
+    dust(camera, ui.lamp && !aircraft.occupied, night, build.glow, ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
     if (aircraft.occupied && aircraft.cockpit && !aircraft.survey) {
       const c = camera.position
       view.canopy(
@@ -241,6 +241,7 @@ async function start() {
           : []),
         'Paint  ' + store.landscape.pages.size + ' tiles · ' + store.landscape.removed.size + ' removed',
         'Structures   ' + build.count,
+        'Lights       ' + build.lights,
         'Landmarks   ' + book.visited.size + ' / ' + sites.length + '  Samples ' + book.samples.size,
         climate.reading + ' to ' + climate.bearing + '°',
         aircraft.occupied ? 'XV-7   ' + aircraft.status + '  ' + aircraft.agl.toFixed(1) + ' m AGL' : '',

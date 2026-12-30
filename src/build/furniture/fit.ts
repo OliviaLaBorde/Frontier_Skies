@@ -1,5 +1,7 @@
+import { marking } from '../infrastructure/kit.ts'
 import { clamp } from '../../world/noise.ts'
 import {
+  blocks,
   local,
   part,
   slab,
@@ -148,7 +150,14 @@ export function arrange(site: Structures, a: Aim, opt: Options, k: ObjectId) {
 // Detect attachments geometrically so legacy records and history need no
 // new parent IDs. A restyle preserves the support.
 function restsOn(p: Part, b: Block) {
-  if (!furnishing(p.kind) || Math.abs(p.y - b.y - b.h / 2) > 0.003) return false
+  if (Math.abs(p.y - b.y - b.h / 2) > 0.003) return false
+  if (marking(p.kind)) {
+    const paint = blocks(p, () => 0)[0]
+    return (
+      Math.abs(p.x - b.x) < (b.w + paint.w) / 2 - 0.001 && Math.abs(p.z - b.z) < (b.d + paint.d) / 2 - 0.001
+    )
+  }
+  if (!furnishing(p.kind)) return false
   const { w, d } = stock[p.kind]
   return (
     Math.abs(p.x - b.x) < (b.w + (p.rot % 2 ? d : w)) / 2 - 0.001 &&
@@ -163,11 +172,21 @@ export function coveredHatch(site: Structures, host: Part) {
 }
 export function attached(site: Structures, host: Part, drop: Set<string>, next?: Part) {
   if (next && host.kind === next.kind && host.rot === next.rot) return false
+  for (const { part } of site.near(host.x, host.z, 9))
+    if (part.support === host.id && !drop.has(part.id)) return true
   const tops = worktops(host)
   const panel = wall(host.kind)
   if (!panel && !tops.length && !slab(host.kind)) return false
   for (const { part: p } of site.near(host.x, host.z, 8)) {
-    if (drop.has(p.id) || !furnishing(p.kind)) continue
+    if (drop.has(p.id)) continue
+    if (
+      marking(p.kind) &&
+      slab(host.kind) &&
+      Math.abs(host.y - p.y) < 0.002 &&
+      site.entries.get(host.id)?.boxes.some((b) => restsOn(p, b))
+    )
+      return true
+    if (!furnishing(p.kind)) continue
     const { fit, d } = stock[p.kind]
     if (panel && fit === 'wall' && p.rot % 2 === host.rot % 2) {
       const v = local(p, 0, 0, d / 2)

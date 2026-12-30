@@ -1,3 +1,4 @@
+import { marking } from './infrastructure/kit.ts'
 import { mines, topSurface, type Mine } from '../terraform/mine.ts'
 import {
   blocks,
@@ -141,11 +142,14 @@ export class Structures {
   walk(p: XYZ & { vy: number }, feet: number, eye: number) {
     let floor = -Infinity
     if (!this.entries.size && !this.features.size) return floor
-    const nearby = [...this.colliders(p.x, p.z, 0.6)]
+    const nearby = [...this.colliders(p.x, p.z, 0.6)].filter((e) => !e.part || !marking(e.part.kind))
     for (const { boxes, part } of nearby)
       for (const b of boxes) {
         const radius =
-          part && (incline(part.kind) || part.kind === 'slope' || pitched(part.kind)) ? 0.078 : 0.295
+          part &&
+          (part.kind === 'serviceStand' || incline(part.kind) || part.kind === 'slope' || pitched(part.kind))
+            ? 0.078
+            : 0.295
         const high = b.y + b.h / 2,
           low = b.y - b.h / 2
         if (feet + 0.37 >= high || p.y + 0.08 <= low || !covers(b, p.x, p.z, radius)) continue

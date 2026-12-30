@@ -50,6 +50,7 @@ export class Aircraft implements Motion {
   cockpit = false
   survey = false
   landing = false
+  precision = false
   relaxed = false
   aimYaw = 0
   setRelaxed(enabled: boolean) {
@@ -151,7 +152,7 @@ export class Aircraft implements Motion {
       return
     }
     // Prefer the same deck as the skids when parked close to its edge.
-    const onDeck = this.groundY > ground(this.heights, this.x, this.z) + 0.2
+    const onDeck = this.groundY > p.structures.sample(this.x, this.z, this.groundY + 0.4) + 0.2
     for (const levelOnly of onDeck ? [true, false] : [false])
       for (const side of [1, -1])
         for (const dz of [0, 0.4, -0.4]) {
@@ -159,15 +160,18 @@ export class Aircraft implements Motion {
           const y = p.structures.surface(x, z, this.groundY + 1.5)
           if (levelOnly && Math.abs(y - this.groundY) > 0.2) continue
           if (p.structures.occupied(x, y, z)) continue
+          const space = p.structures.mine?.span(x, y + 0.25, z)
+          if (space && (space.solid || space.ceiling < y + 1.94)) continue
           let clear = y > 0 && Math.abs(y - this.groundY) < 3.9 && Math.max(Math.abs(x), Math.abs(z)) < HALF
           this.contacts.nearby(x, z, (o) => {
-            if (o.y + o.height > y + 0.14 && Math.hypot(o.x - x, o.z - z) < o.radius + 0.52) clear = false
+            if (o.y < y + 2 && o.y + o.height > y + 0.14 && Math.hypot(o.x - x, o.z - z) < o.radius + 0.52)
+              clear = false
           })
           if (!clear) continue
           p.stop()
           p.x = x
           p.z = z
-          p.y = Math.max(p.floor(), y + 1.73)
+          p.y = y + 1.73
           p.grounded = true
           p.yaw = Math.atan2(this.x - x, this.z - z)
           p.pitch = 0.06
@@ -253,7 +257,7 @@ export class Aircraft implements Motion {
       this.contacts.nearby(this.x, this.z, (o) => {
         const dx = o.x - this.x,
           dz = o.z - this.z
-        if (Math.hypot(dx, dz) > 5.1 + o.radius) return
+        if (o.y > this.groundY + 4 || Math.hypot(dx, dz) > 5.1 + o.radius) return
         const sin = Math.sin(this.yaw),
           cos = Math.cos(this.yaw)
         const r = dx * cos - dz * sin,

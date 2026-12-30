@@ -135,7 +135,7 @@ async function run(gl, room) {
     await key('b')
     await key('Tab')
     if (room === 'retreat') {
-      assert.equal(await page.locator('[data-piece]').count(), 157)
+      assert.equal(await page.locator('[data-piece]').count(), 202)
       await page.locator('#groups button', { hasText: 'Home' }).click()
       await page.waitForFunction(() => document.querySelector('[data-piece="sofa"] img').naturalWidth > 0)
       await photos('home')

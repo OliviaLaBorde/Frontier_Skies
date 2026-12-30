@@ -51,7 +51,10 @@ export function flightHUD(a: Aircraft, p: Explorer) {
     write('climb', (a.vy >= 0.05 ? '+' : '') + (Math.abs(a.vy) < 0.05 ? '0.0' : a.vy.toFixed(1)))
     nodes.thrust.style.width = Math.round(a.thrust * 100) + '%'
     write('state', a.status + '  ·  ' + String(a.heading).padStart(3, '0') + '°')
-    write('aid', (a.relaxed ? 'Relaxed' : a.assist) + '   /   ' + Math.round(a.y) + ' m ASL')
+    write(
+      'aid',
+      (a.precision ? 'Precision' : a.relaxed ? 'Relaxed' : a.assist) + '   /   ' + Math.round(a.y) + ' m ASL',
+    )
     nodes.boresight.style.transform = 'rotate(' + a.roll * 57.2958 + 'deg)'
     const hint = a.grounded
       ? '<kbd>Space</kbd> Lift off <kbd>E</kbd> Exit'
@@ -61,7 +64,7 @@ export function flightHUD(a: Aircraft, p: Explorer) {
           ? '<kbd>X</kbd> Air brake'
           : a.hazard
             ? '⚠ ' + a.hazard + ' · unsuitable'
-            : '<kbd>G</kbd> Land here'
+            : '<kbd>G</kbd> Land here　<kbd>Q</kbd> Precision'
     if (hint !== last) {
       nodes.context.innerHTML = hint
       last = hint

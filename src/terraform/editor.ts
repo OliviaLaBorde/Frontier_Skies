@@ -325,6 +325,10 @@ export function terraform(
       }
       return true
     }
+    if (mining() && c === 'KeyK') {
+      if (!e.repeat) rock.presetCut()
+      return true
+    }
     if (mining() && (c === 'BracketLeft' || c === 'BracketRight')) {
       if (!e.repeat) cycle(c === 'BracketLeft' ? -1 : 1)
       return true
@@ -466,7 +470,7 @@ export function terraform(
       ui.render(
         'Excavate',
         false,
-        'Wheel radius　·　Shift depth\nG　Flat floor　·　R reverse',
+        'Wheel radius　·　Shift depth\nG Flat floor · K Build cuts',
         flash ? message : text,
         store.status + '　·　↶ ' + store.mine.undo.length + '　↷ ' + store.mine.redo.length,
         flash ? error : bad,

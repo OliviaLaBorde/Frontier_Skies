@@ -4,8 +4,11 @@ varying vec3 localPos;
 varying vec4 coating;
 varying vec2 atlasUV;
 uniform sampler2D labels;
+uniform sampler2D lensMap;
 uniform sampler2D cliffTex;
 uniform vec3 guide;
+uniform vec3 ship;
+uniform vec3 rotorState;
 // Filter stripes by their screen footprint. Once a feature is smaller than
 // a pixel, its coverage tends to zero instead of blinking on and off.
 float stripe(float d,float halfWidth,float pixel){
@@ -15,10 +18,12 @@ float rectangle(vec2 p,vec2 extent,float pixel){
   return stripe(p.x,extent.x,pixel)*stripe(p.y,extent.y,pixel);
 }
 vec3 deckPaint(vec2 p,float kind,vec3 accent,vec3 label,float pixel){
+  bool bay=kind>1.045&&kind<1.055;
+  bool strip=kind>1.055;
   bool pad=kind>1.035;
   bool roof=kind>1.025&&!pad;
   bool slats=kind>1.015&&kind<1.025;
-  float radius=pad?6.:2.;
+  float radius=bay?7.:pad?6.:2.;
   float tile=(radius-.11)/(pad?3.:2.);
   vec2 q=abs(p);
   float edge=radius-max(q.x,q.y);
@@ -42,7 +47,22 @@ vec3 deckPaint(vec2 p,float kind,vec3 accent,vec3 label,float pixel){
   vec2 bolt=q-(radius-.199);
   body=mix(body,vec3(.161,.208,.239),rectangle(bolt,vec2(.0795),pixel));
   body=mix(body,vec3(.58,.64,.67),rectangle(bolt,vec2(.037),pixel));
-  if(pad){
+  if(bay||strip){
+    float bar=stripe(q.x-4.84,.09,pixel);
+    float dash=stripe(mod(p.y+.6,1.2)-.6,.36,pixel);
+    body=mix(body,accent,bar);
+    body=mix(body,vec3(.94,.93,.86),stripe(q.x-4.57,.047,pixel)*dash);
+    float angle=stripe(mod(p.y+q.x*.67+1.,2.)-1.,.136,pixel);
+    if(strip){
+      body=mix(body,vec3(1.,.77,.25),angle*stripe(q.x-2.4,1.12,pixel));
+      body=mix(body,vec3(.92),dash*stripe(q.x,.068,pixel)*step(-2.,p.y));
+    }else{
+      float r=length(q);
+      float h=max(rectangle(q-vec2(.76,0.),vec2(.176,1.56),pixel),rectangle(q,vec2(.76,.161),pixel));
+      body=mix(body,vec3(.88),max(h,stripe(r-3.81,.082,pixel)));
+      body=mix(body,accent,stripe(r-4.06,.048,pixel));
+    }
+  }else if(pad){
     float r=length(p);
     float dash=fract(atan(p.y,p.x+.00001)*5.092958);
     float mask=stripe(r-4.94,.07,pixel)*stripe(dash-.333,.333,pixel*.033);
@@ -75,6 +95,7 @@ void main(){
   float shelter=1.-sky.g;
   float exposure=.028+.972*sky.r;
   vec3 r=reflect(-v,n);
+  float emitter=0.;
   float metalness=coating.a;
   vec3 base=coating.rgb;
   vec3 reflected=mix(vec3(.115,.18,.21),horizon(r),smoothstep(-.09,.11,r.y));
@@ -86,7 +107,7 @@ void main(){
     float smoke=step(.65,metalness);
     vec3 tint=base*.21+reflected*(.48+rim*.43-.21*smoke);
     tint=tint*exposureTint()+solar()*pow(shine,154.)*.78;
-    tint=tint*exposure+base*siteLight(pos,n)*shelter*.48;
+    tint=tint*exposure+base*siteLight(pos,n,1.45)*(.18+shelter*.3);
     gl_FragColor=vec4(atmosphere(tint,pos),.22+.42*rim+.32*smoke);
     if(metalness<0.){
       vec2 q=max(abs(atlasUV)-base.xy,vec2(0.))/(1.-base.xy);
@@ -102,13 +123,16 @@ void main(){
   // Keep derivatives and texture reads outside material-dependent control flow.
   float pixel=max(.0001,length(fwidth(atlasUV))*.7071);
   vec2 signUV=vec2(.5+atlasUV.x/1.54,.437+(2.64-abs(atlasUV.y))*.321);
-  vec3 mark=texture2D(labels,(metalness>1.035?signUV:atlasUV)*vec2(.5,1.)).rgb;
+  vec3 mark=texture2D(labels,(metalness>1.035?signUV:atlasUV)*vec2(.5,.8)).rgb;
   float timber= noise2(uv*vec2(237.,3.1));
   float footprint=max(.0001,length(fwidth(uv))*.7071);
   if(metalness>2.){
     // Architectural skins use world metres, so joints align across modules.
   }else if(metalness>1.){
     base=deckPaint(atlasUV,metalness,base,mark,pixel);
+    if(metalness>1.045){
+      emitter=rectangle(vec2(abs(atlasUV.x)-5.09,mod(atlasUV.y+.875,1.75)-.875),vec2(.055,.405),pixel);
+    }
     metalness=metalness>1.025&&metalness<1.035?.32:.16;
   }else if(metalness>.95)base=mark;
   else if(metalness>.54&&metalness<.6){
@@ -216,7 +240,14 @@ void main(){
   paint+=sheen*visibility*solar()*(.135*pow(shine,14.)+.43*pow(shine,metalness>2.?mix(186.,12.,rough):94.));
   paint=mix(paint,reflected,sheen*(.064+.46*rim));
   paint=mix(paint,paint*.65+reflected*rim*.41,skyState.w*sat(n.y)*.8*sky.g);
-  paint=paint*exposureTint()*exposure+base*(beam(pos,n)+siteLight(pos,n));
+  vec3 illumination=siteLight(pos,n,sheen*.64+skyState.w*.85);
+  paint=paint*exposureTint()*exposure+base*(beam(pos,n)+illumination);
+  // Compress only bright local highlights and preserve colour ratios.
+  float peak=max(paint.r,max(paint.g,paint.b));
+  if(peak>.65){
+    float localWeight=smoothstep(0.,.24,dot(illumination,vec3(.333)));
+    paint*=mix(1.,(.65+.38*(1.-exp(-2.63*(peak-.65))))/peak,localWeight);
+  }
   paint=mix(paint,paint/(1.+.55*paint),shelter);
   if(metalness>.61&&metalness<.66){
     float vein=smoothstep(.58,.84,.43*flake+.57*weather);
@@ -225,7 +256,26 @@ void main(){
   }
   if(metalness>.78&&metalness<.9)paint=coating.rgb*1.26;
   if(metalness>.84&&metalness<.88)paint*=.29+1.58*pow(.5+.5*cos(clockTime*3.7),6.);
+  if(metalness>.79&&metalness<.8){
+    vec4 bulb=textureLod(lensMap,atlasUV,0.);
+    float flag=floor(bulb.a*255.+.5);
+    float f=mix(1.,smoothstep(.14,.7,darkness),mod(flag,2.));
+    if(flag>1.5)f*=.29+1.58*pow(.5+.5*cos(clockTime*3.7),6.);
+    paint=vec3(.028,.04,.047)+bulb.rgb*2.*f;
+  }
   if(metalness>.9&&metalness<.94)paint=mark;
+  // Contact occlusion under the fuselage, lift pods and two landing skids.
+  // The sun shadow map alone can't anchor the craft inside a mountain.
+  float height=ship.y-pos.y;
+  if(n.y>.8&&height>0.&&height<4.){
+    vec2 delta=pos.xz-ship.xz;
+    vec2 airframe=abs(vec2(dot(delta,vec2(rotorState.y,-rotorState.x)),dot(delta,rotorState.xy)));
+    float shade=.68*(1.-smoothstep(.15,1.,length(airframe/vec2(2.52,4.98))));
+    shade+=.53*(1.-smoothstep(.35,2.09,length(airframe-vec2(3.18,2.02))));
+    shade+=.52*(1.-smoothstep(.06,.4,length(vec2(airframe.x-1.02,max(.0,airframe.y-1.81)))));
+    paint*=1.-min(.91,shade)*(1.-smoothstep(1.51,4.,height));
+  }
+  paint=mix(paint,vec3(.25,.91,1.),emitter);
   gl_FragColor=vec4(atmosphere(paint,pos),1.);
   if(clipped)discard;
 }

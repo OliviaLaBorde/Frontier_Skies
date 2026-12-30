@@ -1,3 +1,4 @@
+import { cameraReach } from './clearance'
 import { canopy } from '../render/canopy'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector'
@@ -94,6 +95,8 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
       camera.fov = 1.2
       camera.position.copyFrom(root.position)
       camera.position.y += 9
+      camera.position.y =
+        root.position.y + 9 * cameraReach(a.contacts.structures, root.position, camera.position)
       camera.rotation.set(Math.PI / 2 - 0.00001, rot.y, 0)
       return
     }
@@ -130,10 +133,15 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
     )
     camera.position.y = Math.max(
       camera.position.y,
-      ground(a.heights, camera.position.x, camera.position.z) + 1.4,
+      a.contacts.structures?.mine?.columns.size
+        ? 1
+        : ground(a.heights, camera.position.x, camera.position.z) + 1.4,
       1,
     )
     const real = Math.atan2(camera.position.y - root.position.y, radius)
+    const reach = cameraReach(a.contacts.structures, root.position, camera.position)
+    Vector3.LerpToRef(root.position, camera.position, reach, camera.position)
+    if (reach * distance < 3.65) camera.layerMask = 0x0fffffff
     camera.rotation.set(real - 0.137, yaw, rot.z * 0.16)
   }
   return { beforeStep, update, canopy: canopy(interior) }

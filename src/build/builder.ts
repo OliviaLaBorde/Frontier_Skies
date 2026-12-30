@@ -1,3 +1,6 @@
+import { inspectLight } from './lighting/panel'
+import { addressable } from './lighting/rig'
+import { toggleLights } from './lighting/kit'
 import type { ConstructionCue } from '../audio/sound'
 import type { Scene } from '@babylonjs/core/scene'
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
@@ -5,7 +8,7 @@ import type { Aircraft } from '../flight/aircraft'
 import type { Explorer } from '../sim/explorer'
 import type { Environment } from '../render/environment'
 import type { controls } from '../sim/input'
-import { blocks, catalogue, distanceTo, fixture, operable, type Part } from './parts'
+import { blocks, catalogue, distanceTo, operable, type Part } from './parts'
 import {
   aim,
   proposal,
@@ -19,6 +22,7 @@ import { constructionMenu } from './menu'
 import { constructionView } from './view'
 import { openProject, type SaveStatus } from './project'
 import { clamp } from '../world/noise'
+import { gate, marking } from './infrastructure/kit'
 import { attached } from './furniture/fit'
 import { furnishing, stock } from './furniture/inventory'
 
@@ -48,7 +52,8 @@ export async function builder(
   })
   const canvas = scene.getEngine().getRenderingCanvas()!
   const classes = document.body.classList
-  const paused = () => classes.contains('settings') || classes.contains('mapping')
+  let tuning = false
+  const paused = () => tuning || classes.contains('settings') || classes.contains('mapping')
   function sync() {
     if (lastRevision === site.revision) return
     lastRevision = site.revision
@@ -160,11 +165,7 @@ export async function builder(
   function interaction() {
     if (craft.occupied || active || p.airborne || !project.parts.length) return
     const a = target()
-    if (
-      a.hit &&
-      a.distance < (a.hit.kind === 'lamp' ? 10 : 4.8) &&
-      (operable(a.hit.kind) || fixture(a.hit.kind))
-    )
+    if (a.hit && a.distance < (addressable(a.hit) ? 10 : 4.8) && (operable(a.hit.kind) || addressable(a.hit)))
       return a.hit
     // An open door has no collider down its centre. Check the opening
     // within arm's reach when looking through the frame.
@@ -192,7 +193,13 @@ export async function builder(
     }
     return closest
   }
+  function saveLights(edits: Part[]) {
+    project.setLights(edits)
+    view.rig.preview()
+    cue('switch')
+  }
   function operate(d: Part) {
+    if (addressable(d)) return saveLights(toggleLights(project.parts, d))
     const next = { ...d, active: !d.active }
     if (operable(d.kind) && validateToggle(next, p, craft)) {
       say(d.kind === 'hatch' ? 'Hatch blocked' : 'Opening blocked')
@@ -207,6 +214,26 @@ export async function builder(
     const code = e.code
     if (palette) {
       if (!e.repeat && (code === 'Tab' || code === 'Escape' || code === 'KeyB')) browse(false)
+      return true
+    }
+    if (code === 'KeyI' && !classes.contains('terraform')) {
+      if (e.repeat) return true
+      const hit = target().hit
+      if (!hit || !addressable(hit)) {
+        say('Aim at a light or wall switch')
+        return true
+      }
+      input.clear()
+      if (document.pointerLockElement) document.exitPointerLock()
+      tuning = true
+      classes.add('tuning')
+      inspectLight(hit, project.parts, view.rig, (edits) => {
+        tuning = false
+        classes.remove('tuning')
+        if (edits.length) saveLights(edits)
+        input.clear()
+        input.capture()
+      })
       return true
     }
     if (code === 'KeyB') {
@@ -242,6 +269,11 @@ export async function builder(
     const up = ['Equal', 'NumpadAdd', 'PageUp'].includes(code)
     if (up || ['Minus', 'NumpadSubtract', 'PageDown'].includes(code)) {
       opts.offset = clamp(opts.offset + (up ? 0.2 : -0.2), -12, 24)
+      until = 0
+      return true
+    }
+    if (opts.tool === 'number' && (code === 'BracketLeft' || code === 'BracketRight')) {
+      if (!e.repeat) opts.digit = ((opts.digit ?? 1) + (code === 'BracketLeft' ? 9 : 1)) % 10
       until = 0
       return true
     }
@@ -306,10 +338,18 @@ export async function builder(
         'E　' +
         (operable(d.kind)
           ? (d.active ? 'Close ' : 'Open ') +
-            (d.kind === 'hatch' ? 'hatch' : d.kind === 'shutters' ? 'shutters' : 'door')
-          : d.active
-            ? 'Switch off'
-            : 'Switch on')
+            (d.kind === 'hatch'
+              ? 'hatch'
+              : d.kind === 'shutters'
+                ? 'shutters'
+                : gate(d.kind)
+                  ? d.kind === 'blast'
+                    ? 'blast door'
+                    : 'hangar'
+                  : 'door')
+          : (d.active ? 'Switch off' : 'Switch on') +
+            (d.kind === 'switchPanel' ? ' circuit' : '') +
+            '　 /　I　Adjust')
     const txt = project.parts.length + (project.parts.length === 1 ? ' piece' : ' pieces') + '  ·  ' + status
     if (ui.save.textContent !== txt) ui.save.textContent = txt
     ui.save.classList.toggle('error', status === 'Session only' || status === 'Save failed')
@@ -335,23 +375,31 @@ export async function builder(
         trim: 'Aim at a wall · R twice for the opposite face',
         gable: 'Aim at either end of a pitched roof',
         ridge: 'Aim at a pitched roof',
+        hangar: 'Aim at level ground · R turns the approach · K in Dig for a bay cut',
+        number: '[ / ]  ·  Select numeral     X  ·  Update',
+        passage: 'Aim at the rear blast door or end of a walkway',
+        tube: 'Join a walkway or use a 3.25 m radius cut',
+        shaftKit: 'Walk toward ladder · E opens upper hatch',
+        bayGate: 'Join a hangar deck · E operates on foot',
         lodge: 'Face the front terrace toward the view with R',
       }
-      const tip = furnishing(opts.tool)
-        ? stock[opts.tool].fit === 'wall'
-          ? 'Aim at either face of a wall'
-          : stock[opts.tool].fit === 'small'
-            ? 'Aim down onto a surface · R rotates'
-            : 'Aim at a floor · R rotates'
-        : opts.snap !== 'Join'
-          ? ''
-          : a.hit && replacement(a.hit, opts)
-            ? 'X  ·  Replace target'
-            : opts.tool === 'cabin' && a.hit?.kind === 'pad'
-              ? opts.offset
-                ? '0  ·  Reset height for a walkway'
-                : ''
-              : (tips[opts.tool] ?? '')
+      const tip = marking(opts.tool)
+        ? (tips[opts.tool] ?? 'Aim at a deck · R turns')
+        : furnishing(opts.tool)
+          ? stock[opts.tool].fit === 'wall'
+            ? 'Aim at either face of a wall'
+            : stock[opts.tool].fit === 'small'
+              ? 'Aim down onto a surface · R rotates'
+              : 'Aim at a floor · R rotates'
+          : opts.snap !== 'Join'
+            ? ''
+            : a.hit && replacement(a.hit, opts)
+              ? 'X  ·  Replace target'
+              : opts.tool === 'cabin' && a.hit?.kind === 'pad'
+                ? opts.offset
+                  ? '0  ·  Reset height for a walkway'
+                  : ''
+                : (tips[opts.tool] ?? '')
       ui.fit(
         performance.now() < until ? feedback : reason || c.label + '  ·  Ready',
         !!reason,
@@ -363,10 +411,14 @@ export async function builder(
           opts.offset.toFixed(1) +
           ' m' +
           focus,
-        tip,
+        a.hit && addressable(a.hit) ? 'I  ·  Adjust light or circuit' : tip,
       )
     } else view.preview([], '')
-    return view.update(camera.position, dt)
+    return view.update(camera.position, dt, craft.windX, craft.windZ, {
+      x: Math.sin(camera.rotation.y) * Math.cos(camera.rotation.x),
+      y: -Math.sin(camera.rotation.x),
+      z: Math.cos(camera.rotation.y) * Math.cos(camera.rotation.x),
+    })
   }
   return {
     bind: (v: typeof input) => {
@@ -376,7 +428,11 @@ export async function builder(
     materials: view.materials,
     key,
     get paused() {
-      return palette
+      return palette || tuning
+    },
+    glow: () => view.rig.ambient(camera.position),
+    get lights() {
+      return view.rig.count + ' / ' + view.rig.total + ' powered'
     },
     get count() {
       return project.parts.length

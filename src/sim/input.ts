@@ -54,6 +54,7 @@ export function controls(
   document.addEventListener('pointerlockerror', () => document.body.classList.add('drag'))
   window.addEventListener('blur', clear)
   document.addEventListener('keydown', (e) => {
+    if (document.body.classList.contains('tuning')) return
     if (buildKey(e)) {
       e.preventDefault()
       return

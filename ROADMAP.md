@@ -13,9 +13,9 @@
 | 4.5E · Excavation refinement | Smooth, Polish, pinned planes, rectangular rooms and cylindrical cuts | Approved |
 | 4.6A · Mountain ecology | Slope, support, treeline, scree and exposed rock | Approved |
 | 4.6B · Architecture | 52 components, two editable assemblies, material library and searchable catalogue | Approved |
-| 4.6C · Furnishing | 100 objects, surface placement and three editable furnished buildings | Implemented. Awaiting review |
-| 4.6D · Infrastructure | VTOL hangars, landing aids and underground architecture | Awaiting authorization |
-| 4.6E · Lighting | Fixtures, local controls, switches and groups | Awaiting authorization |
+| 4.6C · Furnishing | 100 objects, surface placement and three editable furnished buildings | Approved |
+| 4.6D · Infrastructure | VTOL hangars, landing aids and underground architecture | Approved |
+| 4.6E · Lighting | Fixtures, local controls, switches and groups | Approved |
 | 4.6F · Creative tools | Precise placement, selection and reusable blueprints | Awaiting authorization |
 | 4.7 · Wildlife | Ambient life and reactions to the explorer | Awaiting authorization |
 | 4.8 · Interactive facilities | Functional interiors, instruments and remote controls | Awaiting authorization |
@@ -63,10 +63,16 @@ The [field kit](screenshots/stage46c/gpu-home.jpg) now includes 20 Home, 12 Gall
 - Match tunnel liners, reinforced arches, supports and concrete sections to Box and Cylinder cuts. Add blast doors, bulkheads, ducts, overhead pipes, conduits, emergency fixtures, directional signs, grated walkways and vertical access. Evaluate passenger and freight lifts as a separate mechanical task.
 - Verify a night approach in fog, opening and closing collision, parking and disembarking inside a mountain, then walking into lined tunnels after reloading the site.
 
+The [hangar](screenshots/stage46d/landed.jpg) uses a 12 × 6 m opening, a 14 m deck and a 12 m approach lane. Hold Q for precision flight. The construction kit includes 17 Airfield parts, 12 Tunnels parts and four editable assemblies. [Construction cuts](README.md#build-a-mountain-hangar) line up with the bay and both passage profiles. The current vertical route is a hatch and ladder.
+
+**Lift assessment** — schedule moving platforms separately if approved. A passenger lift needs a swept collision test, rider motion, protected door zones and recovery when a stop is obstructed or unloaded. A freight lift adds payload attachment, independent clearance, Havok contacts and save recovery. Test both at multiple elevations, including mid-travel reload, before allowing transport of vehicles. No lift or remote control is included in 4.6D.
+
 ### E · Lighting and atmosphere
 
 - Recessed spots, LED strips, sconces, pendants, desk and floor lamps, fluorescent fixtures, exterior spots, ground lights, warning beacons, emergency red and indirect light.
 - Adjust colour, temperature, intensity and range. Add individual power, dusk activation, persistent groups and wall switches. Budget active lights by visibility and distance. Test a warm cabin beside a dark lake and a large illuminated hangar for flicker, light leaks and frame cost.
+
+The [Lighting kit](README.md#light-an-outpost) adds eleven fixtures and a switch. The five earlier lamps use the same inspector. Twelve circuits, local power and dusk settings persist with the outpost. See [the cabin](screenshots/stage46e/retreat.jpg), [the hangar](screenshots/stage46e/hangar.jpg) and [verification notes](STATUS.md). The lighting budget supports 28 fixtures with four spare slots for transitions.
 
 ### F · Construction usability and blueprints
 

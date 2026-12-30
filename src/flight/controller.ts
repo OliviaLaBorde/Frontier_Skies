@@ -7,6 +7,7 @@ export const approach = (a: number, b: number, speed: number) => a + (b - a) * (
 export function drive(s: Aircraft, keys: Set<string>) {
   const axis = (a: string, b: string) => Number(keys.has(a)) - Number(keys.has(b))
   const relaxed = s.relaxed
+  s.precision = keys.has('KeyQ') && s.occupied && !s.landing
   const forward = axis('KeyW', 'KeyS'),
     turn = relaxed ? 0 : axis('KeyD', 'KeyA'),
     side = relaxed ? axis('KeyD', 'KeyA') : axis('KeyC', 'KeyZ')
@@ -68,12 +69,15 @@ export function drive(s: Aircraft, keys: Set<string>) {
     (brake ? 0 : side * 11 - roll * 8) - clamp(lateral * (direct && !brake && !s.landing ? 0.36 : 2), -29, 29)
   let ax = sin * longitudinal + cos * strafe,
     az = cos * longitudinal - sin * strafe
-  if (relaxed) {
+  if (relaxed || s.precision) {
     // Match the walker's horizontal look-relative axes. Maintain limited
     // acceleration and stop promptly on release, even after a fast turn.
-    const x = Math.sin(s.aimYaw),
-      z = Math.cos(s.aimYaw)
-    const target = brake ? 0 : Math.min(60, spec.topSpeed) / Math.max(1, Math.hypot(side, forward))
+    const heading = relaxed ? s.aimYaw : s.yaw,
+      x = Math.sin(heading),
+      z = Math.cos(heading)
+    const target = brake
+      ? 0
+      : Math.min(s.precision ? 4 : 60, spec.topSpeed) / Math.max(1, Math.hypot(side, forward))
     const dx = target * (forward * x + side * z) - s.vx,
       dz = target * (forward * z - side * x) - s.vz
     const rate = Math.min(3.8, (brake ? 52 : forward || side ? 25 : 38) / Math.max(0.01, Math.hypot(dx, dz)))
@@ -81,7 +85,8 @@ export function drive(s: Aircraft, keys: Set<string>) {
     az = dz * rate
   }
   let climb = vertical > 0 ? spec.climb : vertical < 0 ? -Math.min(16, 1.45 + s.agl * 0.84) : 0
-  if (pitch) climb -= pitch * Math.min(24, speed * 0.42)
+  if (s.precision) climb = vertical * 1.4
+  else if (pitch) climb -= pitch * Math.min(24, speed * 0.42)
   if (s.landing) climb = speed > 1 ? 0 : -Math.min(13, 0.85 + s.agl * 0.76)
   if (climb || s.landing || brake || direct || Math.abs(s.vy) > 0.25) s.holdY = s.y
   else climb = clamp((s.holdY - s.y) * 1.35, -6, 6)
@@ -96,7 +101,9 @@ export function drive(s: Aircraft, keys: Set<string>) {
   )
   // Assistance cancels crosswind near hover and through the final approach.
   // Direct leaves a stronger drift. The pilot always retains height control.
-  const exposure = blend * (brake || s.landing ? 0 : direct ? 0.29 : sport ? 0.13 : relaxed ? 0.043 : 0.075)
+  const exposure = s.precision
+    ? 0
+    : blend * (brake || s.landing ? 0 : direct ? 0.29 : sport ? 0.13 : relaxed ? 0.043 : 0.075)
   const gust = exposure * (direct ? 1 : smooth(0, 14, speed) + 0.06)
   ax += s.windX * gust
   az += s.windZ * gust
