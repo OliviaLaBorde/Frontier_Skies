@@ -66,7 +66,7 @@ async function run(gl) {
   const fit = () => page.locator('#fit').textContent()
 
   const url =
-    vite.resolvedUrls.local[0] + '?seed=71403&hour=22&day=0&weather=Clear' + (gl ? '&renderer=webgl' : '')
+    vite.resolvedUrls.local[0] + '?world=kestrel&seed=71403&hour=22&day=0&weather=Clear' + (gl ? '&renderer=webgl' : '')
   async function enter() {
     await page.goto(url)
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 60000 })

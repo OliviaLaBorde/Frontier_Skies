@@ -23,6 +23,9 @@ varying vec2 atlasUV;
 varying vec3 plantData;
 uniform vec4 selection;
 varying float picked;
+#if defined(AETHER) && defined(STAND)
+varying vec3 overhead;
+#endif
 void main(){
   vec3 root=world3.xyz;
   picked=0.;
@@ -39,23 +42,55 @@ void main(){
   float h=world1.y;
   vec3 p=position;
   atlasUV=uv;
+  #if defined(AETHER) && (defined(TREE) || defined(STAND))
+    float breadth=mix(.82,1.14,seed);
+    #ifdef TREE
+      // Taper the deformation to zero at the collidable trunk.
+      float lift=smoothstep(.10,.84,p.y);
+      float turn=(seed-.5)*lift*1.18;
+      mat2 twist=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
+      p.xz=twist*p.xz*mix(1.,breadth,lift);
+      p.xz+=vec2(.091*(seed-.5),.037*sin(17.*seed))*lift;
+      p.y+=p.x*.27*(seed-.5);
+    #endif
+  #endif
   mat3 basis=mat3(world0.xyz,world1.xyz,world2.xyz);
   // Rotation and independent scale only, so inverse transpose is cheap.
   vec3 scale2=vec3(dot(world0.xyz,world0.xyz),dot(world1.xyz,world1.xyz),dot(world2.xyz,world2.xyz));
   N=normalize(basis*(normal/max(scale2,vec3(.000001))));
+  #if defined(AETHER) && defined(TREE)
+    N.xz=twist*N.xz;
+  #endif
   float dst=length(root-eye);
   plantData=vec3(seed,p.y,dst);
   #ifdef STAND
     if(length(root-detailOrigin)<detailRadius)h=0.;
     vec3 toEye=eye-root;
     vec3 right=normalize(vec3(-toEye.z,0.,toEye.x)+vec3(.00001,0.,0.));
+    #ifdef AETHER
+    // Turn towards the eye at altitude. Keep the crown near its actual
+    // height as the vertically projected trunk disappears beneath it.
+    vec3 look=normalize(toEye+vec3(.00001,0.,0.));
+    float top=smoothstep(.44,.89,look.y);
+    vec2 cell=vec2((world1.w+.008+.984*uv.x)*.25,.008+.984*uv.y);
+    atlasUV=cell*vec2(1.,.375);
+    overhead=vec3(cell.x,.375+.25*cell.y,top);
+    vec3 vertical=normalize(mix(vec3(0.,1.,0.),cross(right,look),smoothstep(.18,.96,look.y)));
+    pos=root+h*(right*position.x*breadth+vec3(0.,mix(.52,.76,top),0.)+vertical*(.5-uv.y)*mix(1.12,breadth,top));
+    N=normalize(mix(vec3(toEye.x,0.,toEye.z),vec3(0.,dst,0.),top));
+    #else
     atlasUV=(vec2(floor(seed*4.),0.)+uv)*vec2(.25,.5);
     pos=root+right*h*position.x*.51+vec3(0.,position.y*h-smoothstep(420.,1600.,dst)*1.35,0.);
     N=normalize(vec3(toEye.x,0.,toEye.z));
+    #endif
   #else
     #ifdef HERBS
       float kind=world1.w;
+      #ifdef AETHER
+      if(kind<4.)atlasUV=vec2((kind+.008+.984*uv.x)*.25,.752+uv.y*.246);
+      #else
       atlasUV=kind<4.?vec2((kind+uv.x)*.25,.75+uv.y*.25):vec2(.5+.5*uv.x,.5+.25*uv.y);
+      #endif
       p.x+=.13*sin(clockTime*1.45+root.x*.81+root.z*.32)*p.y*p.y;
       p.y*=1.-smoothstep(37.,53.,dst)*step(kind,3.5);
       plantData.y=position.y;

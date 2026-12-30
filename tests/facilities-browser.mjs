@@ -70,7 +70,7 @@ async function run(gl) {
     page.waitForFunction(() => document.querySelector('#save').textContent.includes('·  Saved'))
   const fit = () => page.locator('#fit').textContent()
 
-  const url = vite.resolvedUrls.local[0] + '?seed=71403&day=0&weather=Clear' + (gl ? '&renderer=webgl' : '')
+  const url = vite.resolvedUrls.local[0] + '?world=kestrel&seed=71403&day=0&weather=Clear' + (gl ? '&renderer=webgl' : '')
   async function enter(location = url) {
     await page.goto(location)
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 60000 })

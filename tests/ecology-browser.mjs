@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs'
 mkdirSync('tests/output', { recursive: true })
 const vite = await createServer({
   cacheDir: 'tests/output/vite-ecology',
-  server: { port: 4346, host: '127.0.0.1', hmr: false },
+  server: { port: 4346, host: '127.0.0.1', hmr: false, watch: null },
   plugins: [
     {
       name: 'ecology-check',
@@ -24,15 +24,30 @@ const vite = await createServer({
 await vite.listen()
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 console.log('Chrome', browser.version())
-const views = {
-  slope: [1440, 159, -353, 1.84, -0.26],
-  ledge: [1320, 95, -839, 2.09, -0.05],
-  basin: [-538, 254, 556, -1.52, -0.19],
-  crag: [-766, 355, 543, -1.45, -0.34],
-  peak: [206, 765, 1278, 0.46, 0.31],
-  forest: [-623, 172, -1041, -2.1, 0.55],
-  overlook: [-236, 79, -628, 0.31, 0.136],
-}
+const alien = process.argv.includes('aether')
+const views = alien
+  ? {
+      crown: [-233, 80, -633, -0.74, -0.32],
+      wild: [-236, 78.05, -628, -0.88, -0.24],
+      helix: [161, 89, -1152, 0, -0.38],
+      lantern: [-490, 9, -366, 0, -0.38],
+      lagoon: [-417, 19, -324, -1.76, -0.02],
+      meadow: [-236, 78, -628, -1.19, 0.18],
+      hollow: [-647, 64, -789, 1.98, 0.02],
+      veil: [196, 99, -1127, 0.43, -0.27],
+      forest: [-623, 172, -1041, -2.1, 0.55],
+      canopy: [-476, 195, -947, -0.1, 1.52],
+      overlook: [-236, 78.02, -628, 0.31, 0.136],
+    }
+  : {
+      slope: [1440, 159, -353, 1.84, -0.26],
+      ledge: [1320, 95, -839, 2.09, -0.05],
+      basin: [-538, 254, 556, -1.52, -0.19],
+      crag: [-766, 355, 543, -1.45, -0.34],
+      peak: [206, 765, 1278, 0.46, 0.31],
+      forest: [-623, 172, -1041, -2.1, 0.55],
+      overlook: [-236, 79, -628, 0.31, 0.136],
+    }
 async function sampleFrames(page, moving) {
   return page.evaluate(async (moving) => {
     const frames = []
@@ -58,7 +73,7 @@ async function sampleFrames(page, moving) {
 }
 async function run(gl) {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
-  const prefix = 'tests/output/ecology-' + (gl ? 'gl' : 'gpu') + '-'
+  const prefix = (alien ? 'tests/output/aether-flora-' : 'tests/output/ecology-') + (gl ? 'gl' : 'gpu') + '-'
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
@@ -72,12 +87,19 @@ async function run(gl) {
   try {
     await page.goto(
       vite.resolvedUrls.local[0] +
-        '?seed=71403&day=0&hour=15.75&weather=Clear' +
+        (alien
+          ? '?day=0&hour=15.75&weather=Clear'
+          : '?world=kestrel&seed=71403&day=0&hour=15.75&weather=Clear') +
         (gl ? '&renderer=webgl' : ''),
     )
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 45000 })
     await page.click('#play')
     await page.waitForSelector('body.locked', { state: 'attached', timeout: 4000 })
+    assert.equal(await page.inputValue('#world'), alien ? 'aether' : 'kestrel')
+    if (alien) {
+      await page.waitForTimeout(550)
+      await page.screenshot({ path: prefix + 'start.jpg', quality: 96 })
+    }
     await page.keyboard.press('f')
     assert.equal(await page.evaluate(() => window.sim.engine.isWebGPU), !gl)
     console.log(
@@ -110,10 +132,12 @@ async function run(gl) {
         }
         return { clearance: player.y - ground(region.heights, player.x, player.z), stats }
       })
-      console.log(name, counts)
+      console.log(name, counts.clearance, counts.stats.Trees?.total)
       assert.ok(counts.clearance > 0)
       if (name === 'slope' || name === 'forest') {
         assert.ok(counts.stats.Trees.total > 50 && counts.stats.Rocks.total > 100)
+      }
+      if (['helix', 'lantern', 'slope', 'forest', 'overlook'].includes(name)) {
         console.log(name, await sampleFrames(page, name === 'forest'))
       }
     }
@@ -195,6 +219,62 @@ async function run(gl) {
         ])
         .flat(),
     )
+    if (alien) {
+      const label = await page.evaluate(() => {
+        const { plants, player: p } = window.sim
+        const f = plants.features().find((f) => f.kind === 'Trees' && f.x === -241 && f.z === -613)
+        if (!f) throw Error('Missing test tree')
+        p.stop()
+        Object.assign(p, { x: f.x, y: f.y + 2.1, z: f.z - 6, yaw: 0, pitch: Math.atan2(0.65, 6) })
+        return plants.nameOf(f)
+      })
+      await page.keyboard.press('0')
+      await page.waitForTimeout(350)
+      console.log('Target', label, await page.textContent('#tf-focus'))
+      assert.ok((await page.textContent('#tf-focus')).includes(label))
+      await page.mouse.down()
+      await page.waitForTimeout(90)
+      await page.mouse.up()
+      const check = async (removed) => {
+        await page.waitForFunction(
+          (removed) => {
+            const { plants, player, store } = window.sim
+            const match = (f) => f.x === -241 && f.z === -613
+            let exists = false
+            player.contacts.nearby(-241, -613, (o) => {
+              if (match(o)) exists = true
+            })
+            return (
+              store.landscape.removed.size === Number(removed) &&
+              plants.features().some(match) !== removed &&
+              exists !== removed
+            )
+          },
+          removed,
+          { timeout: 4000 },
+        )
+      }
+      await check(true)
+      await page.keyboard.press('Control+z')
+      await check(false)
+      await page.keyboard.press('Control+y')
+      await check(true)
+      await page.waitForFunction(() => window.sim.store.status === 'Saved locally')
+      await page.reload()
+      await page.waitForSelector('body.ready', { state: 'attached', timeout: 45000 })
+      assert.deepEqual(
+        await page.evaluate(() => {
+          const {
+            store,
+            region: { trees },
+          } = window.sim
+          for (let i = 0; i < trees.length; i += 5)
+            if (trees[i] === -241 && trees[i + 2] === -613)
+              return [store.landscape.removed.size, trees[i + 1] < -100]
+        }),
+        [1, true],
+      )
+    }
     assert.deepEqual(errors, [])
   } finally {
     await page.close()

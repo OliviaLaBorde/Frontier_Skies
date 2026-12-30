@@ -6,7 +6,7 @@ varying vec2 atlasUV;
 void main(){
   #ifdef TREE
     float alpha=texture2D(atlas,atlasUV).a;
-    if(atlasUV.y>=0. && alpha<.36)discard;
+    if(atlasUV.y>=0. && atlasUV.y<=1. && alpha<.36)discard;
   #endif
   // Pack normalized light-space depth into two filterable color channels.
   float depth=.5-dot(pos-lightCenter,sun)/512.;

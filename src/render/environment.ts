@@ -24,6 +24,8 @@ import { HALF, SIZE, type Region } from '../world/field'
 import { shade } from '../world/generate'
 import { random } from '../world/noise'
 import { celestial, type Climate } from '../living/climate'
+import { specimen } from './specimens'
+import { species } from '../world/botany'
 import { foliageAtlas } from './atlas'
 import lighting from './lighting.glsl?raw'
 import landVert from './land.vert?raw'
@@ -119,7 +121,8 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     t.anisotropicFilteringLevel = 8
     return t
   }
-  const atlas = foliageAtlas(scene),
+  const alienTrees = region.keel ? species.map((_, i) => specimen(i)) : undefined
+  const atlas = foliageAtlas(scene, alienTrees),
     cliffTex = load('rock_face_03'),
     bark = load('bark_willow_02')
   const caveMap = new RawTexture3D(
@@ -622,6 +625,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   }
   return {
     terrain,
+    alienTrees,
     trees,
     stands,
     herbs,

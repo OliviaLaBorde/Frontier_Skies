@@ -124,7 +124,13 @@ export function grounds(
     const free = !underground(store.mine, p) && store.mine.value(p.x, p.y, p.z) >= 0
     const pick =
       free && !painting() && !clear.area
-        ? pickFeature(plants.features(), p, filters[clear.filter], Math.min(96, (ray?.distance ?? 96) + 0.12))
+        ? pickFeature(
+            plants.features(),
+            p,
+            filters[clear.filter],
+            Math.min(96, (ray?.distance ?? 96) + 0.12),
+            plants.crown,
+          )
         : undefined
     let reason = ''
     if (!free) reason = 'Surface tool　·　8 to excavate'
@@ -287,18 +293,15 @@ export function grounds(
         env.highlight(f.x, f.z, 0.008, filters.indexOf(f.kind))
         reading =
           f.kind === 'Trees'
-            ? 'Fell spruce　·　' + f.height.toFixed(1) + ' m'
+            ? 'Fell ' + plants.nameOf(f) + '　·　' + f.height.toFixed(1) + ' m'
             : f.kind === 'Rocks'
               ? 'Break rock　·　' + (f.radius * 2).toFixed(1) + ' m'
-              : 'Remove shrub'
+              : 'Remove ' + plants.nameOf(f)
       } else if (!reason && at) {
         const old = nearest(at)
         if (old) {
           env.brush(old.x, old.z, Math.max(0.68, old.radius), safe(old) ? 1 : -1)
-          reading = safe(old)
-            ? 'Right click to restore ' +
-              (old.kind === 'Trees' ? 'spruce' : old.kind === 'Rocks' ? 'rock' : 'shrub')
-            : 'Move clear to restore'
+          reading = safe(old) ? 'Right click to restore ' + plants.nameOf(old) : 'Move clear to restore'
         } else reading = 'Aim at an object　·　G area'
       }
     }

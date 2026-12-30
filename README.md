@@ -2,11 +2,11 @@
 
 [Play Frontier Skies](https://olivialaborde.github.io/Frontier_Skies/) · [Play with WebGL 2](https://olivialaborde.github.io/Frontier_Skies/?renderer=webgl) · [Deployment status](https://github.com/OliviaLaBorde/Frontier_Skies/actions/workflows/pages.yml)
 
-Fly the Peregrine XV-7 through changing weather, explore Kestrel Basin on foot and build persistent outposts. Start at the south overlook within boarding range.
+Explore the alien forests of **Aether Rift**, fly the Peregrine XV-7 beneath a floating island and build persistent outposts. You start beside your aircraft. [Kestrel Basin](http://127.0.0.1:5173/?world=kestrel) and its existing saves are available under **H → World**.
 
 Use a desktop browser with hardware acceleration. Click the landscape to capture the mouse and press **H** for controls. Saves stay in the current browser profile and origin. Local development and GitHub Pages keep separate worlds.
 
-![Horizon Array in the eastern meadow](screenshots/stage4/array.jpg)
+![Aether Rift from the lakeside meadow](screenshots/stage49a/overlook.jpg)
 
 ## Run locally
 
@@ -23,9 +23,24 @@ Open [Frontier Skies](http://127.0.0.1:5173/) on the same machine. Click **Click
 - [Try a different seed at sunrise](http://127.0.0.1:5173/?seed=1618&hour=7). The default seed is `71403`. Hours use decimal local scene time from 0 to 24. [Start at night](http://127.0.0.1:5173/?hour=22.5) or press **N** in the game.
 - `npm.cmd run build` checks types and builds `dist/`. Run `npm.cmd run preview` for a local production preview. Serve from the site root over localhost or HTTPS. Opening the HTML file directly does not support the worker and module loading.
 
+## Explore the alien forests
+
+[Start in clear afternoon light](http://127.0.0.1:5173/?day=0&hour=15.75&weather=Clear). Aether Rift is the default, including links with just a seed. A seed changes local terrain detail, planting and species mixes. The major peaks, lake and launch site still follow a shared layout.
+
+Press **F** for free camera, **WASD** to travel, **E / Q** to climb or descend, **Shift** to boost and **F3** for coordinates. For seed `71403` try these views. **R** takes you back to the aircraft.
+
+| Eye position X, Y, Z | Look for |
+| --- | --- |
+| −236, 78, −628 | Face northwest for [Crown Spires](screenshots/stage49a/wild.jpg), then turn north across the lake. Look down for [fan rosettes and copper grasses](screenshots/stage49a/meadow.jpg). |
+| −490, 9, −366 | Look up into [Lantern Trees](screenshots/stage49a/lantern.jpg) with amber pods at the water's edge. |
+| 161, 89, −1152 | Look north at a [Helix Pine](screenshots/stage49a/helix.jpg) among the trailing fronds of [Veil Trees](screenshots/stage49a/veil.jpg). |
+| −476, 195, −947 | Look straight down at the [canopy](screenshots/stage49a/canopy.jpg). |
+
+Press **0** and aim at a tree to identify it. Click to fell it, **Ctrl + Z** to restore it, then **T** to put the tool away. Clearing persists in the current world.
+
 ## Fly beneath Aether Rift
 
-Open [Aether Rift locally](http://127.0.0.1:5173/?world=aether) or press **H → World → Aether Rift**. Changing worlds reloads the page. Wait for saves to finish first. Kestrel Basin remains the default. Terrain, rock cuts, paint, removed objects, outposts and field notes are separate for each world and seed. The blueprint library and control preferences are shared.
+Open [Aether Rift locally](http://127.0.0.1:5173/?world=aether) or press **H → World → Aether Rift**. Changing worlds reloads the page. Wait for saves to finish first. To return to an older basin save, select **Kestrel Basin** and use the original seed, browser profile and site. Terrain, rock cuts, paint, removed objects, outposts and field notes are separate for each world and seed. The blueprint library and control preferences are shared.
 
 ![The Peregrine under Aether Rift](screenshots/stage49/flight.jpg)
 
@@ -67,7 +82,7 @@ Under **H → Footsteps**, adjust the walking sound independently of the main mi
 
 ## Light an outpost
 
-Try [Kestrel Basin at 22:00](http://127.0.0.1:5173/?seed=71403&hour=22&day=0&weather=Clear) or press **N**. Use **B → Tab → Lighting** for all sixteen adjustable lights and the wall switch. Airfield and tunnel lamps also stay in their original categories.
+Try [Kestrel Basin at 22:00](http://127.0.0.1:5173/?world=kestrel&seed=71403&hour=22&day=0&weather=Clear) or press **N**. Use **B → Tab → Lighting** for all sixteen adjustable lights and the wall switch. Airfield and tunnel lamps also stay in their original categories.
 
 1. Aim at the underside of a roof or a broad rock ceiling for overhead fixtures. **R** turns long strips. For a sconce, switch, red light, spotlight or indirect wash, aim at the desired side of a straight wall. Aim down at a desk, table or shelf for the task lamp. Use a deck or the ground for the tripod and ground light.
 2. Aim at a placed light and press **I** on foot, in free camera or in build mode. Adjust white temperature (1,800–8,000 K), intensity (10–300%) and range (2–20 m). Pick a swatch or custom colour. Moving the temperature slider restores white light. **Only after dusk** follows the sun. Preview changes live and choose **Apply** to save. **Esc**, **I** or **×** cancels.
@@ -82,7 +97,7 @@ For a warm lounge, start with a 2700 K pendant over a coffee table, add a tripod
 
 ## Build a mountain hangar
 
-Start locally with a [clear afternoon](http://127.0.0.1:5173/?seed=71403&weather=Clear&hour=15.75&day=0) or [night mist](http://127.0.0.1:5173/?seed=71403&weather=Mist&hour=22&day=0). These links set the conditions. Build your own site in the game. The test captures use a separate browser profile.
+Start locally with a [clear afternoon](http://127.0.0.1:5173/?world=kestrel&seed=71403&weather=Clear&hour=15.75&day=0) or [night mist](http://127.0.0.1:5173/?world=kestrel&seed=71403&weather=Mist&hour=22&day=0). These links set the conditions. Build your own site in the game. The test captures use a separate browser profile.
 
 **Try the surface kit first.** In a clearing, press **F** for the free camera and look down. Use **B → Tab → Assembly → Peregrine hangar**. Allow 14 m across and 26 m from the approach threshold to the back wall. The door faces south at 0°. Use **R** to turn, **+ / −** to adjust height and **Enter** to place. Clear trees and large rocks first with **0** outside build mode. One undo removes the whole assembly if the site is clear. Each piece can also be edited separately.
 
@@ -104,7 +119,7 @@ In **Join** mode, aim at the floor near the centre of a recent matching cut. The
 
 ## Explore the mountain slopes
 
-Open the [default seed in clear afternoon light](http://127.0.0.1:5173/?seed=71403&hour=15.75&day=0&weather=Clear). Press **F** on foot, **E / Q** to climb or descend, **WASD** to move and **Shift** to boost. Use **F3** for XYZ. Try flying east to **(1320, 95, −839)** and looking southeast over the forest, or approach **(−766, 355, 543)** looking west and slightly up at the crags. **R** returns to the overlook.
+Open the [default seed in clear afternoon light](http://127.0.0.1:5173/?world=kestrel&seed=71403&hour=15.75&day=0&weather=Clear). Press **F** on foot, **E / Q** to climb or descend, **WASD** to move and **Shift** to boost. Use **F3** for XYZ. Try flying east to **(1320, 95, −839)** and looking southeast over the forest, or approach **(−766, 355, 543)** looking west and slightly up at the crags. **R** returns to the overlook.
 
 The [woodland](screenshots/stage48/forest.jpg) mixes full spruce, high pines, slender firs and tiered crowns. Trees thin on steep ground and exposed shoulders. Loose stones favour sheltered pockets beneath cliffs. Steepening a bank or cutting through the surface can hide unsupported objects. Undo or restore the terrain to bring them back. **0** still controls explicit clearing. Older seeds keep their terrain, buildings and edits, with fewer naturally generated objects on slopes. A previously cleared object that no longer qualifies for natural placement stays absent when restored.
 
@@ -114,7 +129,7 @@ To see the [shoreline](screenshots/stage48/shore.jpg), fly to **(181, 3, 790)** 
 
 **9** opens Paint and **0** opens Clear on foot or in the **F** camera. Both are also in the **T → Tab** terrain palette. When using a tool, **Tab** opens its controls and **T** puts it away.
 
-1. At the starting overlook, face a spruce and press **0**. Aim at the trunk and click when it turns amber. Try the same with a boulder. **Ctrl + Z** puts it back.
+1. Face a nearby tree and press **0**. Aim at the trunk and click when it turns amber. Try the same with a boulder. **Ctrl + Z** puts it back.
 2. For a larger site, press **G** for area clearing. Use the wheel to set the radius and **C** to cycle All, Trees, Rocks, Shrubs and Grass. The highlight and count show what will be cleared. Drag to clear a strip. Right click restores the selected category.
 3. Press **9**. Choose Meadow, Earth, Sand, Gravel or Granite with **C** or **Tab**. Drag to paint a trail, or press **G** and click both ends for a straight path. Repeat for more segments. Right click erases paint or cancels a pending path.
 4. To make an outpost, clear a site, use **3** to flatten it, then **T → B** to build. Use **9** again to finish the approach. Ground paint follows elevation edits. It does not change the height or fill holes.
@@ -192,7 +207,7 @@ In free camera, use **E/Q** for vertical movement while excavating. Ctrl is rese
 
 ### Light and shelter underground
 
-Try [fixed noon](http://127.0.0.1:5173/?hour=12&day=0&weather=Clear) in a persistent **8** tunnel. Daylight falls away with distance from an opening. Switch **L** off and back on to see how much reaches the face. Listen for the change in footsteps and drill sounds as you walk from a narrow passage into a larger space.
+Try [fixed noon](http://127.0.0.1:5173/?world=kestrel&hour=12&day=0&weather=Clear) in a persistent **8** tunnel. Daylight falls away with distance from an opening. Switch **L** off and back on to see how much reaches the face. Listen for the change in footsteps and drill sounds as you walk from a narrow passage into a larger space.
 
 - To make a skylight, clear an area away from buildings, leave **G** level mode, aim straight up and hold left click until the tool breaks through. Step aside and use **J** to choose Rain. Allow about six seconds for the weather to change. You should see drops inside the opening while the rest of the passage stays sheltered. Occasional drips from the rock can occur even in clear weather.
 - To hang a light, finish digging, put the tool away with **T**, then choose **B → Tab → Ceiling light**. Use **G** in construction to select **Join**. Aim up at a broad area until the preview says **Rock ceiling**, then click. Rotate the bar with **R** if space is tight. Exit with **B**. On foot, aim at the lamp and press **E** within 10 m to switch it. Path lights mark the way back.
@@ -245,7 +260,7 @@ The journal, samples and single waypoint save automatically per origin and seed 
 
 A day takes 48 minutes by default. In **H**, pick 24 or 6 minutes for faster travel through the day, or **Fixed** to hold the light. The hour slider and **N** still work. Weather changes independently. **Auto** begins clear and brings new conditions every few minutes. **J** cycles weather choices. A manual change takes about six seconds after resuming. The HUD arrow shows where the wind blows relative to your heading. Direct flight allows more drift. Stabilized and Relaxed compensate strongly near hover, and **X** brakes against wind.
 
-Try [a rainy flight](http://127.0.0.1:5173/?weather=Rain&hour=16&day=6) or [a fixed sunrise](http://127.0.0.1:5173/?hour=7&day=0&weather=Clear). URL values for `weather` are `Auto`, `Clear`, `Clouds`, `Rain` and `Mist`. Values for `day` are `48`, `24`, `6` and `0`. Shelter under a roof to hear the rain change. Look for a sweeping beacon near the eastern tarn at dusk.
+Try [a rainy flight](http://127.0.0.1:5173/?world=kestrel&weather=Rain&hour=16&day=6) or [a fixed sunrise](http://127.0.0.1:5173/?world=kestrel&hour=7&day=0&weather=Clear). URL values for `weather` are `Auto`, `Clear`, `Clouds`, `Rain` and `Mist`. Values for `day` are `48`, `24`, `6` and `0`. Shelter under a roof to hear the rain change. Look for a sweeping beacon near the eastern tarn at dusk.
 
 [Storm cockpit](screenshots/stage4/rain-cockpit.jpg) · [Dawn](screenshots/stage4/sunrise.jpg) · [Skerry Light](screenshots/stage4/beacon.jpg)
 
@@ -262,7 +277,7 @@ Try [a rainy flight](http://127.0.0.1:5173/?weather=Rain&hour=16&day=6) or [a fi
 
 **B → Tab** opens the [field kit](screenshots/stage46c/gpu-home.jpg). Browse 15 categories or type a search, then click a thumbnail or press **Enter** for the first match. The kit includes 52 architectural components, 100 furnishings and five assemblies. The first nine shortcuts are unchanged.
 
-**Try the [lake house](screenshots/stage46b/gpu-exterior.jpg)** on a clear shore. Allow 12 × 12 m plus 4 m for the entry ramp. Rotate the terrace toward the view. The assembly places as one undoable edit. Its doors, decking, trusses, skylights and other components remain editable. For the pictured site use [seed 71403](http://127.0.0.1:5173/?seed=71403&hour=9.3&day=0&weather=Clear), **F** and **F3**, aim straight down at X 180, Z 791 from about 17 m up, leave rotation at 0°, choose Ochre trim and press **+** three times. A fresh world starts without the house.
+**Try the [lake house](screenshots/stage46b/gpu-exterior.jpg)** on a clear shore. Allow 12 × 12 m plus 4 m for the entry ramp. Rotate the terrace toward the view. The assembly places as one undoable edit. Its doors, decking, trusses, skylights and other components remain editable. For the pictured site use [seed 71403](http://127.0.0.1:5173/?world=kestrel&seed=71403&hour=9.3&day=0&weather=Clear), **F** and **F3**, aim straight down at X 180, Z 791 from about 17 m up, leave rotation at 0°, choose Ochre trim and press **+** three times. A fresh world starts without the house.
 
 - **Finishes** — Choose Outside / Top, then Inside / Below for a second material. Choose clear or smoked glazing, a tint and trim. Selections carry over in the current session. Factory uses the part's original finish on that side. Reset clears all overrides. Only applicable surfaces change. Pad markings, hardware and lights keep their special finishes.
 - **Remodel** — Choose a matching part and aim at the existing one. **X** applies the selected specification to that part, including defaults. For example, swap a wall for a shutter window with [fieldstone outside](screenshots/stage46b/gpu-stone.jpg) and [ceramic inside](screenshots/stage46b/gpu-ceramic.jpg). Look at the window on foot and press **E** to raise the shutters.
@@ -331,6 +346,8 @@ Press **M** at any time or choose **Flight controls → Relaxed** in **H**. Clas
 
 ## First flight in Kestrel Basin
 
+Select **H → World → Kestrel Basin** for this route.
+
 1. Click the landscape and press **E** to board. Hold **Space** for about three seconds to clear the trees. Release to hover. **V** switches between the chase view and cockpit.
 2. Hold **W** along the initial 066° heading. Look for the large golden meadow just beyond the forest, about 1.1 km from takeoff. Release **W** and hold **X** as you approach its near edge. Allow roughly 100 m to stop from full speed in Classic and 40 m in Relaxed.
 3. Hold **B** to look straight down. Line up the ten-metre circle using short **W/S** and lateral inputs (**Z/C** in Classic, **A/D** in Relaxed). For a clear site, press **G** to brake and descend, or release the brake and hold **Shift** for manual descent. Check the surface again below 110 m. Trees, rock, steep slopes and water can block landing.
@@ -392,6 +409,7 @@ npm.cmd run smoke:excavate
 npm.cmd run smoke:landscape
 npm.cmd run smoke:underground
 npm.cmd run smoke:refine
+npm.cmd run smoke:botany
 npm.cmd run smoke:ecology
 npm.cmd run smoke:architecture
 npm.cmd run smoke:furniture
@@ -413,7 +431,9 @@ The facilities smoke test uses isolated profiles on both renderers. It checks da
 
 The architecture check uses an isolated Vite server and fresh Chrome profiles. It imports legacy records, places the lake house, walks through its door, changes both sides of a wall, reloads the save, operates the shutters and climbs through a new roof hatch. It records 120 exterior frame intervals per renderer. Append `-- gpu` or `-- gl` to check just one.
 
-The ecology check visits seven fixed camera positions, measures a stationary view and a moving traverse, checks placement angles, streams objects at different detail levels and checks collision and selection after sculpting and undo. Use `npm.cmd run smoke:ecology -- gpu` or `-- gl` for one renderer.
+The botany check starts on the default island, compares streamed vegetation, tests terrain edits and verifies tree identification, felling, undo, redo and a saved removal after reload. It captures ground and aerial views on both renderers. Use `npm.cmd run smoke:botany -- gpu` or `-- gl` to limit the run.
+
+The Kestrel ecology check visits seven fixed camera positions, measures a stationary view and a moving traverse, checks placement angles, streams objects at different detail levels and checks collision and selection after sculpting and undo. Use `npm.cmd run smoke:ecology -- gpu` or `-- gl` for one renderer.
 
 With the development server running, `node tests/day-browser.mjs` runs a separate 3½-minute dusk-to-dawn check in a fresh browser profile, including a pre-existing outpost at a landmark site.
 

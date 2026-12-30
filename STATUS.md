@@ -1,4 +1,42 @@
-# Aether Rift checkpoint · Floating island
+# Stage 4.9A · Alien ecology
+
+**Ready for review.** [Aether Rift](http://127.0.0.1:5173/) now opens by default. The floating island baseline is `7bfb38e`. Use **H → World → Kestrel Basin** or the [legacy link](http://127.0.0.1:5173/?world=kestrel) with the original seed and browser origin to reach existing basin saves. No migration, push or deployment.
+
+## Try it
+
+The [field guide](README.md#explore-the-alien-forests) has directions from the aircraft. Use **F** and **F3** to visit the coordinates. At X −236, Y 78, Z −628 turn from the lake to the northwest. Use **0** to identify and fell a tree and **Ctrl + Z** to undo.
+
+[Launch](screenshots/stage49a/start.jpg) · [Meadow](screenshots/stage49a/meadow.jpg) · [Crown Spires](screenshots/stage49a/wild.jpg) · [Veil Trees](screenshots/stage49a/veil.jpg) · [Helix Pine](screenshots/stage49a/helix.jpg) · [Lantern grove](screenshots/stage49a/lantern.jpg) · [Shore](screenshots/stage49a/lagoon.jpg) · [Canopy](screenshots/stage49a/canopy.jpg) · [Lake](screenshots/stage49a/overlook.jpg)
+
+## Verification
+
+- Windows, Node 24.14.0, Chrome 159.0.8154.113, GTX 1660 Ti. All 118 Node tests passed. Production and Pages builds passed with type checking. Local Pages subpath checks verified resources, catalogue, free camera and reset on WebGPU and WebGL 2.
+- `smoke:botany` and `smoke:ecology` passed in fresh profiles on both renderers. Verified placement grades, streaming and quality changes, reprojection, selection and contact changes after sculpting and undo. In Aether the test targeted a named Crown Spire, felled it, checked contacts, undid, redid and verified its removal after reload.
+- `smoke:island` passed on both renderers. It exercises takeoff, underflight, excavation, suspended hangar construction, reload, an instrumented landing approach, disembarkation and switching back to a separate Kestrel save. A separate visit to the running root URL confirmed default Aether and XV-7 boarding.
+- Inspected the WebGPU and WebGL views. A one-off WebGPU check held the animation clock fixed and varied the shader inputs at the same rosette. [Still air](screenshots/stage49a/rosette.jpg), [crosswind](screenshots/stage49a/wind.jpg) and [rotor wash](screenshots/stage49a/wash.jpg) show displacement and recovery when inputs return to zero. This isolates the response from piloting.
+
+### Forest frame pacing
+
+Headless Chrome on Windows at 1600 × 900, default settings, seed 71403, clear 15:45. Each cell shows average FPS and 95th percentile frame time over 120 requestAnimationFrame intervals. Chrome reported NVIDIA Turing with fallback disabled for WebGPU and ANGLE D3D11 on the GTX 1660 Ti for WebGL 2.
+
+| View | WebGPU | WebGL 2 |
+| --- | ---: | ---: |
+| Helix Pine | 60.0 / 18.3 ms | 60.0 / 18.3 ms |
+| Lantern grove | 60.0 / 17.5 ms | 60.0 / 17.8 ms |
+| Forest traverse, 192 m | 59.8 / 22.3 ms | 59.8 / 22.8 ms |
+| Lakeside overlook | 60.0 / 18.0 ms | 60.0 / 17.9 ms |
+
+These short runs approach the browser's 60 Hz cadence. The moving view had frames as long as 25.6 ms on WebGPU. Dense player-built outposts and the existing personal save were outside this benchmark.
+
+## Limits and next review
+
+- The island retains its original terrain, placement and seed scheme. Habitat rules approximate exposure and moisture. Changing seeds still preserves the broad layout. The distant canopy blends two projections and can change silhouette when detailed geometry takes over. Collision uses trunk proxies, so branches and leaves can overlap buildings.
+- Lantern pods reflect daylight. Night emission and full habitats are planned for 4.9C. Review the forests from flight altitude, shoreline color and clearance around existing builds before authorizing [4.9B, alien geology](ROADMAP.md#49b--alien-geology). Stage 5 and wildlife remain on hold.
+
+<details>
+<summary>Floating island checkpoint</summary>
+
+## Aether Rift checkpoint · Floating island
 
 Stage 4.8 is preserved in local commit `428d257`. Aether Rift is an optional world in the same build. Kestrel Basin stays the default and keeps its original save keys. Stage 5 and the deferred wildlife pass remain on hold. No push or deployment.
 
@@ -32,6 +70,8 @@ Earlier in development the stationary interior measured 39 FPS, and the unoptimi
 - The island has a finite flight perimeter and a lower flight stop at −806 m. The cloud deck is visual. The upper terrain still uses familiar plants and facilities. The ringed planet and emissive fissures are procedural visuals. There is no simulation of planetary orbits, flowing water or mineral extraction.
 - The deck remains horizontal under normal gravity. Hanging bays need a broad roof with four anchors and a clear approach. Terrain edits still protect the full horizontal footprint of an outpost. Backfill restores the original shell. Partial cuts, through shafts and steep cliff seams warrant additional user testing.
 - The adaptive option lowers internal resolution during sustained load. Try the same crowded save on its original browser origin with **F3**, switching **H → Balanced resolution** between Native and Adaptive. The next targeted investigation is frame pacing on that exact layout, particularly while walking between lit structures and entering or leaving caves. Continue to hold Stage 5 for approval.
+
+</details>
 
 <details>
 <summary>Stage 4.8 · Interactive facilities</summary>

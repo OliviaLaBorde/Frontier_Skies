@@ -61,7 +61,7 @@ try {
       return source
     }
   })
-  await page.goto(base + '?hour=16.7&day=6')
+  await page.goto(base + '?world=kestrel&hour=16.7&day=6')
   await page.waitForSelector('body.ready', { state: 'attached', timeout: 45000 })
   await page.click('#play')
   await page.waitForSelector('body.locked', { state: 'attached' })

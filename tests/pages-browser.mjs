@@ -48,9 +48,10 @@ try {
       await page.waitForFunction(() =>
         document.querySelector('#mode').textContent.toLowerCase().includes('free'),
       )
+      assert.equal(await page.inputValue('#world'), 'aether')
       await page.keyboard.down('Shift')
       await page.keyboard.down('e')
-      await page.waitForFunction(() => parseFloat(document.querySelector('#altitude').innerText) > 205)
+      await page.waitForFunction(() => parseFloat(document.querySelector('#altitude').innerText) > 345)
       await page.keyboard.up('e')
       await page.keyboard.up('Shift')
       await page.screenshot({
@@ -58,7 +59,9 @@ try {
         quality: 95,
       })
       await page.keyboard.press('r')
-      await page.waitForFunction(() => parseFloat(document.querySelector('#altitude').innerText) < 100)
+      await page.waitForFunction(
+        () => Math.abs(parseFloat(document.querySelector('#altitude').innerText) - 216) < 2,
+      )
       assert.ok(seen.has(base + 'mark.svg'))
       assert.ok([...seen].some((x) => x.endsWith('.wasm') && x.includes('HavokPhysics')))
       assert.equal([...seen].filter((x) => x.endsWith('.jpg')).length, 6)

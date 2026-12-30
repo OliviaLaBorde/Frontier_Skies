@@ -70,7 +70,7 @@ async function verify(gl) {
     results.push(value)
   }
   try {
-    await page.goto(base + (gl ? '?renderer=webgl' : ''))
+    await page.goto(base + '?world=kestrel' + (gl ? '&renderer=webgl' : ''))
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 40000 })
     await sleep(900)
     console.log(await diag())

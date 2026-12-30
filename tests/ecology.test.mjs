@@ -13,6 +13,10 @@ import {
   scrubWeight,
 } from '../src/world/ecology.ts'
 
+import { groveSpecies, species, crownProfiles } from '../src/world/botany.ts'
+import { specimen } from '../src/render/specimens.ts'
+import { pickFeature } from '../src/terraform/clearing.ts'
+
 const flat = () => new Float32Array(SIZE * SIZE).fill(125)
 
 test('grade uses the correct triangle on each side of the mesh diagonal and at ridges', () => {
@@ -74,4 +78,63 @@ test('support follows a 1 m refined bank through reload and undo, including near
   assert.ok(!fits(restored.heights))
   earth.reverse(false)
   assert.ok(fits(earth.heights))
+})
+
+test('Aether groves repeat independently of visit order, with distinct shore and upland populations', () => {
+  const choose = groveSpecies(71403),
+    replay = groveSpecies(71403),
+    other = groveSpecies(82399)
+  const samples = Array.from({ length: 1024 }, (_, i) => [
+    (i % 32) * 89 - 1496,
+    Math.floor(i / 32) * 87 - 1438,
+  ])
+  const at = (y, f = choose) => samples.map(([x, z]) => f(x, y, z))
+  const mid = at(70)
+  assert.equal(new Set(mid).size, species.length)
+  assert.ok(at(7).filter((v) => species[v] === 'Lantern Tree').length > 640)
+  assert.ok(at(240).filter((v) => species[v] === 'Helix Pine').length > 640)
+  assert.ok(at(70, other).filter((v, i) => v !== mid[i]).length > 200)
+  assert.deepEqual(
+    samples
+      .reverse()
+      .map(([x, z]) => replay(x, 70, z))
+      .reverse(),
+    mid,
+  )
+})
+
+test('tree and rosette meshes have reproducible geometry, valid attributes and bounded triangle counts', () => {
+  for (const [i, shrub] of [...species.map((_, i) => [i, false]), [0, true]]) {
+    const mesh = specimen(i, shrub)
+    assert.deepEqual(specimen(i, shrub), mesh)
+    const { positions, normals, indices, uvs } = mesh
+    assert.ok(indices.length > 0 && indices.length % 3 === 0 && indices.length / 3 <= (shrub ? 350 : 3000))
+    assert.equal(positions.length, normals.length)
+    assert.equal(positions.length / 3, uvs.length / 2)
+    assert.ok(indices.every((v) => Number.isInteger(v) && v >= 0 && v < positions.length / 3))
+    assert.ok(positions.every(Number.isFinite) && uvs.every(Number.isFinite))
+    for (let j = 0; j < normals.length; j += 3)
+      assert.ok(Math.abs(Math.hypot(...normals.slice(j, j + 3)) - 1) < 1e-5)
+    const heights = positions.filter((v, i) => i % 3 === 1)
+    assert.ok(Math.min(...heights) <= 0 && Math.max(...heights) > 0.6)
+    assert.equal(
+      uvs.some((v, j) => j % 2 === 1 && v > 1),
+      i === 3,
+    )
+  }
+})
+
+test('an off-axis clearing ray reaches the umbrella of a Crown Spire but misses a Helix Pine', () => {
+  const tree = { kind: 'Trees', x: 0, y: 0, z: 10, radius: 0.32, height: 10 }
+  const eye = { x: 2.4, y: 8, z: 0, yaw: 0, pitch: 0 }
+  assert.equal(pickFeature([tree], eye, 'All', 20, () => crownProfiles[0])?.item, tree)
+  assert.equal(
+    pickFeature([tree], eye, 'All', 20, () => crownProfiles[2]),
+    undefined,
+  )
+  assert.equal(
+    pickFeature([tree], eye, 'All', 4, () => crownProfiles[0]),
+    undefined,
+  )
+  assert.equal(pickFeature([tree], eye, 'All', 20), undefined)
 })

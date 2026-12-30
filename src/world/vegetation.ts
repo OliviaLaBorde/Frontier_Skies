@@ -3,7 +3,9 @@ import { mines, column } from '../terraform/mine'
 import type { Bounds } from '../terraform/field'
 import type { Contacts } from '../sim/contacts'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
-import type { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
+import { crownProfiles, groveSpecies, species } from './botany'
+import { specimen } from '../render/specimens'
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
 import type { Scene } from '@babylonjs/core/scene'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
@@ -75,11 +77,21 @@ export function vegetation(
         )
     }
   }
-  const variants = [0, 1, 2, 3].map((v) => conifer(v))
-  const treeVariant = (x: number, z: number) => Math.floor(((x * 13.319 + z * 5.679) % 1) * 4 + 4) % 4
-  const detailed = variants.map((model, v) => batch('spruce ' + v, model, env.trees, true, true))
+  const alien = !!region.keel
+  const variants =
+    env.alienTrees?.map((model) => Object.assign(new VertexData(), model)) ??
+    [0, 1, 2, 3].map((v) => conifer(v))
+  const choose = groveSpecies(region.seed)
+  const treeVariant = (x: number, z: number) =>
+    alien ? choose(x, ground(original, x, z), z) : Math.floor(((x * 13.319 + z * 5.679) % 1) * 4 + 4) % 4
+  const detailed = variants.map((model, v) =>
+    batch(alien ? species[v] : 'spruce ' + v, model, env.trees, true, true),
+  )
   const canopy = batch('far forest', cards(false), env.stands, true)
   const stones = batch('glacial erratics', boulder(), env.rocks, true, true)
+  const rosettes = alien
+    ? batch('fan rosettes', Object.assign(new VertexData(), specimen(0, true)), env.herbs, false)
+    : undefined
   const undergrowth = batch('meadow', cards(true), env.herbs, false)
   const { heights, trees, cover, seed } = region
   // Keep scatter generation independent of edited canopy shade.
@@ -114,6 +126,7 @@ export function vegetation(
     if (!grove.has(id)) grove.set(id, [])
     grove.get(id)!.push(i)
     far[k] = far[k + 5] = far[k + 10] = h
+    far[k + 7] = treeVariant(x, z)
     far[k + 12] = x
     far[k + 13] = trees[i + 1] = treeY(x, z, h)
     if (trees[i + 1] < -100) {
@@ -185,7 +198,7 @@ export function vegetation(
     return (targets = result)
   }
   function forest(p: Vector3, range: number) {
-    const radius = 83 * range
+    const radius = (alien ? 99 : 83) * range
     env.stands.setVector3('detailOrigin', p.clone()).setFloat('detailRadius', radius)
     const detail: number[][] = [[], [], [], []]
     for (let j = Math.floor((p.z - radius) / 64); j <= (p.z + radius) / 64; j++) {
@@ -201,7 +214,7 @@ export function vegetation(
           const horizontal = (x - p.x) ** 2 + (z - p.z) ** 2
           if (horizontal < 64 * 64) contacts.add({ x, y, z, height: h, radius: 0.015 * h, trunk: true })
           if (horizontal + (y - p.y) ** 2 >= radius * radius) continue
-          const variant = treeVariant(x, z)
+          const variant = far[(i / 5) * 16 + 7]
           transform(detail[variant], x, y, z, h, h, h, v * 6.28)
         }
       }
@@ -290,7 +303,11 @@ export function vegetation(
           z = batch[i + 14]
         const apron = region.keel ? rimApron : APRON
         const near = Math.hypot(x - apron.x, z - apron.z)
-        if (region.keel && near < 13) continue
+        if (alien && near < 13) {
+          if (batch === rock || near < 6.5) continue
+          if (batch[i + 7] === 4 && near < 9) continue
+          batch[i + 5] *= smooth(6.5, 9, near)
+        }
         const meadow = Math.min(Math.hypot(x - 771, z + 162), Math.hypot(x + 646, z + 815))
         if (batch === rock || batch[i + 7] === 4) {
           let hidden = false
@@ -453,8 +470,23 @@ export function vegetation(
       })
     }
     stones(rock)
+    if (rosettes) {
+      const fans: number[] = []
+      let write = 0
+      for (let i = 0; i < herbs.length; i += 16) {
+        if (herbs[i + 7] === 4) {
+          for (let j = i; j < i + 16; j++) fans.push(herbs[j])
+        } else {
+          if (write !== i) herbs.copyWithin(write, i, i + 16)
+          write += 16
+        }
+      }
+      rosettes(fans)
+      herbs.length = write
+      count = fans.length / 16
+    } else count = 0
     undergrowth(herbs)
-    count = (rock.length + herbs.length) / 16 + trees.length / 5 - hiddenTrees
+    count += (rock.length + herbs.length) / 16 + trees.length / 5 - hiddenTrees
     return true
   }
   let dirty = false,
@@ -487,7 +519,9 @@ export function vegetation(
     lastX = Infinity
   }
   // Animate a bounded number of visual trunks independently of collision.
-  const fallen = variants.map((model, i) => batch('felled spruce ' + i, model, env.trees, true, true))
+  const fallen = variants.map((model, i) =>
+    batch('felled ' + (alien ? species[i] : 'spruce ' + i), model, env.trees, true, true),
+  )
   const falling: { f: Feature; age: number; yaw: number; impact: number }[] = []
   function fall(f: Feature, yaw: number) {
     if (falling.length >= 18) falling.shift()
@@ -545,6 +579,12 @@ export function vegetation(
   fallen.forEach((draw) => draw([]))
   return {
     features,
+    crown: alien ? (f: Feature) => crownProfiles[treeVariant(f.x, f.z)] : undefined,
+    nameOf(f: Feature) {
+      if (f.kind === 'Rocks') return 'rock'
+      if (f.kind === 'Shrubs') return alien ? 'fan rosette' : 'shrub'
+      return alien ? species[treeVariant(f.x, f.z)] : 'spruce'
+    },
     fall,
     animate,
     update,

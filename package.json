@@ -17,6 +17,7 @@
     "smoke:infrastructure": "node tests/infrastructure-browser.mjs",
     "smoke:furniture": "node tests/furniture-browser.mjs",
     "smoke:architecture": "node tests/architecture-browser.mjs",
+    "smoke:botany": "node tests/ecology-browser.mjs aether",
     "smoke:ecology": "node tests/ecology-browser.mjs",
     "smoke:refine": "node tests/refine-browser.mjs",
     "smoke:underground": "node tests/underground-browser.mjs",

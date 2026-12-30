@@ -56,6 +56,13 @@ void main(){
   grass=mix(grass,gravel,.32*smoothstep(8.,112.,dist));
   grass*=mix(vec3(.86,.92,.64),vec3(1.33,1.18,.79),smoothstep(.44,1.26,broad));
   grass*=.64+gravel.g*.73;
+  #ifdef AETHER
+  // Islands carry short, waxy carpet growth between the tall grasses.
+  float carpet=dot(grass,vec3(.28,.62,.10));
+  float tuft=smoothstep(.38,.68,broad*.34+fine*.43);
+  grass=carpet*mix(vec3(.49,.94,.86),vec3(1.19,1.12,.77),tuft);
+  grass*=mix(vec3(1.),vec3(.61,.73,.89),mask.b);
+  #endif
   vec3 soil=texture2D(dirtTex,uv*.35).rgb*vec3(1.02,.995,.92);
   vec3 sand=texture2D(sandTex,uv*.265).rgb*vec3(1.11,1.06,.95);
   float steep=1.-n.y+detail*.38;

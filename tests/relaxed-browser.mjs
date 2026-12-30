@@ -39,7 +39,7 @@ async function run(gl) {
     await key.up(k)
   }
   try {
-    await page.goto(base + '?hour=0&day=0' + (gl ? '&renderer=webgl' : ''))
+    await page.goto(base + '?world=kestrel&hour=0&day=0' + (gl ? '&renderer=webgl' : ''))
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 15000 })
     await page.click('#play')
     await page.waitForSelector('body.locked', { state: 'attached' })

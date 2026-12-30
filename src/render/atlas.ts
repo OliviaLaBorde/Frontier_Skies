@@ -1,3 +1,5 @@
+import { botanicalAtlas } from './botanicalAtlas'
+import type { Specimen } from './specimens'
 import { crowns, branchReach } from './crowns'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import type { Scene } from '@babylonjs/core/scene'
@@ -5,9 +7,14 @@ import { random } from '../world/noise'
 
 // Draw the silhouettes once. The atlas shares seeds and proportions with the
 // nearby 3D canopy. Canvas y increases downwards, so upload without flipping.
-export function foliageAtlas(scene: Scene) {
+export function foliageAtlas(scene: Scene, specimens?: Specimen[]) {
   const tex = new DynamicTexture('botanical atlas', 2048, scene, true)
   const c = tex.getContext() as CanvasRenderingContext2D
+  if (specimens) {
+    botanicalAtlas(c, specimens)
+    tex.update(false)
+    return tex
+  }
   const rng = random(856334)
   function stroke(x: number, y: number, u: number, v: number, w: number, color: string) {
     c.lineWidth = w

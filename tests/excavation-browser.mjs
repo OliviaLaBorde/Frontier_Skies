@@ -48,7 +48,7 @@ async function run(gl) {
     await page.screenshot({ path: prefix + name + '.jpg', quality: 96 })
   }
   const lock = () => page.waitForSelector('body.locked', { state: 'attached', timeout: 3000 })
-  const url = vite.resolvedUrls.local[0] + '?day=0&hour=8.6&weather=Clear' + (gl ? '&renderer=webgl' : '')
+  const url = vite.resolvedUrls.local[0] + '?world=kestrel&day=0&hour=8.6&weather=Clear' + (gl ? '&renderer=webgl' : '')
   async function enter(suffix = '') {
     await page.goto(url + suffix)
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 30000 })

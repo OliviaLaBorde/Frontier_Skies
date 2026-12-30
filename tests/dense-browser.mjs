@@ -61,7 +61,7 @@ async function run(gl) {
     await wait(300)
   }
 
-  const url = vite.resolvedUrls.local[0] + '?seed=71403&day=0&weather=Clear' + (gl ? '&renderer=webgl' : '')
+  const url = vite.resolvedUrls.local[0] + '?world=kestrel&seed=71403&day=0&weather=Clear' + (gl ? '&renderer=webgl' : '')
   async function enter(location = url) {
     if (process.argv.includes('native'))
       await page.addInitScript(() => localStorage.setItem('frontier.resolution', 'native'))

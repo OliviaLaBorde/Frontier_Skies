@@ -82,7 +82,7 @@ async function run(gl) {
   const lock = () => page.waitForSelector('body.locked', { state: 'attached', timeout: 4000 })
 
   try {
-    await page.goto(base + '?hour=16&weather=Rain&day=6' + (gl ? '&renderer=webgl' : ''))
+    await page.goto(base + '?world=kestrel&hour=16&weather=Rain&day=6' + (gl ? '&renderer=webgl' : ''))
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 23000 })
     await page.click('#play')
     await lock()

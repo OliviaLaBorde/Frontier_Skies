@@ -2,6 +2,8 @@
 
 ## Aether Rift
 
+Stage 4.9A adds original procedural Crown Spire, Veil Tree, Helix Pine, Lantern Tree and fan rosette meshes in `src/render/specimens.ts`. Frond veins, foliage colors, seeded grass, flowers, curled shoots and both distant tree views are generated locally by `src/render/botanicalAtlas.ts`. The trunk shader reuses the bark texture listed below. Amber pod patterns use procedural shader detail. No additional third-party files, licenses or runtime services. The images in `screenshots/stage49a/` are local Chrome captures of the running game.
+
 The ringed planet, cloud deck, luminous fractures, satellite terrain and underside are original procedural effects and geometry. The suspended bay reuses the existing Peregrine hangar and structural kit. Rock detail uses the terrain textures below. No additional downloads or third-party licenses.
 
 ## Terrain and bark

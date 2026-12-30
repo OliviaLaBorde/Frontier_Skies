@@ -4,7 +4,13 @@ import type { Target } from './field.ts'
 export type View = Target & { yaw: number; pitch: number }
 // Test the trunk and tapered canopy separately so a horizontal aim can
 // select a tree even when the terrain ray misses the ground entirely.
-export function pickFeature(items: Iterable<Feature>, p: View, filter: string, limit: number) {
+export function pickFeature(
+  items: Iterable<Feature>,
+  p: View,
+  filter: string,
+  limit: number,
+  crown?: (tree: Feature) => { center: number; width: number; vertical: number },
+) {
   const dx = Math.sin(p.yaw) * Math.cos(p.pitch),
     dz = Math.cos(p.yaw) * Math.cos(p.pitch),
     dy = -Math.sin(p.pitch)
@@ -26,9 +32,16 @@ export function pickFeature(items: Iterable<Feature>, p: View, filter: string, l
   }
   for (const f of items) {
     if (filter !== 'All' && f.kind !== filter) continue
-    if (Math.abs(f.x - p.x) > limit + 4 || Math.abs(f.z - p.z) > limit + 4) continue
     const h = f.height
+    const pad = crown && f.kind === 'Trees' ? Math.max(4, h * 0.33) : 4
+    if (Math.abs(f.x - p.x) > limit + pad || Math.abs(f.z - p.z) > limit + pad) continue
     if (f.kind === 'Trees') {
+      if (crown) {
+        const { center, width, vertical } = crown(f)
+        ellipsoid(f, f.y + h * 0.36, f.radius + 0.16, h * 0.385)
+        ellipsoid(f, f.y + h * center, h * width, h * vertical)
+        continue
+      }
       ellipsoid(f, f.y + h * 0.24, f.radius + 0.14, h * 0.29)
       ellipsoid(f, f.y + h * 0.48, h * 0.105, h * 0.29)
       ellipsoid(f, f.y + h * 0.79, h * 0.055, h * 0.21)

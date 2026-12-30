@@ -3,6 +3,9 @@ varying vec3 N;
 varying vec2 atlasUV;
 varying vec3 plantData;
 varying float picked;
+#if defined(AETHER) && defined(STAND)
+varying vec3 overhead;
+#endif
 uniform sampler2D atlas;
 uniform sampler2D bark;
 uniform sampler2D cliffTex;
@@ -30,10 +33,29 @@ void main(){
     ao=.53+.47*smoothstep(-.16,.48,up);
   #else
     vec4 sampleColor=texture2D(atlas,atlasUV);
+    #if defined(AETHER) && defined(STAND)
+      sampleColor=mix(sampleColor,texture2D(atlas,overhead.xy),overhead.z);
+    #endif
     #ifdef TREE
       vec3 trunk=texture2D(bark,vec2(atlasUV.x,-atlasUV.y)).rgb*.79;
       if(atlasUV.y<0.){
+        #ifdef AETHER
+        float barkValue=dot(trunk,vec3(.37,.51,.12));
+        float fiber=sin(62.83*atlasUV.x+4.8*trunk.r+2.1*sin(atlasUV.y*1.8));
+        base=mix(vec3(.53,.38,.49),vec3(1.12,1.,.92),smoothstep(.17,.41,barkValue+.043*fiber))*barkValue;
+        base+=vec3(.15,.23,.23)*smoothstep(.94,1.,fiber)*trunk.g;
+      }else if(atlasUV.y>1.){
+        float v=atlasUV.y-2.;
+        float rib=pow(abs(cos(25.13274*atlasUV.x+v)),8.);
+        float tip=sin(3.14159*v);
+        float cells=textureLod(grain,atlasUV*vec2(81.,44.)/256.,0.).r;
+        float skin=sat((tip-.18)*1.1+.23*(cells-.5)+.22*trunk.g-.48*rib);
+        base=mix(vec3(.22,.055,.10),mix(vec3(1.09,.41,.089),vec3(1.25,.83,.28),seed),skin);
+        base*=.87+.23*cells;
+        lit=.48+.46*lit;
+        #else
         base=trunk;
+        #endif
       }else{
         if(sampleColor.a<.36)cut=true;
         base=sampleColor.rgb/max(.54,sampleColor.a);
@@ -51,7 +73,27 @@ void main(){
         ao=.45+.63*sat(up);
       #endif
     #endif
-    #if defined(STAND) || defined(TREE)
+    #ifdef AETHER
+      // A silver grazing edge, warm transmitted light and cooler shadows
+      // keep the mineral colours readable against the cloud layer.
+      vec3 variation=mix(vec3(.73,.89,.98),vec3(1.16,1.03,.8),seed);
+      float tone=.71+.28*fract(13.14*seed);
+      #ifdef STAND
+        tone*=.87;
+      #endif
+      base*=variation*tone;
+      #ifndef STAND
+        #ifdef TREE
+        if(atlasUV.y>0. && atlasUV.y<1.)
+        #endif
+        {
+          vec3 view=normalize(eye-pos);
+          float edge=1.-abs(dot(view,n));
+          float through=pow(max(0.,dot(-view,sun)),3.);
+          base*=vec3(1.)+vec3(.15,.22,.22)*edge*edge+vec3(.4,.31,.13)*through;
+        }
+      #endif
+    #elif defined(STAND) || defined(TREE)
       base*=mix(vec3(.69,.8,.84),vec3(1.06,1.,.76),seed);
       // Four crown families, from cool firs to lighter high-canopy pines.
       if(seed>=.25 && seed<.5)base*=vec3(1.18,1.07,.83);

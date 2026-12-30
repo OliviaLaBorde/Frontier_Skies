@@ -115,7 +115,7 @@ async function run(gl) {
     for (let i = 0; i < steps; i++) await key.press('=')
   }
   try {
-    await page.goto(base + '?hour=15.75' + (gl ? '&renderer=webgl' : ''))
+    await page.goto(base + '?world=kestrel&hour=15.75' + (gl ? '&renderer=webgl' : ''))
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 26000 })
     await page.click('#play')
     await lock()
@@ -419,7 +419,7 @@ async function run(gl) {
     await key.press('Tab')
     await key.press('b')
     console.log('Built two levels with individual pieces', await read('#diagnostics'))
-    await page.goto(base + '?seed=1618' + (gl ? '&renderer=webgl' : ''))
+    await page.goto(base + '?world=kestrel&seed=1618' + (gl ? '&renderer=webgl' : ''))
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 25000 })
     await wait(780)
     assert.match(await read('#diagnostics'), /Structures +0/)
@@ -427,7 +427,7 @@ async function run(gl) {
     if (!gl) {
       // A browser with storage disabled must still provide a playable session.
       await page.addInitScript(() => Object.defineProperty(window, 'indexedDB', { value: undefined }))
-      await page.goto(base)
+      await page.goto(base + '?world=kestrel')
       await page.waitForSelector('body.ready', { state: 'attached', timeout: 25000 })
       await page.click('#play')
       await lock()

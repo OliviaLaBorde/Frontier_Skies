@@ -36,7 +36,7 @@ async function verify(fallback) {
     if (s.startsWith('Frontier Skies')) console.log(s)
   })
   page.on('requestfailed', (r) => errors.push('failed ' + r.url()))
-  await page.goto(base + (fallback ? '?renderer=webgl' : ''))
+  await page.goto(base + '?world=kestrel' + (fallback ? '&renderer=webgl' : ''))
   await page.waitForSelector('body.ready', { state: 'attached', timeout: 30000 })
   const ready = await page.evaluate(() => Math.round(performance.now()))
   const gpu = await page.evaluate(async () => {
@@ -179,7 +179,7 @@ async function verify(fallback) {
   if (fallback) {
     // Exercise feature detection separately from forcing the WebGL renderer.
     await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
-    await page.goto(base + '?seed=1618&hour=7&day=0')
+    await page.goto(base + '?world=kestrel&seed=1618&hour=7&day=0')
     await page.waitForSelector('body.ready', { state: 'attached' })
     await page.setViewportSize({ width: 1280, height: 720 })
     await sleep(950)

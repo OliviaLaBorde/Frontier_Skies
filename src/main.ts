@@ -50,7 +50,7 @@ function regionData(seed: number, floating: boolean): Promise<Region> {
 async function start() {
   const url = new URLSearchParams(location.search)
   const seed = Number(url.get('seed') ?? DEFAULT_SEED) | 0
-  const floating = url.get('world') === 'aether'
+  const floating = url.get('world') !== 'kestrel'
   const saveKey = floating ? 'aether:' + seed : seed
   const world = document.querySelector<HTMLSelectElement>('#world')!
   world.value = floating ? 'aether' : 'kestrel'
@@ -59,12 +59,11 @@ async function start() {
     dest.searchParams.set('world', world.value)
     location.assign(dest)
   }
-  if (floating) {
-    document.title = 'Frontier Skies · Aether Rift'
-    element('#world-name').textContent = 'Aether Rift'
-    element('#progress').textContent = 'Surveying Aether Rift'
-    element('#game').setAttribute('aria-label', 'Explore Aether Rift')
-  }
+  const name = floating ? 'Aether Rift' : 'Kestrel Basin'
+  document.title = 'Frontier Skies · ' + name
+  element('#world-name').textContent = name
+  element('#progress').textContent = 'Surveying ' + name
+  element('#game').setAttribute('aria-label', 'Explore ' + name)
   const [engine, region, hk] = await Promise.all([
     graphics(element('#game'), url.get('renderer') === 'webgl'),
     regionData(seed, floating),

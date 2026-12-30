@@ -101,7 +101,7 @@ async function run(gl) {
     }
   }
   try {
-    await page.goto(base + '?hour=15.35&day=0&weather=Clear' + (gl ? '&renderer=webgl' : ''))
+    await page.goto(base + '?world=kestrel&hour=15.35&day=0&weather=Clear' + (gl ? '&renderer=webgl' : ''))
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 25000 })
     await page.click('#play')
     await lock()
@@ -198,7 +198,7 @@ async function run(gl) {
     await close()
     await wait(320)
     assert.equal(await page.locator('#course').isVisible(), false)
-    await page.goto(base + '?seed=1618' + (gl ? '&renderer=webgl' : ''))
+    await page.goto(base + '?world=kestrel&seed=1618' + (gl ? '&renderer=webgl' : ''))
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 26000 })
     await page.click('#play')
     await lock()

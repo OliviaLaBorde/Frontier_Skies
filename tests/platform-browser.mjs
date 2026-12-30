@@ -64,7 +64,7 @@ async function run(gl) {
     parts,
   )
   await page.unroute(base + 'setup.html')
-  await page.goto(base + '?hour=8.4&day=0&weather=Clear' + (gl ? '&renderer=webgl' : ''))
+  await page.goto(base + '?world=kestrel&hour=8.4&day=0&weather=Clear' + (gl ? '&renderer=webgl' : ''))
   const wait = (ms) => page.waitForTimeout(ms),
     key = page.keyboard
   const shot = async (s) => {

@@ -18,7 +18,13 @@
 | 4.6E · Lighting | Fixtures, local controls, switches and groups | Approved |
 | 4.6F · Creative tools | Precise placement, selection and reusable blueprints | Approved |
 | 4.8 · Interactive facilities | Functional interiors, instruments, remote controls, forest and shoreline detail | Committed locally |
-| Aether Rift · Floating island | Separate playable world, underside flight and excavation, suspended hangars, dense outpost performance | Implemented · awaiting review |
+| Aether Rift · Floating island | Separate playable world, underside flight and excavation, suspended hangars, dense outpost performance | Committed locally |
+| 4.9A · Alien ecology | Default island, tree families, shrubs, grasses, ground cover and foliage materials | Implemented · awaiting review |
+| 4.9B · Alien geology | Formations, mineral surfaces and suspended debris | Awaiting authorization |
+| 4.9C · Biomes and bioluminescence | Habitat transitions and nocturnal ecology | Awaiting authorization |
+| 4.9D · Procedural generation overhaul | Seed-driven geography and climate, versioned worlds | Awaiting authorization |
+| 4.9E · World management | Selection, creation, map preview and portable saves | Awaiting authorization |
+| 4.9F · Environmental immersion | Soundscapes, atmospheric detail, wind and downwash | Awaiting authorization |
 | 5 · Optimization and polish | Profiling, streaming, controls, saves, usability and final visual polish | Awaiting authorization |
 
 The free camera remains a separate inspection tool. Keep a separate authorization checkpoint after every stage.
@@ -96,6 +102,47 @@ This pass also thins dense forests, adds four conifer profiles, varies and softe
 - Reproduce dense outpost slowdowns with a repeatable test scene. Improve opaque drawing order, reflection cost and light scattering. Add optional adaptive resolution without changing the simulation clock.
 - Review the [flight route](README.md#fly-beneath-aether-rift), underside construction and dense-scene responsiveness before authorizing Stage 5.
 
+## 4.9 · Life on Aether Rift
+
+Keep human engineering familiar and the biosphere unfamiliar. Use coherent growth patterns, restrained mineral colors, plausible materials and strong silhouettes at flight distance. Give each stage its own review. Keep wildlife deferred until the planet has an established visual identity.
+
+### 4.9A · Alien ecology
+
+[Field guide](README.md#explore-the-alien-forests) · [Test results and limits](STATUS.md) · [Forest overlook](screenshots/stage49a/overlook.jpg)
+
+- Make Aether Rift the default for a fresh launch and numeric seed links. Retain explicit Kestrel access, existing world keys, cleared vegetation, structures, landing clearances and deterministic terrain.
+- Introduce the first tree families. Crown Spires carry broad umbrella canopies. Veil Trees trail translucent foliage in sheltered groves. Helix Pines spiral up high slopes. Lantern Trees carry pendulous seed pods near water. Vary color, height, habit and distribution by site. Keep cliffs and exposed peaks sparse.
+- Build a lower layer of iridescent leaves, curled fronds, feathery grasses, bulb clusters and moss. Compare detailed and distant crowns on foot, from above and in reflections. Verify shadows, wind, rotor response, collisions, clearing, undo, reload and both renderers.
+- Reserve additional habitat specialists for 4.9C. Giant 80–150 m landmark organisms need space for approach and construction, stable identities, trunk and branch collision and dedicated distant silhouettes. Place these with the new geography in 4.9D.
+
+### 4.9B · Alien geology
+
+- Establish a geological material library with layered pigments, pale mineral crusts, dark volcanic substrate, columnar basalt, exposed veins, jagged crystal clusters and mineral terraces. Blend new rock into natural and freshly cut faces, including the underside.
+- Prototype fractured shelves and suspended debris fields at varied scales. Provide readable safe flight corridors, physical landing and building surfaces on substantial fragments, and test excavation and support checks at seams. Preserve existing outposts. Plan natural arches, narrow gorges and large detached cave systems with 4.9D.
+- Evaluate formations at sunrise, overhead light and night. Measure repeated mesh costs, streaming at speed and collision near cliffs.
+
+### 4.9C · Biomes and bioluminescence
+
+- Blend habitats with continuous moisture, altitude, exposure, geology and proximity to water. Viridian Expanse has teal forests and silver grasses. Ember Fields mix copper foliage and volcanic soils. Glasslands have pale mineral flats with sparse translucent plants. Violet Highlands carry twisted trees and low mats. Luminous Marsh has wet banks and lantern plants. Bleached Peaks remain mostly bare. The Undergrowth hangs beneath cliff shelves.
+- Add charcoal Ironwood giants at old-growth sites, asymmetrical wind-shaped Sail Trees, inverted groves, trailing roots and shelf fungi. Keep overhead passages and landing zones readable. Evaluate limited reactive foliage.
+- Let the night reveal illuminated veins, opening blooms, luminous moss, mineral pulses, spores and rippling shallows. Test brief trails through grass and wakes from low flight. Prefer material emission with limited real lights. Keep dark areas for torch exploration and measure dense illuminated scenes.
+
+### 4.9D · Procedural generation overhaul
+
+- Keep the existing island and basin generator versions available for their saves. Derive independent deterministic streams for geography, geology, ecology, climate and landmarks. Support text and numeric seeds with documented normalization, stable identifiers and shareable versioned settings.
+- Vary island count, shape, orientation, fragmentation, lake number and placement, mountain spines, connected valleys and canyons, natural arches, cave entrances, floating debris, deposits, atmosphere, water tint, vegetation palette and dominant species. Include ancient trees visible kilometres away with room to build observation platforms.
+- Offer Continental, Archipelago, Fractured, Caldera, Highlands, Verdant and Mineral world types. Ensure a viable spawn, aircraft apron, landing sites, discovery locations and paths to the underside across seeds. Verify distinct region maps, repeated generation, mixed detail boundaries, clearance and persistence in a representative seed sweep.
+
+### 4.9E · World management
+
+- Provide Continue and My Worlds with name, seed, last played, preview, outpost count and direct access to legacy worlds. Create named worlds with a random or entered seed, world type, island fragmentation, ruggedness, vegetation density, biome diversity and water coverage.
+- Preview a deterministic map before generation. Keep multiple worlds using the same seed independent. Separate reusable blueprints from per-world state. Support export and validated import with version metadata, migration, backups and explicit overwrite protection. Verify recovery after reload, malformed files, quota failures and transfers across origins.
+
+### 4.9F · Environmental immersion
+
+- Give each habitat positional sound, distance falloff, weather and time variations. Include wind moving through canopies, resonant rock, hollow seed pods, shoreline ambience, cave occlusion and transitions through the rim.
+- Add drifting pollen, airborne spores, fine mist, localized wind and updraft cues. Coordinate canopy waves, leaf movement and aircraft downwash with the existing wind field. Test quiet exploration on foot, in a cabin, under the island and in the cockpit. Budget particle overdraw and audio voices, then review readiness for Stage 5.
+
 ## 5 · Optimization and polish
 
 Profile CPU, GPU, streaming, memory, draw calls, LOD and worst frame times on both renderers. Improve loading, quality presets, controller support, remapping, save management, flight, walking, building and minimal UI. Revisit all three reference builds and document remaining limits against the 60 FPS target.
@@ -105,7 +152,7 @@ Profile CPU, GPU, streaming, memory, draw calls, LOD and worst frame times on bo
 - Water — terrain-following rivers and streams, waterfalls, larger waves, docks, floating platforms, swimming and underwater exploration. Resolve how excavations, dams and terrain edits affect flow first.
 - Regional diversity — expand beyond Kestrel Basin with snowfields, autumn woods, temperate rainforest, rocky coasts, dry canyons, volcanic regions and wetlands, keeping existing seeds intact.
 - Photography — hide HUD, compose with free camera, field of view, depth of field and exposure, preview weather and time, capture high-resolution images and restore the original play state.
-- Aether Rift — develop an original ecology, hanging root systems, rare crystalline formations, updrafts and connected satellite archipelagos. Explore larger flight margins and atmospheric turn-back cues. Keep a separate ocean-island option for a future coastal world.
+- Flight boundaries — explore larger flight margins, atmospheric turn-back cues and a separate ocean-island option for a future coastal world.
 
 ### 4.7 · Wildlife and environmental detail · Deferred
 
