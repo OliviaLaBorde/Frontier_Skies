@@ -82,7 +82,14 @@ void main(){
     *(1.-smoothstep(.14,.29,steep))*inside;
   float dirt=smoothstep(.135,.3,detail+.16*mask.g+.22*mask.b+.23*upland);
   vec3 base=mix(grass,soil,dirt);
-  base=mix(base,sand,1.-smoothstep(1.15,3.7,h+detail*8.));
+  // Gravel lenses, a dark saturated strand and a broken drying line.
+  float strand=h+.18*(fine-.5)+.09*(sand.r-.4);
+  float swash=.078+.029*sin(clockTime*1.36+drift.x*5.)+.019*sin(clockTime*.87+uv.x*.31);
+  float wetBank=1.-smoothstep(swash,.61+detail*.52,strand);
+  float shingle=smoothstep(.45,.83,.59*drift.x+.28*drift.y+.31*fine+steep*.6);
+  vec3 beachBase=mix(sand,mix(gravel,rock,.55),shingle*.85);
+  beachBase*=mix(vec3(1.09,1.02,.93),vec3(.49,.57,.63),wetBank);
+  base=mix(base,beachBase,1.-smoothstep(1.15,3.7,h+detail*8.));
   base=mix(base,mix(gravel*.81,rock,.45),scree*.87);
   base=mix(base,mix(rock,stone,face),max(cliffMask,face));
   float snowline=h+detail*149.+(plates.g-.39)*260.-n.x*42.+n.z*24.;
@@ -172,10 +179,18 @@ void main(){
   float wet=skyState.w*(1.-snow)*(1.-enclosed);
   color*=1.-wet*.28;
   color+=weatherColor()*wet*.17*pow(1.-sat(dot(normalize(eye-pos),n)),4.)*(1.-cliffMask);
-  color*=.76+.24*smoothstep(-.15,1.,h);
+  // Follow the real terrain triangles with a moving, broken capillary line.
+  float shoreFade=(1.-smoothstep(48.,171.,dist))*(1.-smoothstep(.18,.29,abs(h)))*(1.-enclosed);
+  float lace=noise2(uv*10.+.57*clockTime+fine);
+  float edge=h-swash+.057*(fine-.5)+.022*(lace-.5);
+  float crest=(1.-smoothstep(.002,.031+fwidth(h),abs(edge)))*smoothstep(.13,.79,lace+.24*drift.y);
+  float film=(1.-smoothstep(.0,.038,edge))*smoothstep(-.27,-.02,h);
+  color=mix(color,vec3(.36,.49,.53)*exposureTint(),shoreFade*film*.36);
+  color=mix(color,vec3(.84,.88,.82)*exposureTint(),shoreFade*crest*.71);
+  color*=.84+.16*smoothstep(-.15,1.,h);
   if(eye.y<0. && mirrorPass<.5)color=mix(vec3(.065,.24,.255),color,exp(-dist*.062));
   color=atmosphere(color,pos);
   if(brushStart.z>0. && mirrorPass<.5)color=overlay(color,uv,h);
-  if(mirrorPass>.5 && pos.y<-.2)discard;
+  if(mirrorPass>.5 && pos.y<0.)discard;
   gl_FragColor=vec4(color,1.);
 }

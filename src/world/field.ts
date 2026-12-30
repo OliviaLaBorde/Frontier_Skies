@@ -3,6 +3,9 @@ export const HALF = 2048,
   STEP = 4,
   SIZE = (HALF * 2) / STEP + 1,
   TILE = 256
+// Reserve the red channel's precision for waterline detail. Preserve exact
+// zero and 6.25 cm steps across the shallowest eight metres of lake bed.
+export const shoreByte = (y: number) => clamp(Math.round(128 + 16 * y), 0, 255)
 export const DEFAULT_SEED = 71403
 export const START = { x: -236, z: -628, yaw: 0.31, pitch: 0.136 }
 export const APRON = {

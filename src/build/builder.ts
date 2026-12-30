@@ -8,6 +8,11 @@ import {
   turn,
   type Transfer,
 } from './creative'
+import { linkRange, gateBlocked, nearestGate, role, prompts, seatPose } from './facilities'
+import { facilityPanel } from './facilityPanel'
+import type { Journal } from '../living/journal'
+import type { Climate } from '../living/climate'
+import type { navigation } from '../living/navigation'
 import { styled } from './materials'
 import { inspectLight } from './lighting/panel'
 import { addressable } from './lighting/rig'
@@ -19,7 +24,7 @@ import type { Aircraft } from '../flight/aircraft'
 import type { Explorer } from '../sim/explorer'
 import type { Environment } from '../render/environment'
 import type { controls } from '../sim/input'
-import { blocks, degrees, catalogue, distanceTo, operable, type Part } from './parts'
+import { blocks, openness, degrees, catalogue, distanceTo, operable, type Part } from './parts'
 import { aim, type Aim, replacement, validate, validateToggle, type Options } from './placement'
 import { constructionMenu } from './menu'
 import { constructionView } from './view'
@@ -255,9 +260,99 @@ export async function builder(
     }
     edit([hit], [next], 'Replaced ' + hit.kind)
   }
+  let panel: ReturnType<typeof facilityPanel>
+  let seat: ReturnType<typeof seatPose> | undefined
+  function connect(book: Journal, c: Climate, atlas: ReturnType<typeof navigation>) {
+    panel = facilityPanel(
+      p,
+      craft,
+      book,
+      c,
+      atlas,
+      (item) => remote(item),
+      (resume) => {
+        tuning = false
+        classes.remove('tuning')
+        input.clear()
+        if (resume) input.capture()
+      },
+    )
+    function use(item: Part) {
+      const task = role(item)
+      if (task === 'seat') {
+        if (!p.grounded || p.swimming || p.climbing) return say('Stand on solid ground to sit')
+        const pose = seatPose(item, p)
+        // Seats can be placed under overhangs or have objects on top.
+        for (const entry of site.near(pose.x, pose.z, 0.2)) {
+          if (entry.part === item) continue
+          if (
+            entry.boxes.some(
+              (b) => distanceTo(b, pose.x, pose.z) < 0.18 && Math.abs(b.y - pose.y) < b.h / 2 + 0.21,
+            )
+          )
+            return say('Seat obstructed')
+        }
+        if (site.mine?.columns.size && site.mine.value(pose.x, pose.y, pose.z) <= 0)
+          return say('Seat obstructed')
+        p.stop()
+        input.clear()
+        seat = pose
+        p.yaw = pose.yaw
+        p.pitch = 0.08
+        classes.add('seated')
+      } else if (task === 'atlas') atlas.open()
+      else {
+        input.clear()
+        if (document.pointerLockElement) document.exitPointerLock()
+        tuning = true
+        classes.add('tuning')
+        panel.show(item)
+      }
+      cue('switch')
+    }
+    useFacility = use
+  }
+  let useFacility: (p: Part) => void
+  function seatKey(e: KeyboardEvent) {
+    if (!seat) return false
+    if (['KeyE', 'Escape', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR'].includes(e.code) && !e.repeat) {
+      seat = undefined
+      input.clear()
+      classes.remove('seated')
+      if (e.code === 'KeyR') return false
+    }
+    return !['KeyL', 'KeyN', 'KeyP', 'F3'].includes(e.code)
+  }
+  function changeDoor(d: Part, next: Part) {
+    project.edit([d], [next], false)
+    cue('door')
+    sync()
+  }
+  function remote(origin: Part | Aircraft) {
+    const door = nearestGate(site, origin)
+    if (!door) return 'No hangar gate within ' + linkRange + ' m'
+    if (gateBlocked(door, p, craft)) return 'Hangar blocked · Clear the doorway'
+    changeDoor(door, { ...door, active: !door.active })
+    return (
+      'Hangar ' +
+      (door.active ? 'closing' : 'opening') +
+      ' · ' +
+      Math.round(Math.hypot(origin.x - door.x, origin.z - door.z)) +
+      ' m'
+    )
+  }
   function interaction() {
-    if (craft.occupied || active || p.airborne || !project.parts.length) return
+    if (
+      craft.occupied ||
+      active ||
+      seat ||
+      p.airborne ||
+      !project.parts.length ||
+      classes.contains('terraform')
+    )
+      return
     const a = target()
+    if (a.hit && role(a.hit) && a.distance < (role(a.hit) === 'seat' ? 2.6 : 3.4)) return a.hit
     if (a.hit && a.distance < (addressable(a.hit) ? 10 : 4.8) && (operable(a.hit.kind) || addressable(a.hit)))
       return a.hit
     // An open door has no collider down its centre. Check the opening
@@ -293,18 +388,32 @@ export async function builder(
   }
   function operate(d: Part) {
     if (addressable(d)) return saveLights(toggleLights(project.parts, d))
+    if (role(d)) return useFacility(d)
     const next = { ...d, active: !d.active }
-    if (operable(d.kind) && validateToggle(next, p, craft)) {
+    if (d.kind === 'shutters') delete next.blind
+    if (d.kind === 'bayGate' ? gateBlocked(d, p, craft) : validateToggle(next, p, craft)) {
       say(d.kind === 'hatch' ? 'Hatch blocked' : 'Opening blocked')
       return
     }
-    project.edit([d], [next], false)
-    cue(operable(d.kind) ? 'door' : 'switch')
-    sync()
+    changeDoor(d, next)
   }
   function key(e: KeyboardEvent) {
-    if (paused() || craft.occupied) return false
+    if (paused()) return false
     const code = e.code
+    if (craft.occupied) {
+      if (code !== 'KeyK') return false
+      if (!e.repeat) craft.signal(remote(craft))
+      return true
+    }
+    if (!active && (code === 'BracketLeft' || code === 'BracketRight')) {
+      const hit = interaction()
+      if (hit?.kind === 'shutters') {
+        const level = clamp(openness(hit) + (code === 'BracketLeft' ? -0.25 : 0.25))
+        if (level !== openness(hit))
+          changeDoor(hit, { ...hit, active: level === 1, blind: level > 0 && level < 1 ? level : undefined })
+        return true
+      }
+    }
     if (palette) {
       if (!e.repeat && /^Digit[1-9]$/.test(code)) ui.assign(Number(code.slice(-1)) - 1)
       if (!e.repeat && (code === 'Tab' || code === 'Escape' || code === 'KeyB')) browse(false)
@@ -489,22 +598,26 @@ export async function builder(
   )
   function update(dt: number) {
     const d = interaction()
-    ui.operate.hidden = !d
-    classes.toggle('operating', !!d)
-    if (d)
+    panel.update()
+    ui.operate.hidden = !d && !seat
+    classes.toggle('operating', !!d || !!seat)
+    if (seat) ui.operate.textContent = 'E　Stand up　 /　Space'
+    else if (d && role(d)) ui.operate.textContent = 'E　' + prompts[role(d)!]
+    else if (d?.kind === 'shutters')
+      ui.operate.textContent =
+        'E　' + (d.active ? 'Lower' : 'Raise') + ' blinds　 /　[ ]　' + Math.round(openness(d) * 100) + '%'
+    else if (d)
       ui.operate.textContent =
         'E　' +
         (operable(d.kind)
           ? (d.active ? 'Close ' : 'Open ') +
             (d.kind === 'hatch'
               ? 'hatch'
-              : d.kind === 'shutters'
-                ? 'shutters'
-                : gate(d.kind)
-                  ? d.kind === 'blast'
-                    ? 'blast door'
-                    : 'hangar'
-                  : 'door')
+              : gate(d.kind)
+                ? d.kind === 'blast'
+                  ? 'blast door'
+                  : 'hangar'
+                : 'door')
           : (d.active ? 'Switch off' : 'Switch on') +
             (d.kind === 'switchPanel' ? ' circuit' : '') +
             '　 /　I　Adjust')
@@ -605,6 +718,11 @@ export async function builder(
       input = v
     },
     update,
+    connect,
+    seatKey,
+    get seat() {
+      return seat
+    },
     materials: view.materials,
     key,
     get paused() {

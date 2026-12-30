@@ -180,7 +180,8 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
       scene,
       { vertexSource, fragmentSource: depth ? fragment : lighting + fragment },
       {
-        needAlphaBlending: defines.includes('PREVIEW') || defines.includes('GLASS'),
+        needAlphaBlending:
+          defines.includes('LAKE') || defines.includes('PREVIEW') || defines.includes('GLASS'),
         attributes:
           vertexSource === vehicleVert
             ? ['position', 'normal', 'uv', 'skin']
@@ -250,13 +251,14 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     return mat
   }
   const paint = paintAtlas(scene)
+  const sandTex = load('sandy_gravel')
   const terrain = shader('granite and turf', landVert, brushFragment + '\n' + landFrag, {
     reliefTex,
     paintTex: paint.pages,
     paintIndex: paint.lookup,
     grassTex: load('grass_path_2'),
     dirtTex: load('forest_ground_04'),
-    sandTex: load('sandy_gravel'),
+    sandTex,
     alpineTex: load('aerial_grass_rock'),
     cliffTex,
   })
@@ -309,7 +311,11 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   sky.alwaysSelectAsActiveMesh = true
   sky.material = shader('clouds', skyVert, skyFrag, {})
   const water = CreateGround('alpine water', { width: HALF * 2, height: HALF * 2 }, scene)
-  const lake = shader('lake', landVert, brushFragment + '\n' + waterFrag, { reflection: mirror })
+  const lake = shader('lake', landVert, brushFragment + '\n' + waterFrag, { reflection: mirror, sandTex }, [
+    'LAKE',
+  ])
+  lake.forceDepthWrite = true
+  water.alphaIndex = -1
   water.material = lake
   brush()
   const vegetation = (name: string, depth = false) =>

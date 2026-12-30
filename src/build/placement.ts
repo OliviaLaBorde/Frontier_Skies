@@ -556,7 +556,10 @@ function conflict(p: Part, a: Block, q: Part, b: Block) {
   return true
 }
 export function protectedArea(b: Block, player: Explorer, craft: Aircraft) {
-  if (overlap(b, { x: player.x, y: player.y - 0.81, z: player.z, w: 0.6, h: 1.84, d: 0.6 }))
+  if (
+    !craft.occupied &&
+    overlap(b, { x: player.x, y: player.y - 0.81, z: player.z, w: 0.6, h: 1.84, d: 0.6 })
+  )
     return 'Move clear of the site'
   if (
     distanceTo(b, craft.x, craft.z) < 5.15 &&
@@ -686,6 +689,7 @@ export function replacement(old: Part, options: Options): Part | undefined {
   return {
     ...styled(old, options),
     kind: k,
+    ...(old.blind && k !== old.kind ? { blind: undefined } : {}),
     ...(old.angle && k !== old.kind ? { angle: undefined } : {}),
     ...(k === 'number' ? { digit: options.digit ?? 1 } : {}),
     rot: mounted(k) || (furnishing(k) && stock[k].fit === 'wall') ? old.rot : (old.rot + options.rot) % 4,

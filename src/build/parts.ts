@@ -82,6 +82,7 @@ export type Part = XYZ &
     kind: Kind
     rot: number
     angle?: number
+    blind?: number
     finish: number
     rise: number
     active: boolean
@@ -94,6 +95,8 @@ export const STOREY = 3.2
 export const finishes = ['Ember', 'Glacier', 'Ochre', 'Juniper']
 export const colors = [0xeb5824, 0x56bfda, 0xffb62c, 0x52b096]
 export const doorway = (k: Tool) => ['door', 'slider', 'hinge', 'glassDoor', 'roller'].includes(k)
+export const openness = (p: Part) =>
+  p.kind === 'shutters' && p.blind !== undefined ? p.blind : Number(p.active)
 export const operable = (k: Tool) =>
   doorway(k) || k === 'shutters' || k === 'hatch' || k === 'bayGate' || k === 'blast'
 export const wall = (k: Tool) =>

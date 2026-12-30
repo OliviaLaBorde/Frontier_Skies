@@ -1,3 +1,4 @@
+import { crowns, branchReach } from './crowns'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import type { Scene } from '@babylonjs/core/scene'
 import { random } from '../world/noise'
@@ -33,10 +34,10 @@ export function foliageAtlas(scene: Scene) {
     for (let j = count; j >= 0; j--) {
       const y = j / count,
         a = j * 2.399
-      const height = 17 + y * (tree === 1 ? 696 : 840)
-      const len = (16 + 206 * Math.pow(y, 0.67)) * (0.52 + rng() * 0.46)
+      const height = 17 + y * (951 * crowns[tree].depth)
+      const len = 1024 * branchReach(tree, y) * (0.52 + rng() * 0.46)
       const dx = Math.sin(a) * len
-      const dy = len * (0.13 + 0.48 * rng() + 0.15 * Math.cos(a) - 0.53 * (1 - y))
+      const dy = len * (crowns[tree].droop + 0.35 * (rng() - 0.5) + 0.15 * Math.cos(a) - 0.53 * (1 - y))
       const light = (63 + rng() * 31 - 17 * y) * (1 + Math.sin(a) * 0.18)
       stroke(cx, height, cx + dx, height + dy, 2 + y * 3, '#554d36')
       for (let l = 0; l < 31; l++) {

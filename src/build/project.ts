@@ -70,6 +70,7 @@ export function valid(item: Part) {
     item.rise <= 36 &&
     (item.angle === undefined ||
       (freeTurn(item.kind) && Number.isInteger(item.angle) && item.angle >= 0 && item.angle < 90)) &&
+    (item.blind === undefined || (item.kind === 'shutters' && [0.25, 0.5, 0.75].includes(item.blind))) &&
     validStyle(item) &&
     validLight(item) &&
     (item.support === undefined || typeof item.support === 'string') &&

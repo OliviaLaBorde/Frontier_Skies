@@ -1,5 +1,5 @@
 import type { Bounds } from '../terraform/field.ts'
-import { HALF, SIZE, STEP, refinements, type Region } from './field.ts'
+import { shoreByte, HALF, SIZE, STEP, refinements, type Region } from './field.ts'
 import { clamp } from './noise.ts'
 
 // Retain the complete 4 m surface normals and concavity under coarse geometry.
@@ -50,7 +50,7 @@ export function refreshRelief(region: Region, b?: Bounds) {
       const k = i + SIZE * j,
         x = i * STEP - HALF,
         z = j * STEP - HALF
-      cover[k * 4] = clamp(0.5 + heights[k] / 64) * 255
+      cover[k * 4] = shoreByte(heights[k])
       relief[k * 4 + 3] =
         fine &&
         (fine.refined(x, z) || fine.refined(x - 1, z) || fine.refined(x, z - 1) || fine.refined(x - 1, z - 1))

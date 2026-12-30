@@ -84,6 +84,21 @@ export class Climate {
     this.driftX += this.windX * dt
     this.driftZ += this.windZ * dt
   }
+  // Rest advances the weather timeline too. A paused clock uses the
+  // standard 48 minute cycle for this explicit skip, then stays paused.
+  rest(hours: number) {
+    const wake = (this.hour + hours) % 24
+    let left = (hours * (this.dayMinutes || 48)) / 0.4
+    while (left > 0) {
+      const step = Math.min(1, left)
+      this.tick(step)
+      left -= step
+    }
+    this.hour = wake
+  }
+  get outlook() {
+    return this.mode === 'Auto' ? forecast(this.seed, this.front + 1) : this.mode
+  }
   get wind() {
     return Math.hypot(this.windX, this.windZ)
   }

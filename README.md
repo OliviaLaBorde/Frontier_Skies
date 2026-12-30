@@ -29,6 +29,24 @@ Pushing to `main` starts [Publish Frontier Skies](.github/workflows/pages.yml). 
 
 To check a release locally, run `npm.cmd run build:pages` then `npm.cmd run smoke:pages` with Chrome installed. Run `npm.cmd run smoke:pages -- --live` after deployment to check both renderers against the public URL. Use `npm.cmd run build` to return to a root-path preview. Development always runs at the root.
 
+## Use an outpost
+
+Choose **B → Tab → Assembly** and place a furnished retreat or observatory, or furnish an existing build. Exit build mode with **B**. Walk up to an object and aim at it until the **E** prompt appears.
+
+| Object | Controls |
+| --- | --- |
+| Chair, sofa or stool | **E** sits facing out. Look around with the mouse. **E**, **Space** or a movement key returns you to where you stood. |
+| Bed or bunk | **E** opens a choice of one hour, eight hours, the next 06:00 or the next 18:00. Confirm to advance time and weather. The last wake time applies on reload unless you specify `?hour=`. |
+| Locker, crate, cupboard or luggage | **E** opens [storage](screenshots/stage48/storage.jpg). Click a mineral sample or named case to move it between the pack and this container. Case labels are for organizing your own cargo. Removing a container makes its contents accessible from the pack at another container. |
+| Shutter window | **E** fully raises or lowers the blinds. **[** lowers and **]** raises in 25% increments. |
+| Map, atlas or terrain table | **E** opens the field atlas. Close it with **U**. |
+| Weather station or radar | **E** shows [wind, cloud cover, rain and the next front](screenshots/stage48/weather.jpg). |
+| Workstation or monitor | **E** opens [operations](screenshots/stage48/terminal.jpg). Locate aircraft replaces your waypoint with its current position. Use the hangar control to operate a nearby gate. |
+
+Press **Esc** to return from a panel. In the Peregrine press **K** for the nearest hangar gate within 160 m. Check the message before flying through. Move clear of the doorway before closing. This control leaves pedestrian and blast doors alone.
+
+Under **H → Footsteps**, adjust the walking sound independently of the main mix. It starts at 35% and remembers the setting in this browser.
+
 ## Light an outpost
 
 Try [Kestrel Basin at 22:00](http://127.0.0.1:5173/?seed=71403&hour=22&day=0&weather=Clear) or press **N**. Use **B → Tab → Lighting** for all sixteen adjustable lights and the wall switch. Airfield and tunnel lamps also stay in their original categories.
@@ -70,7 +88,9 @@ In **Join** mode, aim at the floor near the centre of a recent matching cut. The
 
 Open the [default seed in clear afternoon light](http://127.0.0.1:5173/?seed=71403&hour=15.75&day=0&weather=Clear). Press **F** on foot, **E / Q** to climb or descend, **WASD** to move and **Shift** to boost. Use **F3** for XYZ. Try flying east to **(1320, 95, −839)** and looking southeast over the forest, or approach **(−766, 355, 543)** looking west and slightly up at the crags. **R** returns to the overlook.
 
-Spruce thin on steep ground and exposed shoulders. Loose stones favour sheltered pockets beneath cliffs. Steepening a bank or cutting through the surface can hide unsupported objects. Undo or restore the terrain to bring them back. **0** still controls explicit clearing. Older seeds keep their terrain, buildings and edits, with fewer naturally generated objects on slopes. A previously cleared object that no longer qualifies for natural placement stays absent when restored.
+The [woodland](screenshots/stage48/forest.jpg) mixes full spruce, high pines, slender firs and tiered crowns. Trees thin on steep ground and exposed shoulders. Loose stones favour sheltered pockets beneath cliffs. Steepening a bank or cutting through the surface can hide unsupported objects. Undo or restore the terrain to bring them back. **0** still controls explicit clearing. Older seeds keep their terrain, buildings and edits, with fewer naturally generated objects on slopes. A previously cleared object that no longer qualifies for natural placement stays absent when restored.
+
+To see the [shoreline](screenshots/stage48/shore.jpg), fly to **(181, 3, 790)** and look southeast along the beach. Press **N** to check the [lake at night](screenshots/stage48/night.jpg).
 
 ## Paint the ground and clear a site
 
@@ -243,7 +263,7 @@ Try [a rainy flight](http://127.0.0.1:5173/?weather=Rain&hour=16&day=6) or [a fi
 - Aim at level ground or a floor. Put rugs down first, then add furniture on top. **G** switches between Join (5 cm spacing, 1 cm for small items), Grid (25 cm) and Free (1 cm). **R** turns a freestanding item by 90°. **0** clears any height offset.
 - Try a Writing desk and an Enamel mug. Aim down at the desktop, or look between the boards of a Bookcase to place Reference books on a specific shelf. A red preview explains missing support or insufficient clearance.
 - Aim a print, curtain or instrument panel at a straight wall or window. It faces you automatically. Move the reticle to set its height.
-- Remove loose items before removing their support. Clear the lid before opening a hatch. Right-click or **Delete** removes the targeted part. **Ctrl + Z / Y** undo and redo. Wait for **Saved** before reloading. The new furnishings are decorative. Sitting, sleeping and operating equipment are planned for Stage 4.8.
+- Remove loose items before removing their support. Clear the lid before opening a hatch. Right-click or **Delete** removes the targeted part. **Ctrl + Z / Y** undo and redo. Wait for **Saved** before reloading. See [Use an outpost](#use-an-outpost) for working furniture and equipment.
 
 ### Copy a furnished outpost
 
@@ -303,6 +323,7 @@ Press **M** at any time or choose **Flight controls → Relaxed** in **H**. Clas
 | Input | Action |
 | --- | --- |
 | E | Board nearby or disembark after touchdown |
+| K | Operate the nearest hangar gate within 160 m |
 | Space / Shift | Vertical takeoff and climb / descend |
 | W / S | Forward thrust / slow and reverse |
 | M | Switch Classic / Relaxed |
@@ -329,6 +350,7 @@ Speed is horizontal km/h. Radar altitude (AGL) measures skid clearance over terr
 | R | Outside build and terrain modes, return pilot and aircraft to the starting overlook |
 | H · Esc | Toggle settings and controls · release mouse or close settings |
 | U · J | Open or close field atlas · cycle weather |
+| E on foot | Use the object in view, or board the aircraft nearby |
 | Q on foot | Collect a nearby sample outside build mode |
 | N · L | Switch day / night · toggle torch or aircraft light |
 | F3 · P | Toggle diagnostics · toggle normal HUD |
@@ -358,11 +380,14 @@ npm.cmd run smoke:furniture
 npm.cmd run smoke:infrastructure
 npm.cmd run smoke:lighting
 npm.cmd run smoke:creative
+npm.cmd run smoke:facilities
 ```
 
 The lighting check places fixtures through the catalogue, previews and cancels a tint, links and reloads a circuit, operates the switch on foot and checks dawn and dusk. It compares lit and unlit hangar frames and samples the light reaching the far side of a door. Append `-- gpu` or `-- gl` to test a single renderer.
 
 The furniture check generates every object, places the three furnished buildings from the catalogue, tests history, reloads each outpost and walks through its entrance. It checks worktop, wall and shelf placement, captures eye-level views and samples 120 frame intervals in the retreat. Append `-- gpu` or `-- gl` to target one renderer.
+
+The facilities smoke test uses isolated profiles on both renderers. It checks daytime and nighttime reflections, footstep levels, seating, rest, storage, navigation, blinds, terminal and cockpit gate commands, then reloads and samples frame intervals. Append `-- gpu` or `-- gl` to select one renderer.
 
 The architecture check uses an isolated Vite server and fresh Chrome profiles. It imports legacy records, places the lake house, walks through its door, changes both sides of a wall, reloads the save, operates the shutters and climbs through a new roof hatch. It records 120 exterior frame intervals per renderer. Append `-- gpu` or `-- gl` to check just one.
 

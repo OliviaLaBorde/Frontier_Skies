@@ -6,7 +6,19 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { Scene } from '@babylonjs/core/scene'
 import type { Environment } from '../render/environment'
 import { Geometry } from '../render/geometry'
-import { degrees, span, covers, type XYZ, footing, incline, local, operable, slab, type Part } from './parts'
+import {
+  degrees,
+  span,
+  covers,
+  type XYZ,
+  footing,
+  incline,
+  local,
+  openness,
+  operable,
+  slab,
+  type Part,
+} from './parts'
 import type { Motion } from './architecture'
 import { model, leaf } from './models'
 import type { Structures } from './structures'
@@ -279,7 +291,7 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
               moving.push(mesh)
               leaves.push({ mesh, pose })
             }
-          doors.set(part.id, { part, leaves, open: previous.get(part.id) ?? Number(part.active) })
+          doors.set(part.id, { part, leaves, open: previous.get(part.id) ?? openness(part) })
         }
         const meshes = [g.mesh('outpost ' + key, scene, materials.solid)]
         if (glass.indices.length) meshes.push(glass.mesh('glazing ' + key, scene, materials.glass))
@@ -298,7 +310,7 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
     if (dirty) sync()
     for (const d of doors.values()) {
       const p = d.part,
-        target = p.active ? 1 : 0
+        target = openness(p)
       if (p.kind === 'sock') {
         const speed = Math.hypot(windX, windZ)
         for (const { mesh } of d.leaves) {
@@ -315,7 +327,7 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
           Math.min(dt * (p.kind === 'bayGate' ? 0.8 : 2.7), Math.abs(target - d.open))
         dirty = true
       }
-      const t = d.open * d.open * (3 - 2 * d.open)
+      const t = p.kind === 'shutters' ? d.open : d.open * d.open * (3 - 2 * d.open)
       for (const { mesh, pose } of d.leaves) {
         const { x = 0, y = 0, z = 0, angle = 0, sx = 1, sy = 1 } = pose(t)
         const v = local(p, x, y, z)

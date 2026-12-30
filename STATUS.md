@@ -1,8 +1,41 @@
-# Stage 4.6F checkpoint · Creative tools and blueprints
+# Stage 4.8 checkpoint · Interactive facilities
 
-## Repository and hosting
+Stage 4.6F was already committed as `9b56084`. Stage 4.8 is a separate local checkpoint awaiting review. No push or live deployment was performed in this pass. See [deployment and verification](README.md#github-pages). Wildlife is [deferred](ROADMAP.md#47--wildlife-and-environmental-detail--deferred) until the theme is chosen. The mountains and world bounds remain unchanged. Stage 5 has not started.
 
-The local 4.6C baseline is tagged [stage-4.6c](https://github.com/OliviaLaBorde/Frontier_Skies/tree/stage-4.6c). Approved infrastructure and lighting are in local commit `b3b7edc`. Stage 4.6F is a separate local change. The [hosted game](https://olivialaborde.github.io/Frontier_Skies/) remains on the previous release. See [deployment and verification](README.md#github-pages).
+## Try the changes
+
+- Open [Kestrel Basin](http://127.0.0.1:5173/?seed=71403). Try **B → Tab → Assembly → Furnished retreat** on a cleared site. Exit build mode, aim at the sofa and press **E** for a [seated view](screenshots/stage48/seated.jpg). Stand with **Space**. Use a bed to [rest](screenshots/stage48/rest.jpg), a wardrobe to store cargo, or a shutter window with **[** and **]** to adjust the blinds.
+- Try a [weather station](screenshots/stage48/weather.jpg), a map or a [workstation](screenshots/stage48/terminal.jpg). **K** from the aircraft operates the nearest hangar gate within 160 m. See [controls and storage](README.md#use-an-outpost).
+- Compare the [shore](screenshots/stage48/shore.jpg) and [night](screenshots/stage48/night.jpg) near X 181, Z 790. Four conifer profiles break up the [forest](screenshots/stage48/forest.jpg). Seed 71403 drops from 79,184 to 57,191 trees before landmark exclusions, about 28% fewer. The existing terrain, build coordinates and retained tree IDs are stable.
+- **H → Footsteps** defaults to 35%. Pitch, gain, scuff and decay vary, with timbre influenced by deck support, lake level and shelter. The sound test checks gain variation, muting and reload. Judge the perceived balance on your own speakers.
+
+## Verification
+
+- `npm.cmd test` passed 111 tests, including legacy sample recovery, moving and removing containers, rest, blinds and gate safety for pedestrians and approaching aircraft.
+- `npm.cmd run smoke:facilities` passed in isolated Chrome profiles on WebGPU and WebGL 2. It sets up a test platform and positions the camera, then drives regular controls. Both renderers passed seating, standing, forecast, terminal, atlas, waypoint, transfer, rest, pilot handoff and remote gates. Reload restored the wake hour, cargo, a half-open shutter, gate state and footstep preference.
+- At 15:00 and 22:00 on both renderers a fully submerged test boulder produced zero changed channels above tolerance in the lake reflection target. Raising the same boulder above the surface changed over 34,000 channels in each case. This checks the detached dark silhouettes seen in the reference. Shallow tint samples the 4 m base grid and may differ from fine edits. The lake has no flow or tidal simulation.
+- WebGPU regressions passed for an excavated hangar flight, landing, exit, door use and reload (`smoke:infrastructure -- gpu`), plus seating, bed controls, support checks and reload in an 86-part furnished retreat (`smoke:furniture -- gpu retreat`).
+- Both builds passed. The local Pages preview checked 18 WebGPU and 14 WebGL 2 asset paths plus the catalogue, free camera and reset. The root build is in `dist/`.
+
+## Short performance sample
+
+Production preview, Windows, headless Chrome 159, GeForce GTX 1660 Ti (WebGPU reports Turing, WebGL 2 reports the model), 1600 × 900, Balanced. Seed 71403, clear sky and stopped clock. After entering free camera and settling for 1.4 s, measure 240 animation frame intervals at the overlook, then 240 holding **Shift + E**. Each renderer ran alone.
+
+| Renderer | Overlook at 78 m | Climb to about 770 m |
+| --- | --- | --- |
+| WebGPU | 49.8 FPS, 33.4 ms p95 | 58.8 FPS, 16.9 ms p95 |
+| WebGL 2 | 60.0 FPS, 16.8 ms p95 | 60.0 FPS, 16.8 ms p95 |
+
+These are short browser frame intervals. Sustained 60 FPS across the region remains unverified. The separate facility samples were 51.1 FPS WebGPU and 60.0 FPS WebGL 2. The furnished retreat measured 48.6 FPS WebGPU. Those runs overlapped other checks and should be repeated in isolation before drawing performance conclusions.
+
+## Limits and review
+
+Seating is a temporary camera pose. Rest skips climate time while physics stays parked. Only the last explicit wake hour is retained across sessions. The atlas and panels pause the simulation. [Storage](screenshots/stage48/storage.jpg) accepts collected samples and named case labels. It does not consume building supplies. Gate clearance assumes constant aircraft velocity during travel. Before the next stage, review the shore near any custom terrain edits, the cabin interactions and the new step mix.
+
+<details>
+<summary>Approved checkpoint · 4.6F creative tools and blueprints</summary>
+
+The original 4.6C baseline is tagged [stage-4.6c](https://github.com/OliviaLaBorde/Frontier_Skies/tree/stage-4.6c). Infrastructure and lighting are in `b3b7edc`.
 
 ## Try the creative tools
 
@@ -23,7 +56,8 @@ Use **Shift + V** on a building for [connected selection](screenshots/stage46f/s
 - Free turns are available for loose furniture, decor and compatible lights. Structural pieces and wall mounts keep their socket orientation. Conservative collision boxes can need extra room around rotated furniture.
 - Connected selection uses a 24 cm tolerance. Check the count before an edit near adjacent structures. The deck follows local terrain while ramps keep their captured relative geometry. Transferring a layout to a different slope can require adjusting an approach.
 - The library belongs to this browser and origin. Browser storage limits apply. Multi-piece copies need free circuit numbers. A single fixture retains its circuit.
-- Awaiting 4.6F review. Stage 4.7 has not started.
+
+</details>
 
 <details>
 <summary>Approved checkpoint · 4.6E lighting and atmosphere</summary>

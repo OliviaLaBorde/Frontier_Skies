@@ -85,7 +85,7 @@ async function start() {
   const book = await openJournal(seed, sites)
   const plants = vegetation(scene, region, env, player.contacts, store.earth.original, store.landscape)
   let quality: Quality = 'balanced'
-  const requested = Number(url.get('hour') ?? 15.75)
+  const requested = Number(url.get('hour') ?? book.restHour ?? 15.75)
   const climate = new Climate(seed, Number.isFinite(requested) ? clamp(requested, 0, 24) : 15.75)
   const weather = url.get('weather') as Weather
   if (skies.includes(weather)) climate.set(weather, true)
@@ -100,6 +100,7 @@ async function start() {
     }
   }
   const atlas = navigation(region, book, player, aircraft, climate, () => audio.construction('switch'))
+  build.connect(book, climate, atlas)
   const earthworks = terraform(
     scene,
     player,
@@ -165,7 +166,7 @@ async function start() {
       aircraft.windX = climate.windX
       aircraft.windZ = climate.windZ
       aircraft.step(ui.input.keys)
-      if (!aircraft.occupied) {
+      if (!aircraft.occupied && !build.seat) {
         player.step(ui.input.keys, ui.input.takeJump())
         aircraft.walkContact(player)
       }
@@ -174,6 +175,7 @@ async function start() {
       accumulator -= DT
     }
     Vector3.LerpToRef(previous, current, accumulator / DT, camera.position)
+    if (build.seat) camera.position.set(build.seat.x, build.seat.y, build.seat.z)
     camera.rotation.set(player.pitch, player.yaw, 0)
     aircraft.survey = aircraft.occupied && ui.input.keys.has('KeyB')
     view.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1), accumulator / DT, elapsed)
@@ -202,7 +204,7 @@ async function start() {
     scene.render()
     ui.update(cavern.listener.shelter > 0.65)
     atlas.update()
-    audio.update(ui.volume, ui.paused, climate, sites, camera, cavern.listener)
+    audio.update(ui.volume, ui.footsteps, ui.paused, climate, sites, camera, cavern.listener)
     frames++
     period += ms
     if (period > 450) {

@@ -32,6 +32,23 @@ export function hud(
   volume.oninput = () => {
     element('#level').textContent = volume.value + '%'
   }
+  const steps = element<HTMLInputElement>('#footsteps')
+  const label = element('#step-level')
+  try {
+    const value = localStorage.getItem('frontier.steps')
+    if (value !== null) steps.value = value
+  } catch {
+    /* Keep the default level. */
+  }
+  label.textContent = steps.value + '%'
+  steps.oninput = () => {
+    label.textContent = steps.value + '%'
+    try {
+      localStorage.setItem('frontier.steps', steps.value)
+    } catch {
+      /* Session only. */
+    }
+  }
   const assist = element<HTMLSelectElement>('#assist')
   assist.onchange = () => {
     aircraft.assist = assist.value as Assist
@@ -194,7 +211,7 @@ export function hud(
     player,
     aircraft,
     action,
-    (e) => earthworks.key(e) || atlas.key(e) || build.key(e),
+    (e) => build.seatKey(e) || earthworks.key(e) || atlas.key(e) || build.key(e),
   )
   earthworks.bind(input)
   atlas.bind(input)
@@ -230,7 +247,7 @@ export function hud(
       previous = text
     }
     const free = player.airborne
-    const status = free ? 'Free camera' : player.swimming ? 'Swimming' : 'On foot'
+    const status = build.seat ? 'Seated' : free ? 'Free camera' : player.swimming ? 'Swimming' : 'On foot'
     if (mode.textContent !== status) {
       mode.textContent = status
       hint.textContent = free ? 'On foot' : 'Free camera'
@@ -242,6 +259,9 @@ export function hud(
     diag,
     get lamp() {
       return lamp
+    },
+    get footsteps() {
+      return Number(steps.value) / 100
     },
     get volume() {
       return +volume.value * 0.01

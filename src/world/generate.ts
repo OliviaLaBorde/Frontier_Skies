@@ -1,6 +1,6 @@
-import { geography, ground, HALF, SIZE, STEP, START, type Region, slope } from './field.ts'
+import { shoreByte, geography, ground, HALF, SIZE, STEP, START, type Region, slope } from './field.ts'
 import { relief } from './relief.ts'
-import { clamp, noise, random, smooth } from './noise.ts'
+import { clamp, hash, noise, random, smooth } from './noise.ts'
 import { treeSize, canopyWeight } from './ecology.ts'
 
 export function generate(seed: number): Region {
@@ -13,13 +13,17 @@ export function generate(seed: number): Region {
 
   const trees: number[] = []
   const rng = random(seed + 735)
-  function plant(x: number, z: number, h: number, variant: number) {
+  function plant(x: number, z: number, h: number, variant: number, planted = false) {
     x = Math.fround(x)
     z = Math.fround(z)
     const y = ground(heights, x, z)
     if (y < 2.4) return
     h = treeSize(heights, seed, x, z, y, h)
     if (!h) return
+    // Thin existing cohorts without consuming another random draw or
+    // changing identifiers at surviving roots. Keep the overlook framing.
+    const openness = 0.27 + 0.24 * n(x / 82, z / 93)
+    if (!planted && hash(Math.round(x * 8), Math.round(z * 8), seed + 903) / 4294967296 < openness) return
     trees.push(x, y, z, h, variant)
     const u = (x + HALF) / STEP,
       v = (z + HALF) / STEP
@@ -38,7 +42,7 @@ export function generate(seed: number): Region {
       const x = i * STEP - HALF,
         z = j * STEP - HALF,
         y = heights[k]
-      cover[k * 4] = clamp(0.5 + y / 64) * 255
+      cover[k * 4] = shoreByte(y)
       if (y < 1 || y > 503) continue
       const grade = slope(heights, x, z)
       const t = n(x / 228, z / 255) + 0.5 * n(x / 78, z / 93) + 0.27 * n(x / 32, z / 36)
@@ -74,7 +78,7 @@ export function generate(seed: number): Region {
     [73, 62, 18],
     [69, 65, 12],
   ])
-    plant(START.x + dx, START.z + dz, h, rng())
+    plant(START.x + dx, START.z + dz, h, rng(), true)
   return { seed, relief: relief(heights), heights, cover, trees: new Float32Array(trees) }
 }
 

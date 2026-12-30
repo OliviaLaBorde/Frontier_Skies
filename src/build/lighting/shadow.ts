@@ -1,4 +1,4 @@
-import { fixture, type XYZ, type Block } from '../parts.ts'
+import { openness, fixture, type XYZ, type Block } from '../parts.ts'
 import type { Structures } from '../structures.ts'
 import { marking } from '../infrastructure/kit.ts'
 import { furnishing } from '../furniture/inventory.ts'
@@ -91,9 +91,9 @@ export function blockers(site: Structures, point: XYZ) {
           { ...bounds[0], z: p.z + sign * 1.555, w: 2.22, d: 0.89 },
         )
       }
-    } else if (k === 'strip' || (k === 'shutters' && p.active)) {
+    } else if (k === 'strip' || (k === 'shutters' && openness(p) > 0)) {
       const low = k === 'strip' ? 1.68 : 0.68,
-        high = k === 'strip' ? 2.5 : 2.84
+        high = k === 'strip' ? 2.5 : 0.68 + 2.16 * openness(p)
       boxes.push(
         { ...bounds[0], y: p.y + low * 0.5, h: low },
         { ...bounds[0], y: p.y + (high + 3) * 0.5, h: 3 - high },

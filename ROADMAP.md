@@ -16,9 +16,8 @@
 | 4.6C · Furnishing | 100 objects, surface placement and three editable furnished buildings | Approved |
 | 4.6D · Infrastructure | VTOL hangars, landing aids and underground architecture | Approved |
 | 4.6E · Lighting | Fixtures, local controls, switches and groups | Approved |
-| 4.6F · Creative tools | Precise placement, selection and reusable blueprints | Implemented · awaiting review |
-| 4.7 · Wildlife | Ambient life and reactions to the explorer | Awaiting authorization |
-| 4.8 · Interactive facilities | Functional interiors, instruments and remote controls | Awaiting authorization |
+| 4.6F · Creative tools | Precise placement, selection and reusable blueprints | Approved |
+| 4.8 · Interactive facilities | Functional interiors, instruments, remote controls, forest and shoreline detail | Implemented · awaiting review |
 | 5 · Optimization and polish | Profiling, streaming, controls, saves, usability and final visual polish | Awaiting authorization |
 
 The free camera remains a separate inspection tool. Keep a separate authorization checkpoint after every stage.
@@ -55,7 +54,7 @@ Target roughly 80–120 placeable objects across coherent collections. Use origi
 - Industrial — benches, tools, lockers, racks, crates, containers, tanks, generators, machinery, ventilation, pipework and cable trays.
 - Personal — mugs, books, maps, packs, helmets, toolboxes, bottles, cases, framed artwork, photos, small plants and loose tools. Verify a furnished cabin, observatory and workshop at human eye level and after reload.
 
-The [field kit](screenshots/stage46c/gpu-home.jpg) now includes 20 Home, 12 Galley & bath, 18 Research, 20 Industrial, 18 Personal and 12 Decor objects. The [retreat](screenshots/stage46c/gpu-retreat.jpg), [observatory](screenshots/stage46c/gpu-observatory.jpg) and [workshop](screenshots/stage46c/gpu-workshop.jpg) are available under Assembly. The objects use original procedural meshes with shared finishes. Straight wall and worktop placement are available now. The editing tools are described under 4.6F. Functional interactions are planned for 4.8.
+The [field kit](screenshots/stage46c/gpu-home.jpg) now includes 20 Home, 12 Galley & bath, 18 Research, 20 Industrial, 18 Personal and 12 Decor objects. The [retreat](screenshots/stage46c/gpu-retreat.jpg), [observatory](screenshots/stage46c/gpu-observatory.jpg) and [workshop](screenshots/stage46c/gpu-workshop.jpg) are available under Assembly. The objects use original procedural meshes with shared finishes. Straight wall and worktop placement are available now. The editing tools are described under 4.6F. See [interactive facilities](README.md#use-an-outpost) for objects with controls.
 
 ### D · Aircraft and underground infrastructure
 
@@ -81,13 +80,13 @@ The [Lighting kit](README.md#light-an-outpost) adds eleven fixtures and a switch
 
 [Creative controls](README.md#copy-a-furnished-outpost) now include a nine-slot hotbar, placement filters, favourite pieces, sampling, repainting, pinned nudges, 1° turns on loose objects and connected selection. [Blueprint cards](screenshots/stage46f/library.jpg) reuse the actual construction meshes. The [two-site test](screenshots/stage46f/sites.jpg) places two furnished observatories and two illuminated pads with independent IDs and lighting groups. Structural assemblies keep quarter-turn alignment.
 
-## 4.7 · Wildlife and environmental detail
-
-Start with circling alpine birds and flocks startled by approaching aircraft. Add meadow deer, shallow-water fish, butterflies, insects and nighttime fireflies where habitat and time permit. Stream activity near observers, keep density restrained and test reactions from the cockpit and on foot.
-
 ## 4.8 · Interactive objects and facilities
 
 Support sitting, advancing time by sleeping, opening storage, adjusting blinds and using terminals. Connect weather stations and wall maps to existing simulation and journal data. Allow the pilot to operate a compatible hangar door remotely, with clearance checks and feedback. Verify persistence and safe return to walking or flight.
+
+The [field guide](README.md#use-an-outpost) covers seats, beds, stowage, adjustable shutters, weather instruments, maps and terminals. Pilots can control the nearest hangar from 160 m. The [verification notes](STATUS.md) include reload and clearance checks.
+
+This pass also thins dense forests, adds four conifer profiles, varies and softens footsteps, excludes submerged rocks from reflections and blends the lake bed into a wet, moving shoreline. The mountain boundary is unchanged.
 
 ## 5 · Optimization and polish
 
@@ -95,6 +94,11 @@ Profile CPU, GPU, streaming, memory, draw calls, LOD and worst frame times on bo
 
 ## Further ideas · Unscheduled
 
-- Water — terrain-following rivers and streams, waterfalls, waves, shallow transparency, docks, floating platforms, swimming and underwater exploration. Resolve how excavations, dams and terrain edits affect flow first.
+- Water — terrain-following rivers and streams, waterfalls, larger waves, docks, floating platforms, swimming and underwater exploration. Resolve how excavations, dams and terrain edits affect flow first.
 - Regional diversity — expand beyond Kestrel Basin with snowfields, autumn woods, temperate rainforest, rocky coasts, dry canyons, volcanic regions and wetlands, keeping existing seeds intact.
 - Photography — hide HUD, compose with free camera, field of view, depth of field and exposure, preview weather and time, capture high-resolution images and restore the original play state.
+- World boundary study — consider an optional island layout with coastal cliffs, coves, a flyable offshore margin, distant ocean and a gentle turn-back. A suspended island would also need an underside and rules for excavations and flight beneath the terrain. Keep the current basin available to protect saved builds.
+
+### 4.7 · Wildlife and environmental detail · Deferred
+
+Wait for the world theme before selecting species. Keep habitat, movement, time-of-day behaviour and reactions independent of models so fictional species could fill the same roles. The original Earth concepts were circling alpine birds, flocks startled by approaching aircraft, meadow deer, shallow-water fish, butterflies, insects and nighttime fireflies. Stream activity near observers, keep density restrained and test reactions from the cockpit and on foot.

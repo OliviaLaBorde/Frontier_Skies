@@ -205,6 +205,7 @@ export function navigation(
       input = i
     },
     key,
+    open: () => show(true),
     invalidate: map.invalidate,
     update,
     get paused() {

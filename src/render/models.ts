@@ -1,3 +1,4 @@
+import { crowns, branchReach } from './crowns'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import { random } from '../world/noise'
 
@@ -59,13 +60,13 @@ export function conifer(variant: number) {
   const count = variant === 1 ? 106 : 148
   for (let i = 0; i < count; i++) {
     const t = i / count
-    const y = 1 - t * (variant === 1 ? 0.66 : variant === 3 ? 0.75 : 0.81)
+    const y = 1 - t * crowns[variant].depth
     const a = i * 2.4 + rng() * 0.52
     const x = Math.cos(a),
       z = Math.sin(a)
-    const len = (0.021 + 0.187 * t ** 0.69) * (0.57 + 0.5 * rng())
+    const len = branchReach(variant, t) * (0.57 + 0.5 * rng())
     const width = len * (0.21 + 0.11 * rng())
-    const droop = len * (0.3 + 0.35 * rng() - 0.8 * (1 - t))
+    const droop = len * (crowns[variant].droop + 0.35 * (rng() - 0.5) - 0.65 * (1 - t))
     const point = (u: number, v: number, w: number) => [
       x * len * u - z * v * width,
       y - droop * u + w * width,

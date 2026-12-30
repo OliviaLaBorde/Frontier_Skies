@@ -4,13 +4,29 @@ uniform vec3 ship;
 uniform vec3 rotorState;
 uniform mat4 reflectionVP;
 uniform sampler2D reflection;
+uniform sampler2D sandTex;
+// Sample the same diagonal as field.coarse. Bilinear interpolation across
+// four heights can draw a sharp triangle of opaque water on a shallow bank.
+float bankDepth(vec2 p){
+  vec2 grid=p*.25+512.;
+  vec2 uv=(floor(grid)+.5)/1025.;
+  vec2 f=fract(grid);
+  vec2 dx=vec2(1./1025.,0.);
+  vec2 dz=dx.yx;
+  float upper=step(1.,f.x+f.y);
+  float corner=texture2D(field,uv+upper*(dx+dz)).r;
+  float east=texture2D(field,uv+dx).r;
+  float north=texture2D(field,uv+dz).r;
+  float h=corner+dot(mix(f,1.-f.yx,upper),vec2(east,north)-corner);
+  return max(0.,(128.-255.*h)/16.);
+}
 void main(){
   vec3 ray=pos-eye;
   float dist=length(ray);
   vec3 d=normalize(ray);
   vec2 p=pos.xz;
   float t=clockTime;
-  float depth=max(0.,(.5-land(pos).r)*64.);
+  float depth=bankDepth(p);
   vec2 wave=texture2D(grain,(p*vec2(.8,2.9)+t*vec2(.42,1.2))/256.).rg-.5;
   wave+=.71*(texture2D(grain,(p*vec2(4.,9.)-t*vec2(1.4,2.4))/256.).gb-.5);
   wave+=.43*(texture2D(grain,(p*vec2(11.,21.)+t*2.)/256.).br-.5);
@@ -40,19 +56,32 @@ void main(){
   vec4 clip=reflectionVP*vec4(pos,1.);
   vec2 screen=clip.xy/clip.w*.5+.5;
   vec2 offset=wave*vec2(.013,.039)*(.38+smoothstep(0.,65.,dist));
+  vec2 margin=min(screen,1.-screen);
+  offset*=smoothstep(vec2(0.),vec2(.038,.085),margin);
   vec3 refl=texture2D(reflection,clamp(screen+offset,.002,.998)).rgb;
-  vec3 deep=mix(vec3(.112,.464,.425),vec3(.034,.247,.308),smoothstep(.55,14.,depth));
-  vec3 shore=texture2D(grain,p/42.).rrr*.105+vec3(.352,.46,.358);
-  vec3 body=mix(shore,deep,smoothstep(0.,2.8,depth))*(.58+.48*sun.y);
+  vec3 deep=mix(vec3(.112,.464,.425),vec3(.034,.247,.308),smoothstep(.55,8.,depth));
+  // Shallow bed refraction uses the same sand projection as the beach.
+  vec3 bed=texture2D(sandTex,p*.265+wave*.039*min(depth,1.)).rgb;
+  float caustic=noise2(p*2.4+wave*.9+t*.29);
+  vec3 shore=bed*vec3(.58,.69,.65)+vec3(.026,.079,.087);
+  shore+=vec3(.08,.106,.087)*smoothstep(.66,.95,caustic)*sun.y;
+  vec3 body=mix(shore,deep,smoothstep(.04,2.65,depth))*(.67+.46*sun.y);
+  fresnel*=mix(.48,1.,smoothstep(.0,.73,depth));
   vec3 color=mix(atmosphere(body*exposureTint(),pos),refl*vec3(.82,.979,1.),fresnel);
   float spec=sat(dot(reflect(d,n),sun));
   color+=beam(pos,n)*vec3(.264,.421,.491)*(.72+.45*wave.x);
   color+=mix(solar(),vec3(.38,.62,.94),darkness)*(pow(spec,615.)*.83+.125*pow(spec,40.));
   color*=1.-.26*wash;
   color=mix(color,vec3(.79,.93,.92)*mix(vec3(1.),vec3(.27,.42,.56),darkness),sat(spray+wash*(.05+.32*abs(wave.y))));
-  color+=.17*exposureTint()*(1.-smoothstep(.0,.42,depth+wave.x*.25));
+  float swash=.108+.067*sin(t*1.36+noise2(p*.06)*5.)+.038*sin(t*.87+p.x*.31);
+  float runup=depth+.078*wave.x+.045*(caustic-.5);
+  float fringe=(1.-smoothstep(.012,.117,abs(runup-swash)))*smoothstep(.32,.81,caustic+.18*wave.y);
+  color=mix(color,vec3(.71,.83,.78)*exposureTint(),fringe*(.28+.012*length(breeze.xy)));
   color=mix(color,weatherColor(),max(skyState.z,skyState.y*.64)*(1.-exp(-dist*.004)));
   if(eye.y<0.)color=mix(vec3(.048,.214,.232),horizon(d),.25*sat(d.y));
   if(brushStart.z>0. && eye.y>=0.)color=overlay(color,pos.xz,-depth);
-  gl_FragColor=vec4(color,1.);
+  // Blend over the actual bed, including submerged rocks. Keep the depth
+  // write so glass, brush overlays and construction guides sort normally.
+  float opacity=eye.y<0.?1.:smoothstep(.0,.66,depth);
+  gl_FragColor=vec4(color,max(opacity,sat(fringe*.53+spray)*smoothstep(.0,.08,depth)));
 }

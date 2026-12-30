@@ -53,6 +53,10 @@ void main(){
     #endif
     #if defined(STAND) || defined(TREE)
       base*=mix(vec3(.69,.8,.84),vec3(1.06,1.,.76),seed);
+      // Four crown families, from cool firs to lighter high-canopy pines.
+      if(seed>=.25 && seed<.5)base*=vec3(1.18,1.07,.83);
+      if(seed>=.5 && seed<.75)base*=vec3(.78,.96,1.17);
+      if(seed>=.75)base*=vec3(1.21,1.16,.9);
       float exposed=smoothstep(154.,288.,pos.y+28.*(seed-.5));
       base=mix(base,vec3(.97,1.04,1.06)*dot(base,vec3(.26,.62,.12)),exposed*.53);
     #else
@@ -66,7 +70,9 @@ void main(){
   #endif
   vec3 ambient=vec3(.54,.614,.718)*(.78+.22*noon());
   vec3 color=base*ao*(ambient+solar()*lit*(1.-occlusion*.81)*cloudShade(pos));
-  if(cut) discard;
+  // The mirrored camera is underwater. Submerged boulders otherwise
+  // occlude the sky and appear as detached dark islands on the lake.
+  if(cut || (mirrorPass>.5 && pos.y<0.)) discard;
   color=color*exposureTint()+base*(beam(pos,n)+siteLight(pos,n))*ao*1.2;
   if(picked>.5 && mirrorPass<.5)color+=vec3(.94,.43,.06)*(.23+.45*pow(1.-abs(dot(n,normalize(eye-pos))),3.));
   gl_FragColor=vec4(atmosphere(color,pos),1.);

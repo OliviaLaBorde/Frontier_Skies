@@ -32,13 +32,14 @@ export function sound(a: Aircraft, p: Explorer) {
     construction: (action: ConstructionCue) => mix?.construction(action),
     update(
       volume: number,
+      steps: number,
       paused: boolean,
       climate: Climate,
       sites: Site[],
       camera: FreeCamera,
       listener: Shelter,
     ) {
-      mix?.update(a, p, volume, paused, climate, sites, camera, listener)
+      mix?.update(a, p, volume, steps, paused, climate, sites, camera, listener)
     },
     dispose() {
       document.removeEventListener('pointerdown', unlock, true)
@@ -85,6 +86,7 @@ function mixer() {
   const blades = air(engine, 1.3),
     draft = air(room.outside, 0.66),
     shore = air(room.outside, 0.8),
+    scuff = air(room.local, 1.12),
     contact = air(room.local, 0.58)
   // Short filtered air pulses for latches, panel joins and the door carriage.
   const latch = air(room.local, 2.3),
@@ -151,6 +153,7 @@ function mixer() {
     a: Aircraft,
     p: Explorer,
     volume: number,
+    steps: number,
     paused: boolean,
     climate: Climate,
     sites: Site[],
@@ -194,14 +197,33 @@ function mixer() {
     const onFoot = !a.occupied && !p.airborne && p.grounded
     const hit = a.impact > impact + 0.05
     if (!paused && (hit || (onFoot && (!walking || (stride !== step && speed > 0.35))))) {
-      const level = hit ? 0.4 + a.impact : !walking ? 0.52 : 0.19 + 0.037 * speed
-      contact.freq.setValueAtTime(
-        hit ? 116 : p.swimming ? 920 : 280 + listener.shelter * 195 + Math.random() * 72,
-        t,
-      )
+      const deck =
+        onFoot && p.structures.surface(p.x, p.z, p.y - 1.36, true) > p.structures.sample(p.x, p.z, p.y) + 0.07
+      const strideGain = (step % 2 ? 0.92 : 1.03) * (0.81 + 0.32 * Math.random())
+      const level = hit ? 0.4 + a.impact : steps * strideGain * (!walking ? 0.46 : 0.175 + 0.035 * speed)
+      const sand = p.y < 4.8 && !p.swimming && !deck
+      const pitch = p.swimming ? 920 : deck ? 216 : sand ? 372 : 285 + listener.shelter * 178
+      if (!hit) {
+        // Delayed sole noise. Broad and dry on a beach, short on decking.
+        const delay = 0.023 + Math.random() * 0.031
+        scuff.freq.setValueAtTime((sand ? 1290 : deck ? 680 : 963) * (0.71 + Math.random() * 0.57), t)
+        scuff.volume.cancelScheduledValues(t)
+        scuff.volume.setTargetAtTime(
+          level * (deck ? 0.028 : sand ? 0.13 : 0.075) * Math.random(),
+          t + delay,
+          0.007,
+        )
+        scuff.volume.setTargetAtTime(0, t + delay + 0.031, sand ? 0.041 : 0.027)
+      }
+      const duration = deck ? 0.032 : 0.041 + 0.022 * Math.random()
+      contact.freq.setValueAtTime(hit ? 116 : pitch * (0.81 + 0.44 * Math.random()), t)
       contact.volume.cancelScheduledValues(t)
       contact.volume.setTargetAtTime(level, t, 0.005)
-      contact.volume.setTargetAtTime(0, t + 0.024, hit ? 0.105 : 0.044)
+      contact.volume.setTargetAtTime(
+        0,
+        t + (hit ? 0.024 : 0.012 + 0.019 * Math.random()),
+        hit ? 0.105 : duration,
+      )
     }
     stride = step
     impact = a.impact

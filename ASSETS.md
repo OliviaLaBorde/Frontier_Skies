@@ -75,3 +75,7 @@ Stage 4.6E adds original procedural luminaire and wall switch geometry in `src/b
 ## Creative tools
 
 Blueprint cards reuse the catalogue mesh rasterizer and the player's chosen finishes. Selection corners are generated from collision bounds. The images in `screenshots/stage46f/` are gameplay captures of an isolated local test world. Stage 4.6F adds no external art, fonts, sound or dependencies.
+
+## Interactive facilities, forest and shore
+
+The instrument dials, storage and rest panels, conifer profiles, canopy tints, foam and wet shoreline are original procedural work. The shallows reuse the existing sand texture listed above. Footfalls use filtered Web Audio noise with varied contact and scuff envelopes. No new models, textures, recordings or third-party libraries were added. The supplied gameplay clip served as a visual bug reference only. Stage 4.8 screenshots are local game captures.

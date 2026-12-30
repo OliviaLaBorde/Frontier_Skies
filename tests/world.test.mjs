@@ -30,7 +30,9 @@ test('generated trees pass both slope and root checks at their final positions',
     if (y > 250) high++
     if (y < 100) low++
   }
-  assert.ok(high > 50 && low > 50000)
+  // Preserve a dense lowland forest while limiting crowding around the lake.
+  assert.ok(high > 50 && low > 40000 && low < 46000)
+  assert.ok(t.length / 5 > 54000 && t.length / 5 < 62000)
   // Legacy seed anchors on opposite sides of the basin.
   for (const [x, z] of [
     [-241, -613],

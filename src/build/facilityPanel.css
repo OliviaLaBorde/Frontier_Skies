@@ -1,0 +1,230 @@
+#facility {
+  width: min(92vw, 660px);
+  max-height: 90vh;
+  padding: 0;
+  border: 1px solid #b0cfdd56;
+  border-radius: 17px;
+  background: linear-gradient(128deg, #172f3a, #0b1d28 76%);
+  box-shadow: 0 20px 90px #001019a6;
+  color: #f3f8fa;
+  font-variant-numeric: tabular-nums;
+}
+#facility::backdrop {
+  background: #00111e66;
+  backdrop-filter: blur(5px);
+}
+#facility .station-head,
+#facility .station-foot,
+#facility .station-row,
+#facility .station-actions,
+#cargo-form,
+.cargo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+#facility .station-head,
+#facility .station-foot {
+  padding: 20px 27px;
+  border-bottom: 1px solid #a9cae02e;
+}
+#facility .station-foot {
+  border: 0;
+  border-top: 1px solid #a9cae02e;
+  color: #a1bcca;
+  font-size: 12px;
+  letter-spacing: 0.6px;
+}
+#station-status {
+  color: #8bdfca;
+}
+#facility h1 {
+  font-size: 26px;
+  margin: 4px 0 0;
+}
+#facility small {
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  color: #9cbecf;
+}
+#facility button,
+#cargo-name {
+  padding: 11px 15px;
+  border-radius: 7px;
+  border: 1px solid #c1dae12b;
+  background: #98c2d414;
+  font: inherit;
+  font-size: 14px;
+  color: #ebf7ff;
+  cursor: pointer;
+}
+#facility button:hover,
+#facility button:focus-visible {
+  background: #96d4ed26;
+  border-color: #ffc77280;
+}
+#facility button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#station-main {
+  padding: 23px 27px;
+}
+#station-main p {
+  font-size: 14px;
+  color: #bbd1da;
+  line-height: 1.55;
+  margin: 0 0 16px;
+}
+#station-main strong {
+  display: block;
+  margin: 4px 0 12px;
+  font-size: 25px;
+  font-weight: 600;
+  color: #eaf5fa;
+}
+#facility .station-data,
+#facility .rest-sky {
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, #8ed2ff08 1px, transparent 1px), linear-gradient(#8ed2ff08 1px, transparent 1px),
+    #071924;
+  background-size: 22px 22px;
+  border: 1px solid #87b3c627;
+  margin: 0 0 19px;
+  padding: 21px;
+}
+#facility .station-data {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  align-items: center;
+  gap: 20px;
+}
+#facility .station-data > div:first-child {
+  text-align: center;
+}
+#facility .azimuth {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 16px;
+  width: 147px;
+  height: 147px;
+  color: #ffcf8e;
+  background:
+    radial-gradient(circle, #0d2634 65%, transparent 66%),
+    repeating-conic-gradient(#8ac7de 0deg 1deg, transparent 1deg 10deg);
+  box-shadow: 0 0 0 1px #8dc2d244;
+  position: relative;
+}
+#facility .azimuth:before {
+  content: 'N';
+  position: absolute;
+  top: 10px;
+  font-size: 11px;
+  color: #99c2cc;
+}
+#facility .azimuth span {
+  font-size: 62px;
+  line-height: 1;
+}
+#facility .station-row {
+  border-top: 1px solid #acdaf320;
+  font-size: 14px;
+  color: #a8c6d3;
+  padding: 9px 0;
+}
+#facility .station-row b {
+  font-weight: 500;
+  color: #9ceddb;
+}
+#facility .station-actions {
+  justify-content: flex-end;
+}
+#facility .station-actions button:first-child,
+#facility #cargo-form button {
+  background: #ffcb86;
+  color: #142632;
+  font-weight: 600;
+}
+#facility .rest-sky {
+  background:
+    radial-gradient(ellipse at 87% 115%, #f4ba79, transparent 40%), linear-gradient(10deg, #122838, #305767);
+  color: #c7e4f2;
+}
+#facility .rest-sky strong {
+  font-size: 40px;
+  margin: 0;
+}
+#wake-options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+}
+#facility #wake-options button {
+  text-align: left;
+  color: #b2cad5;
+}
+#facility #wake-options strong {
+  margin: 6px 0 0;
+  font-size: 20px;
+}
+#facility [aria-pressed='true'] {
+  border-color: #ffc474;
+  background: #ffc47414;
+  color: #ffc474;
+}
+#facility .lockers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#facility .lockers > div {
+  border: 1px solid #a3c9dd2b;
+  background: #04131d66;
+  border-radius: 10px;
+  min-width: 0;
+  padding: 14px;
+  font-size: 14px;
+  color: #7799ad;
+}
+#facility .lockers small {
+  display: block;
+  margin-bottom: 14px;
+}
+#pack-list,
+#box-list {
+  height: 185px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#facility .cargo-row {
+  margin: 0 0 6px;
+  gap: 5px;
+}
+#facility .cargo-row button {
+  overflow-wrap: anywhere;
+  padding: 9px 10px;
+}
+#facility .cargo-row button:first-child {
+  flex: 1;
+  text-align: left;
+}
+#facility #box-list button {
+  color: #a0e7d7;
+}
+#cargo-form {
+  margin-top: 16px;
+}
+#facility #cargo-name {
+  background: #04151c;
+  flex: 1;
+  cursor: text;
+  user-select: text;
+}
+.seated #hud footer,
+.seated #interact {
+  display: none;
+}
