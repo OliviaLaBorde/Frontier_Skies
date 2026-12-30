@@ -1,6 +1,10 @@
 # Frontier Skies
 
+[Play Frontier Skies](https://olivialaborde.github.io/Frontier_Skies/) · [Play with WebGL 2](https://olivialaborde.github.io/Frontier_Skies/?renderer=webgl) · [Deployment status](https://github.com/OliviaLaBorde/Frontier_Skies/actions/workflows/pages.yml)
+
 Fly the Peregrine XV-7 through changing weather, explore Kestrel Basin on foot and build persistent outposts. Start at the south overlook within boarding range.
+
+Use a desktop browser with hardware acceleration. Click the landscape to capture the mouse and press **H** for controls. Saves stay in the current browser profile and origin. Local development and GitHub Pages keep separate worlds.
 
 ![Horizon Array in the eastern meadow](screenshots/stage4/array.jpg)
 
@@ -18,6 +22,12 @@ Open [Frontier Skies](http://127.0.0.1:5173/) on the same machine. Click **Click
 - [Force WebGL 2](http://127.0.0.1:5173/?renderer=webgl) for troubleshooting. WebGPU is preferred by default.
 - [Try a different seed at sunrise](http://127.0.0.1:5173/?seed=1618&hour=7). The default seed is `71403`. Hours use decimal local scene time from 0 to 24. [Start at night](http://127.0.0.1:5173/?hour=22.5) or press **N** in the game.
 - `npm.cmd run build` checks types and builds `dist/`. Run `npm.cmd run preview` for a local production preview. Serve from the site root over localhost or HTTPS. Opening the HTML file directly does not support the worker and module loading.
+
+## GitHub Pages
+
+Pushing to `main` starts [Publish Frontier Skies](.github/workflows/pages.yml). GitHub Actions installs the locked dependencies on Node 24, runs the tests, builds with the project path `/Frontier_Skies/` and deploys only `dist/`. In GitHub Desktop use **Push origin** after committing. A failed test or build keeps the previous deployment live. The original Stage 4.6C source is tagged `stage-4.6c`.
+
+To check a release locally, run `npm.cmd run build:pages` then `npm.cmd run smoke:pages` with Chrome installed. Run `npm.cmd run smoke:pages -- --live` after deployment to check both renderers against the public URL. Use `npm.cmd run build` to return to a root-path preview. Development always runs at the root.
 
 ## Explore the mountain slopes
 

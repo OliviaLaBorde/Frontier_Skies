@@ -1,0 +1,82 @@
+import { preview } from 'vite'
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+
+const base = '/Frontier_Skies/'
+const live = process.argv.includes('--live')
+const server = live ? null : await preview({ base, preview: { host: '127.0.0.1', port: 4268 } })
+const root = live ? 'https://olivialaborde.github.io' + base : server.resolvedUrls.local[0]
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
+mkdirSync('tests/output', { recursive: true })
+try {
+  for (const renderer of ['WebGPU', 'WebGL 2']) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+    const errors = []
+    const seen = new Set()
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('console', (m) => {
+      if (m.type() === 'error' || /GPUValidationError|compilation failed|GL_INVALID/.test(m.text()))
+        errors.push(m.text().slice(0, 160))
+    })
+    page.on('requestfailed', (r) => errors.push(r.url() + ' ' + r.failure()?.errorText))
+    page.on('response', (r) => {
+      if (!/^https?:/.test(r.url())) return
+      const path = new URL(r.url()).pathname
+      if (!path.startsWith(base) || r.status() >= 400) errors.push(r.status() + ' ' + r.url())
+      if (path.endsWith('.wasm') && !r.headers()['content-type']?.includes('application/wasm'))
+        errors.push('Unexpected MIME type ' + path)
+      seen.add(path)
+    })
+    try {
+      const url = new URL(root)
+      if (renderer === 'WebGL 2') url.searchParams.set('renderer', 'webgl')
+      await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 60000 })
+      await page.waitForSelector('body.ready', { state: 'attached', timeout: 90000 })
+      assert.ok((await page.locator('#diagnostics').textContent()).includes(renderer))
+      await page.click('#play')
+      await page.waitForSelector('body.locked', { state: 'attached' })
+      for (const key of ['b', 'Tab']) await page.keyboard.press(key)
+      await page.waitForSelector('body.palette', { state: 'attached' })
+      assert.ok((await page.locator('[data-piece]').count()) >= 157)
+      await page.locator('#piece-search').fill('Furnished retreat')
+      await page.keyboard.press('Enter')
+      await page.waitForSelector('body.locked', { state: 'attached' })
+      assert.equal(await page.locator('#partname').getAttribute('data-tool'), 'retreat')
+      await page.keyboard.press('b')
+      await page.keyboard.press('f')
+      await page.waitForFunction(() =>
+        document.querySelector('#mode').textContent.toLowerCase().includes('free'),
+      )
+      await page.keyboard.down('Shift')
+      await page.keyboard.down('e')
+      await page.waitForFunction(() => parseFloat(document.querySelector('#altitude').innerText) > 205)
+      await page.keyboard.up('e')
+      await page.keyboard.up('Shift')
+      await page.screenshot({
+        path: 'tests/output/pages-' + (live ? 'live-' : 'local-') + renderer + '.jpg',
+        quality: 95,
+      })
+      await page.keyboard.press('r')
+      await page.waitForFunction(() => parseFloat(document.querySelector('#altitude').innerText) < 100)
+      assert.ok(seen.has(base + 'mark.svg'))
+      assert.ok([...seen].some((x) => x.endsWith('.wasm') && x.includes('HavokPhysics')))
+      assert.equal([...seen].filter((x) => x.endsWith('.jpg')).length, 6)
+      if (renderer === 'WebGPU')
+        for (const name of ['glslang', 'twgsl']) assert.ok(seen.has(base + 'compiler/' + name + '.wasm'))
+      assert.deepEqual(errors, [])
+      console.log(root, renderer, seen.size, 'paths checked, catalogue, free camera and reset passed')
+    } catch (e) {
+      console.error(
+        errors.slice(0, 8),
+        [...seen].filter((x) => !x.includes('assets/')),
+      )
+      throw e
+    } finally {
+      await page.close()
+    }
+  }
+} finally {
+  await browser.close()
+  server?.httpServer.close()
+}

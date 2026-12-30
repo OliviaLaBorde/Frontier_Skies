@@ -6,6 +6,8 @@
     "test": "node --experimental-strip-types --test tests/world.test.mjs tests/flight.test.mjs tests/construction.test.mjs tests/living.test.mjs tests/terraform.test.mjs tests/excavation.test.mjs tests/landscape.test.mjs tests/underground.test.mjs tests/refine.test.mjs tests/ecology.test.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:pages": "npm run build -- --base=/Frontier_Skies/",
+    "smoke:pages": "node tests/pages-browser.mjs",
     "preview": "vite preview",
     "smoke:furniture": "node tests/furniture-browser.mjs",
     "smoke:architecture": "node tests/architecture-browser.mjs",

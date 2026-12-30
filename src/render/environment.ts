@@ -112,7 +112,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   )
   grain.wrapU = grain.wrapV = Texture.WRAP_ADDRESSMODE
   const load = (name: string) => {
-    const t = new Texture('/textures/' + name + '.jpg', scene)
+    const t = new Texture(import.meta.env.BASE_URL + 'textures/' + name + '.jpg', scene)
     t.anisotropicFilteringLevel = 8
     return t
   }

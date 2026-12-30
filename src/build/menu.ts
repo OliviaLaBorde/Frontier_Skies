@@ -29,7 +29,7 @@ export function constructionMenu(
     </div>
     <section id="catalogue" aria-label="Construction catalogue">
       <div id="kithead">
-        <div class="kit-title"><img src="/mark.svg" alt=""><div><small>FRONTIER &nbsp; / &nbsp; CONSTRUCTION</small><h1>Field kit</h1></div></div>
+        <div class="kit-title"><img src="${import.meta.env.BASE_URL}mark.svg" alt=""><div><small>FRONTIER &nbsp; / &nbsp; CONSTRUCTION</small><h1>Field kit</h1></div></div>
         <label id="findpiece"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><input id="piece-search" type="search" placeholder="Search pieces" aria-label="Search pieces" autocomplete="off"><span id="piece-count"></span></label>
         <button id="kitclose">Return &nbsp; <kbd>Tab</kbd></button>
       </div>

@@ -1,5 +1,9 @@
 # Stage 4.6C checkpoint · Furniture and decoration
 
+## Repository and hosting
+
+The local 4.6C baseline is tagged [stage-4.6c](https://github.com/OliviaLaBorde/Frontier_Skies/tree/stage-4.6c). The [hosted game](https://olivialaborde.github.io/Frontier_Skies/) uses the same code as the local game with a different Vite base path. See [deployment and verification](README.md#github-pages). This hosting checkpoint adds no 4.6D features.
+
 Stage 4.6B is approved. Stage 4.6C is ready for review. Stage 4.6D requires separate authorization.
 
 ## Try a furnished building

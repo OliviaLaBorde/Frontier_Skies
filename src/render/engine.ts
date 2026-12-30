@@ -12,9 +12,11 @@ export async function graphics(canvas: HTMLCanvasElement, forceGL: boolean) {
   if (!forceGL && navigator.gpu) {
     try {
       const gpu = new WebGPUEngine(canvas, { antialias: true, powerPreference: 'high-performance' })
+      // Babylon also loads these from workers, which need absolute URLs.
+      const compiler = new URL(import.meta.env.BASE_URL + 'compiler/', document.baseURI)
       const local = (name: string) => ({
-        jsPath: location.origin + '/compiler/' + name + '.js',
-        wasmPath: location.origin + '/compiler/' + name + '.wasm',
+        jsPath: new URL(name + '.js', compiler).href,
+        wasmPath: new URL(name + '.wasm', compiler).href,
       })
       await gpu.initAsync(local('glslang'), local('twgsl'))
       await gpu.prepareGlslangAndTintAsync()
