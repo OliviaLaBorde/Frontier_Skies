@@ -9,6 +9,7 @@ import type { Scene } from '@babylonjs/core/scene'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { BoundingInfo } from '@babylonjs/core/Culling/boundingInfo'
 import { boulder, cards, conifer } from '../render/models'
+import { rimApron } from './island'
 import { ground, slope, refinements, HALF, SIZE, STEP, START, APRON, type Region } from './field'
 import { hash, random, noise, smooth } from './noise'
 import type { Environment } from '../render/environment'
@@ -287,7 +288,9 @@ export function vegetation(
       for (let i = 0; i < batch.length; i += 16) {
         const x = batch[i + 12],
           z = batch[i + 14]
-        const near = Math.hypot(x - APRON.x, z - APRON.z)
+        const apron = region.keel ? rimApron : APRON
+        const near = Math.hypot(x - apron.x, z - apron.z)
+        if (region.keel && near < 13) continue
         const meadow = Math.min(Math.hypot(x - 771, z + 162), Math.hypot(x + 646, z + 815))
         if (batch === rock || batch[i + 7] === 4) {
           let hidden = false

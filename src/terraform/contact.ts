@@ -36,7 +36,7 @@ export function underground(mine: Mine, p: Target) {
 // last tick's waist height to stay in the same air interval during a jump.
 export function constrain(mine: Mine, p: Explorer, old: Target, eye: number) {
   const near = footprint.some(([dx, dz]) => mine.columns.has(column(p.x + dx * 1.5, p.z + dz * 1.5)))
-  if (!near) return
+  if (!near && !mine.keel) return
   const waist = old.y - eye + 0.9
   function allowed(x: number, z: number) {
     const a = clearance(mine, x, waist, z)

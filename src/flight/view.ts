@@ -133,10 +133,11 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
     )
     camera.position.y = Math.max(
       camera.position.y,
-      a.contacts.structures?.mine?.columns.size
-        ? 1
-        : ground(a.heights, camera.position.x, camera.position.z) + 1.4,
-      1,
+      a.contacts.structures?.mine?.keel
+        ? -900
+        : a.contacts.structures?.mine?.columns.size
+          ? 1
+          : ground(a.heights, camera.position.x, camera.position.z) + 1.4,
     )
     const real = Math.atan2(camera.position.y - root.position.y, radius)
     const reach = cameraReach(a.contacts.structures, root.position, camera.position)

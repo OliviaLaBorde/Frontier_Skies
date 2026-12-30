@@ -4,7 +4,7 @@ export const stations = [
     'hangar',
     'Peregrine hangar',
     'Assembly',
-    '14 × 14 m bay + 12 m approach • Door faces south at 0° • K in Dig for a matching cut',
+    '14 m bay + 12 m approach • South at 0° • Dig K for a cut • Join under an island to suspend',
   ],
   [
     'passage',

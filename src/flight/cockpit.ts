@@ -118,7 +118,7 @@ export function instruments(scene: Scene) {
     line(787, 309, 83, 7, amber)
     line(763, 305, 10, 10, amber)
     text(String(a.heading).padStart(3, '0') + '°   ' + Math.round(a.speed * 3.6) + ' KM/H', 768, 474, 38)
-    text(Math.round(a.agl) + ' M', 1280, 287, 80)
+    text(a.hazard === 'Open sky' ? '—' : Math.round(a.agl) + ' M', 1280, 287, 80)
     text(
       (a.vy > 0 ? '+' : '') + (Math.abs(a.vy) < 0.05 ? '0.0' : a.vy.toFixed(1)) + ' M/S',
       1280,

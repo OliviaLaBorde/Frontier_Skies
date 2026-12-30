@@ -9,6 +9,7 @@ import { width, height, type Subsurface } from '../living/subsurface'
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture'
 import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
+import { Frustum } from '@babylonjs/core/Maths/math.frustum'
 import { Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector'
 import { Color4 } from '@babylonjs/core/Maths/math.color'
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
@@ -169,6 +170,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     textures: Record<string, BaseTexture>,
     defines: string[] = [],
   ) {
+    if (region.keel) defines = [...defines, 'AETHER']
     const depth = fragment === depthFrag
     const cave = fragment === structureFrag || (vertexSource === landVert && fragment.endsWith(landFrag))
     if (cave) textures = { ...textures, caveMap }
@@ -224,6 +226,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
           'workAxes',
           'workSpans',
           'workBounds',
+          'hazeSlots',
           'litSite',
           'downlight',
           'paintLayout',
@@ -309,6 +312,13 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   }
   const sky = CreateBox('troposphere', { size: 5000 }, scene)
   sky.alwaysSelectAsActiveMesh = true
+  // Draw solids first so occupied pixels can reject costly terrain and
+  // sky fragments on the depth test. Transparent ordering stays unchanged.
+  scene.setRenderingOrder(0, (a, b) => {
+    const rank = (m: ReturnType<typeof a.getMesh>) =>
+      m === sky ? 3 : m.material === terrain ? 1 : m.hasThinInstances ? 2 : 0
+    return rank(a.getMesh()) - rank(b.getMesh()) || a._distanceToCamera - b._distanceToCamera
+  })
   sky.material = shader('clouds', skyVert, skyFrag, {})
   const water = CreateGround('alpine water', { width: HALF * 2, height: HALF * 2 }, scene)
   const lake = shader('lake', landVert, brushFragment + '\n' + waterFrag, { reflection: mirror, sandTex }, [
@@ -369,6 +379,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
           .setArray4('workAxes', frame.axes)
           .setArray4('workSpans', frame.spans)
           .setArray4('workBounds', frame.bounds)
+          .setArray4('hazeSlots', frame.hazeSlots)
           .setFloat('litSite', frame.end)
     }
     return { solid, glass, ghost, attach, fixtures }
@@ -514,9 +525,46 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
         .setVector3('eye', isMirror ? reflected.position : camera.position)
         .setFloat('mirrorPass', isMirror ? 1 : 0)
   }
+  // An explicit render list normally submits even distant, off-camera
+  // buildings. Cull in the mirror camera, never the main camera.
+  const planes = Frustum.GetPlanes(reflected.getTransformationMatrix())
+  mirror.getCustomRenderList = (_, meshes) => {
+    if (!meshes) return null
+    Frustum.GetPlanesToRef(reflected.getTransformationMatrix(), planes)
+    return meshes.filter(
+      (m) =>
+        m === sky ||
+        m.hasThinInstances ||
+        (m.isEnabled() &&
+          m.isVisible &&
+          m.getBoundingInfo().boundingBox.maximumWorld.y >= 0 &&
+          m.isInFrustum(planes)),
+    )
+  }
+  let lastMirror = -Infinity
+  const lastEye = new Vector3(),
+    lastRotation = new Vector3()
+  mirror.refreshRate = 0
   mirror.onBeforeRenderObservable.add(() => viewpoint(true))
   mirror.onAfterRenderObservable.add(() => viewpoint(false))
-  function update(seconds: number, changed: boolean) {
+  function update(seconds: number, changed: boolean, enclosed = false) {
+    // Reflections are still reprojected every moving frame. Cache the
+    // expensive geometry when stationary. Below the island no lake is visible.
+    if (region.keel) water.setEnabled(camera.position.y >= -64)
+    const now = performance.now()
+    if (
+      !enclosed &&
+      (!region.keel || camera.position.y >= -64) &&
+      (now - lastMirror >= 48 ||
+        !camera.position.equals(lastEye) ||
+        !camera.rotation.equals(lastRotation) ||
+        reflected.fov !== camera.fov)
+    ) {
+      lastMirror = now
+      lastEye.copyFrom(camera.position)
+      lastRotation.copyFrom(camera.rotation)
+      mirror.resetRefreshCounter()
+    }
     reflected.position.copyFrom(camera.position)
     reflected.position.y *= -1
     reflected.rotation.copyFrom(camera.rotation)

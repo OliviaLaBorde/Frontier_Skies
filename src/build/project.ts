@@ -70,6 +70,8 @@ export function valid(item: Part) {
     item.rise <= 36 &&
     (item.angle === undefined ||
       (freeTurn(item.kind) && Number.isInteger(item.angle) && item.angle >= 0 && item.angle < 90)) &&
+    (item.suspended === undefined ||
+      (item.suspended === true && (item.kind === 'bayDeck' || item.kind === 'apron'))) &&
     (item.blind === undefined || (item.kind === 'shutters' && [0.25, 0.5, 0.75].includes(item.blind))) &&
     validStyle(item) &&
     validLight(item) &&
@@ -84,7 +86,7 @@ export function valid(item: Part) {
 }
 // One atomic snapshot per generation version, region and seed. Ground,
 // flora, generated geometry, physics and the undo stack are never serialized.
-export async function openProject(site: Structures, seed: number, report: (s: SaveStatus) => void) {
+export async function openProject(site: Structures, seed: number | string, report: (s: SaveStatus) => void) {
   const key = 'kestrel:v1:' + seed
   let db: IDBDatabase | undefined
   try {

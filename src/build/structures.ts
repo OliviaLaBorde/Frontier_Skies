@@ -45,7 +45,7 @@ export class Structures {
   constructor(h: Float32Array) {
     this.mine = mines.get(h)
     this.sample = (x, z, level) =>
-      level === undefined || !this.mine?.columns.size
+      level === undefined || (!this.mine?.columns.size && !this.mine?.keel)
         ? topSurface(h, x, z)
         : this.mine.span(x, level, z).floor
   }

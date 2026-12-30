@@ -2,7 +2,7 @@ import { Landscape, type Snapshot as LandscapeData } from './landscape.ts'
 import { Mine, mines } from './mine.ts'
 import { Earth, type Snapshot } from './field.ts'
 
-export async function openEarth(heights: Float32Array, seed: number) {
+export async function openEarth(heights: Float32Array, seed: number | string) {
   const earth = new Earth(heights)
   const landscape = new Landscape()
   const mine = new Mine(heights)

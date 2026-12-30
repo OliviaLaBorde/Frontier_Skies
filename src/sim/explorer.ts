@@ -1,3 +1,4 @@
+import { abyss, lakeBasin, rimStart } from '../world/island.ts'
 import { mines } from '../terraform/mine.ts'
 import { constrain, clearance } from '../terraform/contact.ts'
 import { START, ground, HALF } from '../world/field.ts'
@@ -31,18 +32,27 @@ export class Explorer {
     this.structures = this.contacts.structures = new Structures(heights)
     this.reset()
   }
+  get water() {
+    return (
+      !this.structures.mine?.keel ||
+      (this.y > -65 && lakeBasin(this.x, this.z) && ground(this.heights, this.x, this.z) < 0.1)
+    )
+  }
   get swimming() {
-    return !this.airborne && this.y <= SWIM_HEIGHT
+    return !this.airborne && this.water && this.y <= SWIM_HEIGHT
   }
   floor() {
     const m = mines.get(this.heights)
-    const support = m?.columns.size
-      ? m.span(this.x, this.y - 0.79, this.z).floor
-      : ground(this.heights, this.x, this.z)
-    return Math.max(support + EYE, SWIM_HEIGHT)
+    const support =
+      m?.columns.size || m?.keel
+        ? m.span(this.x, this.y - 0.79, this.z).floor
+        : ground(this.heights, this.x, this.z)
+    return Math.max(support + EYE, this.water ? SWIM_HEIGHT : abyss)
   }
   reset() {
-    Object.assign(this, START)
+    Object.assign(this, this.structures.mine?.keel ? rimStart : START)
+    // Choose the upper interval even when resetting from below the island.
+    this.y = ground(this.heights, this.x, this.z) + EYE
     this.y = this.floor()
     this.airborne = false
     this.grounded = true
@@ -58,8 +68,12 @@ export class Explorer {
     this.airborne = !this.airborne
     if (!this.airborne) {
       const m = mines.get(this.heights)
-      const space = m?.columns.size ? clearance(m, this.x, this.y, this.z) : undefined
+      const space = m?.columns.size || m?.keel ? clearance(m, this.x, this.y, this.z) : undefined
       const support = this.structures.surface(this.x, this.z, this.y, true)
+      if (m?.keel && support <= abyss + 0.1) {
+        this.airborne = true
+        return
+      }
       if (m && space && Number.isFinite(space.ceiling)) {
         const feet = Math.max(space.floor, support)
         // An inspection camera fits through gaps a standing pilot cannot.
@@ -89,7 +103,10 @@ export class Explorer {
     this.vx += ((f * Math.sin(this.yaw) + right * Math.cos(this.yaw)) * rate - this.vx) * accel
     this.vz += ((f * Math.cos(this.yaw) - right * Math.sin(this.yaw)) * rate - this.vz) * accel
     const mine = mines.get(this.heights)
-    const prior = mine?.columns.size && !this.airborne ? { x: this.x, y: this.y, z: this.z } : undefined
+    const prior =
+      (mine?.columns.size || (mine?.keel && this.y < -60)) && !this.airborne
+        ? { x: this.x, y: this.y, z: this.z }
+        : undefined
     if (!this.airborne && !jump && !right && (this.climbing || forward)) {
       const rung = this.structures.ladder(this, this.y - EYE, forward, this.climbing)
       if (rung) {
@@ -124,7 +141,7 @@ export class Explorer {
       const rock = mine && prior ? constrain(mine, this, prior, EYE) : undefined
       const floor = Math.max(
         rock === undefined ? this.floor() : rock + EYE,
-        SWIM_HEIGHT,
+        this.water ? SWIM_HEIGHT : abyss,
         support + EYE,
         deck + EYE,
       )
@@ -138,7 +155,11 @@ export class Explorer {
       const sway = this.swimming ? 0.046 : this.grounded ? 0.032 * clamp(speed / 4) : 0
       this.bob += (Math.sin(this.stride) * sway - this.bob) * 0.16
     }
-    if (Math.max(Math.abs(this.x), Math.abs(this.z)) > HALF || this.y < -92 || !Number.isFinite(this.y))
+    if (
+      Math.max(Math.abs(this.x), Math.abs(this.z)) > HALF ||
+      this.y < (mine?.keel ? abyss + 20 : -92) ||
+      !Number.isFinite(this.y)
+    )
       this.reset()
   }
 }

@@ -61,6 +61,7 @@ export function model(
     )
   }
   function leg(x: number, z: number) {
+    if (p.suspended) return
     const pos = local(p, x, 0, z)
     const h = Math.max(0.17, p.y - height(pos.x, pos.z, p.y) - 0.21)
     box(x, -0.24 - h * 0.5, z, 0.34, h, 0.34, steel, metal)

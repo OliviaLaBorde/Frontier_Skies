@@ -83,6 +83,7 @@ export type Part = XYZ &
     rot: number
     angle?: number
     blind?: number
+    suspended?: boolean
     finish: number
     rise: number
     active: boolean
@@ -246,7 +247,7 @@ export function blocks(p: Part, ground: (x: number, z: number, level?: number) =
   }
   if (facility(k)) {
     facilityBounds(k, p.active, box)
-    if (k === 'bayDeck' || k === 'apron')
+    if (!p.suspended && (k === 'bayDeck' || k === 'apron'))
       for (const i of [-1, 1])
         for (const j of [-1, 1]) {
           const at = local(p, i * (r - 0.48), 0, j * (r - 0.48)),

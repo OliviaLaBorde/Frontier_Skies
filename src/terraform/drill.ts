@@ -65,9 +65,10 @@ export function drill(
     settings.radius = clamp(v, 1, 8)
     depth(settings.depth)
   }
+  const bedrock = mine.keel ? -840 : 0.6
   function problem(a: Target, b = a, fill = backfill) {
     const r = settings.radius
-    if (Math.min(a.y, b.y) < 0.6) return 'Bedrock　·　Aim above lake level'
+    if (Math.min(a.y, b.y) < bedrock) return 'Bedrock　·　Aim above lake level'
     const reason = protect(p, craft, extent(a, b, r + 0.5))
     if (reason) return reason
     if (fill && !p.airborne) {
@@ -81,7 +82,7 @@ export function drill(
   }
   // Level mode keeps a flat walking surface under the rounded cut.
   const bed = (y: number) =>
-    settings.level ? Math.max(0.6, y - Math.min(1.73, settings.radius * 0.9)) : -100
+    settings.level ? Math.max(bedrock, y - Math.min(1.73, settings.radius * 0.9)) : -Infinity
   function target() {
     const fill = cutting ? backfill : settings.fill
     const level = settings.level && height !== undefined
@@ -185,7 +186,8 @@ export function drill(
     }
     const { center: o, half: t } = sweep(stamp, lastFinish)
     if (distance(p, contact) > 96) issue = 'Move closer to continue'
-    if (o.y < 0.6 || (solidBrush(settings.name) && o.y - t.y + 1 < 0.6)) issue = 'Bedrock　·　Aim higher'
+    if (o.y < bedrock || (solidBrush(settings.name) && o.y - t.y + 1 < bedrock))
+      issue = 'Bedrock　·　Aim higher'
     if (previous && finishBrush(settings.name) && distance(previous, contact) > settings.radius * 2.4)
       issue = 'Release and aim again'
     if (!issue) issue = protect(p, craft, { x0: o.x - t.x, x1: o.x + t.x, z0: o.z - t.z, z1: o.z + t.z })

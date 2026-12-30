@@ -1,3 +1,4 @@
+import { keels, seam } from './island.ts'
 import { STEP, TILE, ground, refinements } from './field.ts'
 
 export function normalAt(
@@ -25,6 +26,60 @@ export function normalAt(
 // Keep all 65 boundary vertices even at the coarsest LOD. Fan outer
 // cells from their center so any two adjacent levels share the exact edge.
 export function tileData(
+  h: Float32Array,
+  x: number,
+  z: number,
+  level: number,
+  width = TILE,
+  hole?: { x: number; z: number; size: number },
+  skip?: (x: number, z: number) => boolean,
+  skipKeel?: (x: number, z: number) => boolean,
+) {
+  const top = skin(h, x, z, level, width, hole, skip)
+  const keel = keels.get(h)
+  if (!keel) return top
+  const lower = skin(keel, x, z, level, width, undefined, skipKeel)
+  // Remove triangles entirely outside the rim. Shared boundary vertices
+  // keep both surfaces watertight at every LOD. Reverse the keel winding.
+  const indices: number[] = []
+  for (const data of [top, lower]) {
+    const shift = data === top ? 0 : top.positions.length / 3
+    const { positions: p, indices: t } = data
+    const outside = new Uint8Array(p.length / 3)
+    // On the common lip, both meshes use the horizontal normal of the
+    // thickness field. Blend into the independent slopes away from it.
+    const thickness = (x: number, z: number) => ground(h, x, z) - ground(keel, x, z)
+    for (let j = 0; j < p.length; j += 3) {
+      if (p[j + 1] > seam) continue
+      const x = p[j],
+        z = p[j + 2]
+      if (thickness(x, z) > 0) continue
+      outside[j / 3] = 1
+      const dx = thickness(x - STEP, z) - thickness(x + STEP, z)
+      const dz = thickness(x, z - STEP) - thickness(x, z + STEP)
+      const len = Math.hypot(dx, dz)
+      if (len < 0.001) continue
+      const sign = data === top ? 1 : -1
+      data.normals[j] = (sign * dx) / len
+      data.normals[j + 1] = 0
+      data.normals[j + 2] = (sign * dz) / len
+    }
+    for (let k = 0; k < t.length; k += 3) {
+      const a = t[k],
+        b = t[k + 1],
+        c = t[k + 2]
+      if (outside[a] && outside[b] && outside[c]) continue
+      if (data === top) indices.push(a, b, c)
+      else indices.push(shift + a, shift + c, shift + b)
+    }
+  }
+  return {
+    positions: top.positions.concat(lower.positions),
+    normals: top.normals.concat(lower.normals.map((v) => -v)),
+    indices,
+  }
+}
+function skin(
   h: Float32Array,
   x: number,
   z: number,

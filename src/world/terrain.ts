@@ -42,6 +42,8 @@ export function terrain(scene: Scene, region: Region, env: Environment) {
   const mine = mines.get(region.heights)
   const tiles: { x: number; z: number; level: number; mesh: Mesh; detailed: boolean; topology: number }[] = []
   function apply(mesh: Mesh, data: ReturnType<typeof tileData>, dynamic = false) {
+    mesh.setEnabled(data.indices.length > 0)
+    if (!data.indices.length) return
     const vd = new VertexData()
     Object.assign(vd, data)
     vd.applyToMesh(mesh, dynamic)
@@ -54,7 +56,7 @@ export function terrain(scene: Scene, region: Region, env: Environment) {
     env.register(mesh, true)
     return mesh
   }
-  apply(create('outer range'), skyline(region))
+  if (!region.keel) apply(create('outer range'), skyline(region))
   for (let z = -HALF; z < HALF; z += TILE)
     for (let x = -HALF; x < HALF; x += TILE)
       tiles.push({ x, z, level: -1, topology: -1, detailed: false, mesh: create('terrain ' + x + ',' + z) })
@@ -66,7 +68,7 @@ export function terrain(scene: Scene, region: Region, env: Environment) {
     t.detailed = false
     if (mine)
       for (const [id, patch] of mine.installed) {
-        if (!patch.surface) continue
+        if (!patch.surface && !patch.underside) continue
         const { x, z } = origin(id)
         if (x >= t.x && x < t.x + TILE && z >= t.z && z < t.z + TILE) {
           t.detailed = true
@@ -89,6 +91,7 @@ export function terrain(scene: Scene, region: Region, env: Environment) {
     for (const t of tiles) {
       if (bounds && !overlaps(bounds, t.x + 128, t.z + 128, 138)) continue
       if (
+        region.keel ||
         rebuild ||
         !bounds ||
         !fine ||
@@ -144,6 +147,7 @@ export function terrain(scene: Scene, region: Region, env: Environment) {
           TILE,
           cut ? hole : undefined,
           mine?.installed.size ? mine.skips : undefined,
+          mine?.installed.size ? mine.skipsKeel : undefined,
         ),
         t.detailed,
       )

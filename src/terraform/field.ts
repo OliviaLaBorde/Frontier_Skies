@@ -1,3 +1,4 @@
+import { keels, seam } from '../world/island.ts'
 import { HALF, SIZE, STEP, coarse, refinements, indexAt } from '../world/field.ts'
 import { clamp, mix, smooth } from '../world/noise.ts'
 
@@ -100,6 +101,7 @@ export class Earth {
   }
   private write(key: number, offset: number) {
     const [x, z] = point(key)
+    if (keels.has(this.heights) && coarse(this.original, x, z) < seam + 10) return
     const present = this.offsets.has(key)
     if (offset) this.offsets.set(key, offset)
     else this.offsets.delete(key)
@@ -160,6 +162,7 @@ export class Earth {
           old = this.offsets.get(key) ?? 0
         const base = coarse(this.original, x, z),
           h = base + old
+        if (keels.has(this.heights) && base < seam + 10) continue
         const weight = 1 - smooth(hardness, 1, d)
         let target = h
         switch (tool) {

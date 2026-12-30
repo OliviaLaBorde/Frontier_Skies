@@ -33,6 +33,11 @@ function baseMap(region: Region) {
       const k = (SIZE - 1 - j) * SIZE + i,
         h = heights[k],
         dst = (j * SIZE + i) * 4
+      if (region.keel && region.keel[k] >= h) {
+        const cloud = 6 * Math.sin(i * 0.026 + j * 0.019) + 4 * Math.sin(i * 0.017 - j * 0.054)
+        pixels.data.set([32 + cloud, 44 + cloud, 69 + cloud, 255], dst)
+        continue
+      }
       const u = relief[k * 4] / 127.5 - 1,
         v = relief[k * 4 + 1] / 127.5 - 1
       const forest = (cover[k * 4 + 1] / 255) * 0.52 + (cover[k * 4 + 2] / 255) * 0.2
@@ -101,8 +106,18 @@ export function chart(
   }
   const ruler = document.querySelector<HTMLElement>('#ruler')!
   const cursor = document.querySelector<HTMLElement>('#cursor')!
+  function elevation(x: number, z: number) {
+    const h = ground(region.heights, x, z)
+    if (region.keel) {
+      const base = ground(region.keel, x, z)
+      return base >= h ? 'Open sky' : '↑ ' + Math.round(h) + ' m   ↓ ' + Math.round(base) + ' m'
+    }
+    return '↑ ' + Math.max(0, Math.round(h)) + ' m'
+  }
   const padList = () =>
-    [...p.structures.entries.values()].filter((e) => e.part.kind === 'pad').map((e) => e.part)
+    [...p.structures.entries.values()]
+      .filter((e) => e.part.kind === 'pad' || e.part.kind === 'bayDeck')
+      .map((e) => e.part)
   function draw() {
     background ??= baseMap(region)
     const ctx = ink
@@ -173,13 +188,9 @@ export function chart(
     }
     for (const { part } of p.structures.entries.values()) {
       const [x, y] = toPixel(part.x, part.z)
-      if (
-        part.kind === 'pad' ||
-        part.kind === 'foundation' ||
-        part.kind === 'floor' ||
-        part.kind === 'platform'
-      ) {
-        const r = Math.max(part.kind === 'pad' ? 8 : 3, ((part.kind === 'pad' ? 6 : 2) * 1200) / span())
+      const pad = part.kind === 'pad' || part.kind === 'bayDeck'
+      if (pad || part.kind === 'foundation' || part.kind === 'floor' || part.kind === 'platform') {
+        const r = Math.max(pad ? 8 : 3, ((pad ? 6 : 2) * 1200) / span())
         ctx.fillStyle = '#351f15'
         ctx.fillRect(x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4)
         ctx.fillStyle = '#ffbc65'
@@ -277,8 +288,7 @@ export function chart(
       }
     }
     const { x, z } = coord(e)
-    cursor.textContent =
-      'E ' + x + '   N ' + z + '   ↑ ' + Math.max(0, Math.round(ground(region.heights, x, z))) + ' m'
+    cursor.textContent = 'E ' + x + '   N ' + z + '   ' + elevation(x, z)
   }
   canvas.onpointercancel = () => (drag = undefined)
   canvas.onpointerup = (e) => {
@@ -298,7 +308,12 @@ export function chart(
       ...book.sites
         .filter((s) => scale >= 2 && book.visited.has(s.id) && !book.samples.has(s.id))
         .map((s) => ({ x: s.sample.x, z: s.sample.z, label: s.stone })),
-      ...padList().map((s) => ({ x: s.x, z: s.z, label: 'Landing pad' })),
+      ...padList().map((s) => ({
+        x: s.x,
+        z: s.z,
+        label: s.kind === 'bayDeck' ? 'Hangar' : 'Landing pad',
+        altitude: s.y,
+      })),
       ...(!ship.occupied && bearing(position(), ship).distance > span() * 0.028
         ? [{ x: ship.x, z: ship.z, label: 'Peregrine' }]
         : []),
@@ -328,8 +343,11 @@ export function chart(
       '  /  ' +
       distanceText(b.distance) +
       '  /  ' +
-      Math.max(0, Math.round(ground(region.heights, to.x, to.z))) +
-      ' m ASL'
+      (to.altitude !== undefined
+        ? Math.round(to.altitude) + ' m ASL'
+        : region.keel
+          ? elevation(to.x, to.z)
+          : Math.max(0, Math.round(ground(region.heights, to.x, to.z))) + ' m ASL')
     )
   }
   return {

@@ -1,3 +1,4 @@
+import { abyss, bottomAt, keels } from '../world/island.ts'
 import { ground, HALF } from '../world/field.ts'
 import { empty, include, type Bounds, type Target } from './field.ts'
 
@@ -23,11 +24,17 @@ export type Section = {
   values: Uint8Array
   layers: number
   surface: boolean
+  keel?: Float32Array
+  underside?: boolean
 }
 export type Interval = { floor: number; ceiling: number; solid: boolean }
 const missing = new Uint8Array(4096)
 export class Mine {
-  readonly installed = new Map<number, { positions: Float32Array; indices: Uint32Array; surface: boolean }>()
+  readonly installed = new Map<
+    number,
+    { positions: Float32Array; indices: Uint32Array; surface: boolean; underside?: boolean }
+  >()
+  readonly skipsKeel = (x: number, z: number) => this.installed.get(column(x, z))?.underside ?? false
   readonly skips = (x: number, z: number) => this.installed.get(column(x, z))?.surface ?? false
   readonly blocks: Blocks = new Map()
   readonly columns = new Map<number, { min: number; max: number }>()
@@ -35,7 +42,9 @@ export class Mine {
   readonly redo: Revision[] = []
   private current?: Revision
   readonly h: Float32Array
+  readonly keel?: Float32Array
   constructor(h: Float32Array) {
+    this.keel = keels.get(h)
     this.h = h
   }
   snapshot() {
@@ -52,7 +61,7 @@ export class Mine {
         b.length !== 4096 ||
         Math.min(x, z) < -HALF ||
         Math.max(x, z) >= HALF ||
-        y < 0 ||
+        y < (this.keel ? -108 : 0) ||
         y > 148
       )
         throw Error('Invalid rock block')
@@ -84,6 +93,12 @@ export class Mine {
   // in constant time. Only open cuts need a downward walk through the samples.
   skyHeight(i: number, k: number, surface = ground(this.h, i * 0.5, k * 0.5)) {
     const region = this.columns.get(column(i * 0.5, k * 0.5))
+    if (this.keel) {
+      const base = bottomAt(this.keel, i * 0.5, k * 0.5)
+      if (base >= surface) return abyss
+      if (region && base >= region.min && surface <= region.max)
+        return this.levels(i * 0.5, k * 0.5)[0] ?? abyss
+    }
     if (!region || surface > region.max || surface < region.min) return surface
     const top = Math.ceil(surface * 2)
     let previous = top * 0.5 - surface
@@ -124,7 +139,13 @@ export class Mine {
       for (let i = Math.ceil((p.x - span.x) * 2); i <= (p.x + span.x) * 2; i++) {
         const surface = ground(this.h, i * 0.5, k * 0.5)
         const stop = Math.min((p.y + span.y) * 2, surface * 2 + 2)
-        for (let j = Math.max(1, Math.ceil((p.y - span.y) * 2)); j <= stop; j++) {
+        const base = this.keel ? bottomAt(this.keel, i * 0.5, k * 0.5) : -Infinity
+        if (base >= surface) continue
+        for (
+          let j = Math.max(this.keel ? Math.floor(base * 2) - 2 : 1, Math.ceil((p.y - span.y) * 2));
+          j <= stop;
+          j++
+        ) {
           const id = idOf(i, j, k),
             a = offset(i, j, k),
             block = this.blocks.get(id) ?? missing
@@ -139,7 +160,7 @@ export class Mine {
           }
           out[a] = next
           samples++
-          if (j * 0.5 < surface && old >= 128 !== next >= 128) count++
+          if (j * 0.5 > base && j * 0.5 < surface && old >= 128 !== next >= 128) count++
           include(edited, i * 0.5, k * 0.5)
         }
       }
@@ -228,12 +249,21 @@ export class Mine {
     if (!range) return
     const { x, z } = origin(id)
     const heights = new Float32Array(289)
+    const keel = this.keel ? new Float32Array(289) : undefined
+    let low = Infinity,
+      high = -Infinity
     let minY = Infinity,
       maxY = -Infinity
     for (let k = 0; k <= 16; k++)
       for (let i = 0; i <= 16; i++) {
         const y = ground(this.h, x + i * 0.5, z + k * 0.5)
         heights[i + k * 17] = y
+        if (keel && this.keel) {
+          const base = bottomAt(this.keel, x + i * 0.5, z + k * 0.5)
+          keel[i + k * 17] = base
+          low = Math.min(low, base)
+          high = Math.max(high, base)
+        }
         minY = Math.min(minY, y)
         maxY = Math.max(maxY, y)
       }
@@ -256,16 +286,21 @@ export class Mine {
     }
     if (first === Infinity) return
     const surface = (last + 1) * 0.5 >= minY
-    if (!surface && !air) return
-    const bottom = surface ? Math.min((first - 1) * 0.5, Math.floor(minY - 1)) : (first - 1) * 0.5
-    const top = surface ? Math.max((last + 1) * 0.5, Math.ceil(maxY + 1)) : (last + 1) * 0.5
+    const underside = !!keel && (first - 1) * 0.5 <= high
+    if (!surface && !underside && !air) return
+    let bottom = surface ? Math.min((first - 1) * 0.5, Math.floor(minY - 1)) : (first - 1) * 0.5
+    let top = surface ? Math.max((last + 1) * 0.5, Math.ceil(maxY + 1)) : (last + 1) * 0.5
+    if (underside) {
+      bottom = Math.min(bottom, Math.floor(low - 1))
+      top = Math.max(top, Math.ceil(high + 1))
+    }
     const layers = (top - bottom) * 2 + 1
     const values = new Uint8Array(layers * 289)
     values.set(
       band.subarray((first - 2 * range.min) * 289, (last + 1 - 2 * range.min) * 289),
       (first - 2 * bottom) * 289,
     )
-    return { x, z, bottom, heights, layers, values, surface }
+    return { x, z, bottom, heights, layers, values, surface, keel, underside }
   }
   // Evaluate the very same tetrahedra as the worker. For a vertical line,
   // the only slope changes are at the two horizontal fractions and layer ends.
@@ -283,7 +318,10 @@ export class Mine {
     const b = ground(this.h, ix * 0.5, kz * 0.5)
     const density = (x: number, j: number, z: number, h: number) => {
       const val = this.read(x, j, z)
-      return val ? Math.max(j * 0.5 - h, (val - 127.5) / 127.5) : j * 0.5 - h
+      const host = this.keel
+        ? Math.max(j * 0.5 - h, bottomAt(this.keel, x * 0.5, z * 0.5) - j * 0.5)
+        : j * 0.5 - h
+      return val ? Math.max(host, (val - 127.5) / 127.5) : host
     }
     function value(y: number) {
       const j = Math.floor(y * 2),
@@ -303,13 +341,20 @@ export class Mine {
   }
   value(x: number, y: number, z: number) {
     const range = this.columns.get(column(x, z))
-    if (!range || y < range.min || y > range.max) return y - ground(this.h, x, z)
+    if (!range || y < range.min || y > range.max) {
+      const height = ground(this.h, x, z)
+      if (!this.keel) return y - height
+      const base = bottomAt(this.keel, x, z)
+      return base >= height ? Infinity : Math.max(y - height, base - y)
+    }
     return this.line(x, z).value(y)
   }
   levels(x: number, z: number) {
     const surface = ground(this.h, x, z)
     const range = this.columns.get(column(x, z))
-    if (!range || range.min > surface) return [surface]
+    const base = this.keel ? bottomAt(this.keel, x, z) : -Infinity
+    if (base >= surface) return []
+    if (!range || range.min > surface || range.max < base) return this.keel ? [surface, base] : [surface]
     const { value, high, low } = this.line(x, z)
     const levels: number[] = []
     if (surface > range.max) levels.push(surface)
@@ -327,11 +372,20 @@ export class Mine {
       test((j + low) * 0.5)
       test(j * 0.5)
     }
+    if (this.keel && base < range.min) levels.push(base)
     return levels
   }
   span(x: number, y: number, z: number): Interval {
     const range = this.columns.get(column(x, z))
     const floor = ground(this.h, x, z)
+    if (this.keel) {
+      const base = bottomAt(this.keel, x, z)
+      if (base >= floor) return { floor: abyss, ceiling: Infinity, solid: false }
+      if (!range || (range.min > base && y <= base)) {
+        if (y <= base) return { floor: abyss, ceiling: base, solid: false }
+        return { floor, ceiling: Infinity, solid: y < floor }
+      }
+    }
     if (!range || (range.max < floor && y >= floor)) return { floor, ceiling: Infinity, solid: y < floor }
     const levels = this.levels(x, z)
     let ceiling = Infinity
@@ -341,12 +395,14 @@ export class Mine {
       if (n + 1 >= levels.length || y > levels[n + 1]) return { floor, ceiling, solid: true }
       ceiling = levels[n + 1]
     }
+    if (this.keel) return { floor: abyss, ceiling, solid: false }
     return { floor: ground(this.h, x, z), ceiling: Infinity, solid: true }
   }
   top(x: number, z: number) {
     const surface = ground(this.h, x, z),
       range = this.columns.get(column(x, z))
-    return !range || surface > range.max ? surface : (this.levels(x, z)[0] ?? surface)
+    if (this.keel && bottomAt(this.keel, x, z) >= surface) return abyss
+    return !range || surface > range.max ? surface : (this.levels(x, z)[0] ?? (this.keel ? abyss : surface))
   }
   ray(p: Target, yaw: number, pitch: number, depth: number) {
     const dx = Math.sin(yaw) * Math.cos(pitch),
@@ -374,5 +430,5 @@ export class Mine {
 export const mines = new WeakMap<Float32Array, Mine>()
 export function topSurface(h: Float32Array, x: number, z: number) {
   const mine = mines.get(h)
-  return mine?.columns.size ? mine.top(x, z) : ground(h, x, z)
+  return mine?.columns.size || mine?.keel ? mine.top(x, z) : ground(h, x, z)
 }

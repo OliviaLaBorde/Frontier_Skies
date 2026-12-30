@@ -11,6 +11,17 @@ One unit is one metre. Babylon uses left-handed coordinates, +Y up and +Z north.
 - `src/sim/contacts.ts` uses an 8 m spatial grid for nearby trunk and boulder contacts. Terrain height follows the two triangles of the finest mesh cell. The explorer is kinematic. The aircraft uses the same grid for obstacle checks and a separate Havok body for terrain collision.
 - `src/ui/` and `index.html` implement the native HUD and settings. The menu pauses movement while the scene keeps rendering.
 
+## Floating world variant
+
+- `?world=aether` selects a worker-generated shell in `src/world/island.ts`. The original height field still describes uplands, forests, inland lakes and landmark placement. Seeded rim falloff and satellite masks shape the perimeter. The upper surface and a second field for the lower surface meet at a varying elevation below lake level. WeakMap registration associates the transferred arrays on the main thread. The lower field costs about 4 MiB per active island.
+- `tileData` skips triangles where both fields coincide, reverses lower normals and winding, and supplies the same topology to the nearby Havok mesh. In edited columns, the uncut density is the larger of height above the surface and depth below the underside. The mesher replaces the upper skin, lower skin or both as needed. Half-metre edits still live in sparse blocks. Open air below the rock has no landing surface. The −850 m floor sentinel is below the aircraft limit and pilot recovery threshold.
+- The Peregrine hangar in Join mode samples ceiling clearance over the bay and approach. Four supports bridge the roof to the exterior. Suspended apron and deck records omit ground piers in both model and collision generation. Landing, walking and gates reuse existing controllers. Gravity stays vertical.
+- Existing numeric seeds retain their storage keys. Only the island routes the seed as `aether:<seed>` into each world-specific IndexedDB store. The shared blueprint database is unchanged. World changes use a full page navigation so workers, render resources and physics bodies have one world lifetime.
+
+## Dense scene rendering
+
+Opaque structures precede the terrain and sky. The mirror culls static meshes against the reflected frustum and water plane, with a conservative path for thin instances. It refreshes on motion and at about 20 Hz when stationary, and skips enclosed caves and deep underflight. Eight nearby sources can scatter mist. All 28 steady direct light slots and four transition slots remain available. In Balanced mode `ResolutionBudget` samples unpaused frame intervals, backs off after sustained pressure and restores resolution more slowly. Resizing at the next frame boundary avoids destroying the active WebGPU swap texture before submission. Simulation remains at 90 Hz.
+
 ## World data and streaming
 
 ### Mountain ecology

@@ -192,7 +192,11 @@ function mixer() {
         (0.049 + climate.wind * 0.007 + 0.019 * Math.sin(t * 1.65) + 0.036 * clamp(y / 410) + flow * 0.37),
     )
     set(shore.freq, 840 + 295 * Math.sin(t * 1.47))
-    set(shore.volume, (1 - smooth(1, 11, y)) * (0.124 + 0.072 * Math.sin(t * 2.1) + (p.swimming ? 0.1 : 0)))
+    set(
+      shore.volume,
+      (p.structures.mine?.keel && (y < -2 || y > 11) ? 0 : 1 - smooth(1, 11, y)) *
+        (0.124 + 0.072 * Math.sin(t * 2.1) + (p.swimming ? 0.1 : 0)),
+    )
     const step = Math.floor(p.stride / Math.PI)
     const onFoot = !a.occupied && !p.airborne && p.grounded
     const hit = a.impact > impact + 0.05
@@ -201,7 +205,7 @@ function mixer() {
         onFoot && p.structures.surface(p.x, p.z, p.y - 1.36, true) > p.structures.sample(p.x, p.z, p.y) + 0.07
       const strideGain = (step % 2 ? 0.92 : 1.03) * (0.81 + 0.32 * Math.random())
       const level = hit ? 0.4 + a.impact : steps * strideGain * (!walking ? 0.46 : 0.175 + 0.035 * speed)
-      const sand = p.y < 4.8 && !p.swimming && !deck
+      const sand = p.y > 0 && p.y < 4.8 && !p.swimming && !deck
       const pitch = p.swimming ? 920 : deck ? 216 : sand ? 372 : 285 + listener.shelter * 178
       if (!hit) {
         // Delayed sole noise. Broad and dry on a beach, short on decking.

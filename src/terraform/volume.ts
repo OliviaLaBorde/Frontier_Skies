@@ -51,17 +51,18 @@ export function excavate({ x, z, heights, dx, dz }: Bore) {
   return { ...polygonize(x, z, bottom, heights, density, layers, count), start, end }
 }
 
-export function meshSection({ x, z, bottom, heights, values, layers, surface }: Section) {
+export function meshSection({ x, z, bottom, heights, values, layers, surface, keel, underside }: Section) {
   const density = new Float32Array(values.length)
   for (let j = 0; j < layers; j++) {
     const y = bottom + j * pitch
     for (let i = 0; i < 289; i++) {
       const n = j * 289 + i
       const air = values[n]
-      density[n] = air ? Math.max(y - heights[i], (air - 127.5) / 127.5) : y - heights[i]
+      const host = keel ? Math.max(y - heights[i], keel[i] - y) : y - heights[i]
+      density[n] = air ? Math.max(host, (air - 127.5) / 127.5) : host
     }
   }
-  return { ...polygonize(x, z, bottom, heights, density, layers, 16), surface }
+  return { ...polygonize(x, z, bottom, heights, density, layers, 16, keel), surface, underside }
 }
 function polygonize(
   x: number,
@@ -71,6 +72,7 @@ function polygonize(
   density: Float32Array,
   layers: number,
   count: number,
+  keel?: Float32Array,
 ) {
   const row = count + 1,
     plane = row * row
@@ -91,7 +93,9 @@ function polygonize(
     const t = a === b ? 0 : density[a] / (density[a] - density[b])
     const y = py(a) * (1 - t) + py(b) * t
     const vertex = depth.length
-    depth.push(Math.max(0, heights[a % plane] * (1 - t) + heights[b % plane] * t - y))
+    const upper = heights[a % plane] * (1 - t) + heights[b % plane] * t - y
+    const lower = keel ? y - (keel[a % plane] * (1 - t) + keel[b % plane] * t) : Infinity
+    depth.push(Math.max(0, Math.min(upper, lower)))
     positions.push(px(a) * (1 - t) + px(b) * t, y, pz(a) * (1 - t) + pz(b) * t)
     normals.push(0, 0, 0)
     cache.set(id, vertex)

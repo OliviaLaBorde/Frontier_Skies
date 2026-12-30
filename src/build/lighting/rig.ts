@@ -36,6 +36,7 @@ export type LightFrame = {
   axes: number[]
   spans: number[]
   bounds: number[]
+  hazeSlots: number[]
   end: number
   count: number
 }
@@ -58,6 +59,7 @@ export class LightRig {
     colors: Array(capacity * 4).fill(0),
     axes: Array(capacity * 4).fill(0),
     spans: Array(capacity * 4).fill(0),
+    hazeSlots: Array(8).fill(-1),
     bounds: Array(capacity * 2).fill(0),
     end: 0,
     count: 0,
@@ -254,6 +256,7 @@ export class LightRig {
     if (!dirty) return
     frame.count = count
     frame.end = 0
+    const haze: { slot: number; score: number }[] = []
     for (let i = 0; i < capacity; i++) {
       const s = this.slots[i],
         j = 4 * i
@@ -269,11 +272,20 @@ export class LightRig {
       )
       const fade = t * t * (3 - 2 * t)
       const power = l.watts * Math.abs(weight) * fade * (l.dusk ? solar : 1)
+      // Bound secondary, per-pixel mist scattering independently of surface lighting.
+      const dx = l.x - eye.x,
+        dy = l.y - eye.y,
+        dz = l.z - eye.z
+      const d2 = dx * dx + dy * dy + dz * dz
+      const forward = dx * look.x + dy * look.y + dz * look.z
+      if (power > 0 && d2 < 66 * 66 && forward > -3) haze.push({ slot: i, score: power / (4 + d2) })
       frame.positions.splice(j, 4, l.x, l.y, l.z, l.range)
       frame.colors.splice(j, 4, ...l.tint, l.part.kind === 'warning' ? -power : power)
       frame.axes.splice(j, 4, l.dir.x, l.dir.y, l.dir.z, l.cone)
       frame.spans.splice(j, 4, l.axis.x, l.axis.z, l.halfSpan, l.fill)
     }
+    haze.sort((a, b) => b.score - a.score)
+    for (let i = 0; i < frame.hazeSlots.length; i++) frame.hazeSlots[i] = haze[i]?.slot ?? -1
     // Keep slot numbers stable for cached shadows. A pair of bounds per
     // four slots lets the GPU reject entire groups with two comparisons.
     for (let i = 0; i < frame.end; i += 4) {

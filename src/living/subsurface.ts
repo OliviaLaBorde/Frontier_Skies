@@ -1,3 +1,4 @@
+import { bottomAt } from '../world/island.ts'
 import { column, type Mine } from '../terraform/mine.ts'
 import { ground } from '../world/field.ts'
 import { clamp, smooth } from '../world/noise.ts'
@@ -47,13 +48,17 @@ export class Subsurface {
           wz = z + o.z
         const base = ground(mine.h, wx, wz)
         this.skyline[x + width * z] = base
+        const keel = mine.keel ? bottomAt(mine.keel, wx, wz) : -Infinity
         const roof = mine.skyHeight(2 * wx, 2 * wz, base)
         const range = mine.columns.get(column(wx, wz))
         for (let y = 0; y < height; y++) {
           const wy = y + o.y,
             i = at(x, y, z),
             p = i * 4
-          if (wy >= roof) {
+          if (wy <= keel) {
+            data[p] = 164
+            this.cells[this.used++] = i
+          } else if (wy >= roof) {
             data[p] = data[p + 1] = data[p + 3] = 255
             if (wy < base) this.cells[this.used++] = i
           } else if (
@@ -76,7 +81,11 @@ export class Subsurface {
       const a = 2 * x + (Math.abs(step) === 1 ? Math.sign(step) : 0)
       const b = 2 * y + (Math.abs(step) === layer ? Math.sign(step) : 0)
       const c = 2 * z + (Math.abs(step) === width ? Math.sign(step) : 0)
-      return mine.read(a, b, c) >= 128 || b * 0.5 >= ground(mine.h, a * 0.5, c * 0.5)
+      return (
+        (mine.keel && b * 0.5 <= bottomAt(mine.keel, a * 0.5, c * 0.5)) ||
+        mine.read(a, b, c) >= 128 ||
+        b * 0.5 >= ground(mine.h, a * 0.5, c * 0.5)
+      )
     }
     let end = 0
     for (let j = 0; j < this.used; j++) {

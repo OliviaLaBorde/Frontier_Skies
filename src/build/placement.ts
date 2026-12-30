@@ -1,3 +1,4 @@
+import { abyss, rimApron, rimStart, rimLevel } from '../world/island.ts'
 import { fitting, ceiling, mounted } from './lighting/kit.ts'
 import { fitLight } from './lighting/fit.ts'
 import { column } from '../terraform/mine.ts'
@@ -84,7 +85,7 @@ export function aim(
   const at = (t: number) => ({ x: p.x + dir.x * t, y: p.y + dir.y * t, z: p.z + dir.z * t, distance: t })
   for (let t = 0.08; t < distance; t += 0.16) {
     const a = at(t)
-    if (site.mine?.columns.has(column(a.x, a.z)) && a.y > 0) {
+    if (site.mine?.keel || (site.mine?.columns.has(column(a.x, a.z)) && a.y > 0)) {
       if (site.mine.value(a.x, a.y, a.z) > 0) continue
       if (dir.y > 0.1) {
         const prev = at(Math.max(0, t - 0.16))
@@ -101,7 +102,8 @@ export function aim(
   if (hit || distance < 26) return { ...at(distance), hit, box: hit ? box : undefined }
   // A horizontal aim still gives a usable preview above falling terrain.
   const fallback = at(10)
-  fallback.y = Math.max(0, site.sample(fallback.x, fallback.z, fallback.y))
+  const support = site.sample(fallback.x, fallback.z, fallback.y)
+  fallback.y = site.mine?.keel ? (support <= abyss ? fallback.y : support) : Math.max(0, support)
   return fallback
 }
 
@@ -113,7 +115,7 @@ export function terrainTop(
   level: number,
   triangleRot?: number,
 ) {
-  let high = 0
+  let high = site.mine?.keel ? abyss : 0
   for (let i = -r; i <= r; i++)
     for (let j = -r; j <= r; j++) {
       if (triangleRot !== undefined && j < i) continue
@@ -567,9 +569,13 @@ export function protectedArea(b: Block, player: Explorer, craft: Aircraft) {
     b.y - b.h / 2 < craft.y + 2.06
   )
     return 'Aircraft clearance'
-  if (distanceTo(b, APRON.x, APRON.z) < 5.1 && b.y + b.h / 2 > 74 && b.y - b.h / 2 < 78)
+  const island = player.structures?.mine?.keel
+  const apron = island ? rimApron : APRON,
+    spawn = island ? rimStart : START,
+    level = island ? rimLevel : 74
+  if (distanceTo(b, apron.x, apron.z) < 5.1 && b.y + b.h / 2 > level - 0.1 && b.y - b.h / 2 < level + 4)
     return 'Keep launch site clear'
-  if (distanceTo(b, START.x, START.z) < 1.1 && b.y + b.h / 2 > 74 && b.y - b.h / 2 < 81)
+  if (distanceTo(b, spawn.x, spawn.z) < 1.1 && b.y + b.h / 2 > level - 0.1 && b.y - b.h / 2 < level + 7)
     return 'Keep spawn clear'
   return ''
 }
@@ -600,7 +606,8 @@ export function validate(
     if (!bounds.length) continue
     if (Math.max(Math.abs(p.x), Math.abs(p.z)) + radius(p.kind) > HALF) return 'Beyond region'
     const terrain = site.sample(p.x, p.z, p.y + (ceiling(p.kind) ? -0.04 : 0.22))
-    if (p.y + (incline(p.kind) ? p.rise / 2 : 0) < Math.max(0, terrain) - 0.18) return 'Below surface'
+    if (p.y + (incline(p.kind) ? p.rise / 2 : 0) < Math.max(site.mine?.keel ? abyss + 42 : 0, terrain) - 0.18)
+      return 'Below surface'
     if (footing(p.kind)) {
       if (bounds.some((b) => b.h > 36)) return 'Footings too deep'
       if (
@@ -646,7 +653,7 @@ export function validate(
     for (const b of bounds) {
       for (const f of site.scenery(p.x, p.z, 8))
         if (f.boxes.some((other) => overlap(b, other))) return 'Landmark in footprint'
-      if (site.mine?.columns.size) {
+      if (site.mine?.columns.size || site.mine?.keel) {
         const nx = Math.ceil(b.w),
           nz = Math.ceil(b.d)
         for (let i = 0; i <= nx; i++)
@@ -654,7 +661,7 @@ export function validate(
             const x = b.x + b.w * (i / nx - 0.5),
               z = b.z + b.d * (j / nz - 0.5)
             const low = b.y - b.h * 0.5
-            if (!site.mine.columns.has(column(x, z))) continue
+            if (!site.mine.keel && !site.mine.columns.has(column(x, z))) continue
             const space = site.mine.span(x, low + (ceiling(p.kind) ? 0.035 : 0.24), z)
             if (space.ceiling < b.y + b.h * 0.5 - 0.025 || (space.solid && site.mine.top(x, z) > b.y + 1))
               return 'Rock in footprint'
@@ -689,6 +696,7 @@ export function replacement(old: Part, options: Options): Part | undefined {
   return {
     ...styled(old, options),
     kind: k,
+    ...(old.suspended && k !== old.kind ? { suspended: undefined } : {}),
     ...(old.blind && k !== old.kind ? { blind: undefined } : {}),
     ...(old.angle && k !== old.kind ? { angle: undefined } : {}),
     ...(k === 'number' ? { digit: options.digit ?? 1 } : {}),

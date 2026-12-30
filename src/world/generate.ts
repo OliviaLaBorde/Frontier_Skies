@@ -1,9 +1,10 @@
+import { suspend, rimApron } from './island.ts'
 import { shoreByte, geography, ground, HALF, SIZE, STEP, START, type Region, slope } from './field.ts'
 import { relief } from './relief.ts'
 import { clamp, hash, noise, random, smooth } from './noise.ts'
 import { treeSize, canopyWeight } from './ecology.ts'
 
-export function generate(seed: number): Region {
+export function generate(seed: number, floating = false): Region {
   const heights = new Float32Array(SIZE * SIZE)
   const cover = new Uint8Array(SIZE * SIZE * 4)
   const shape = geography(seed),
@@ -11,13 +12,14 @@ export function generate(seed: number): Region {
   for (let j = 0, k = 0; j < SIZE; j++)
     for (let i = 0; i < SIZE; i++, k++) heights[k] = shape(i * STEP - HALF, j * STEP - HALF)
 
+  const keel = floating ? suspend(heights, seed) : undefined
   const trees: number[] = []
   const rng = random(seed + 735)
   function plant(x: number, z: number, h: number, variant: number, planted = false) {
     x = Math.fround(x)
     z = Math.fround(z)
     const y = ground(heights, x, z)
-    if (y < 2.4) return
+    if (y < 2.4 || (floating && Math.hypot(x - rimApron.x, z - rimApron.z) < 34)) return
     h = treeSize(heights, seed, x, z, y, h)
     if (!h) return
     // Thin existing cohorts without consuming another random draw or
@@ -79,7 +81,7 @@ export function generate(seed: number): Region {
     [69, 65, 12],
   ])
     plant(START.x + dx, START.z + dz, h, rng(), true)
-  return { seed, relief: relief(heights), heights, cover, trees: new Float32Array(trees) }
+  return { seed, keel, relief: relief(heights), heights, cover, trees: new Float32Array(trees) }
 }
 
 // Sweep orthogonal to the dominant sunlight axis. Carry the upstream horizon

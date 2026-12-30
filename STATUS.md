@@ -1,4 +1,40 @@
-# Stage 4.8 checkpoint · Interactive facilities
+# Aether Rift checkpoint · Floating island
+
+Stage 4.8 is preserved in local commit `428d257`. Aether Rift is an optional world in the same build. Kestrel Basin stays the default and keeps its original save keys. Stage 5 and the deferred wildlife pass remain on hold. No push or deployment.
+
+## Try the island
+
+Open [Aether Rift](http://127.0.0.1:5173/?world=aether) or select it under **H → World**. The [field guide](README.md#fly-beneath-aether-rift) covers the flight path, downward limits and building from below. Use **U → Hangar shelf** to mark the underside near X −236, Z −1350. Aim up from Y −244 in free camera. Try **8** for a rock cut or **B → Tab → Peregrine hangar** in Join mode. The shelf is a location, so your first visit starts with bare rock.
+
+[Launch](screenshots/stage49/start.jpg) · [Flight beneath the island](screenshots/stage49/flight.jpg) · [Night sky](screenshots/stage49/night.jpg) · [Suspended bay](screenshots/stage49/hangar.jpg) · [Landing approach](screenshots/stage49/arrival.jpg) · [On deck](screenshots/stage49/parked.jpg)
+
+## Verification
+
+- Node 24 on Windows. All 115 tests pass, including repeated world generation, matching tile edges at all four LODs, fall recovery, an open shaft through a thin slab, save/load of negative layers and resolution hysteresis. Both production builds and the local Pages preview pass.
+- Chrome 159 with a GeForce GTX 1660 Ti. The WebGPU and WebGL 2 island checks board and launch using keys, accelerate real fixed simulation ticks down the south channel and back beneath the rim, then sample a hover. Both measured 60 FPS with 16.8 ms p95 over 120 frames at 1600 × 900. These are brief refresh-limited samples.
+- The browser check uses free-camera poses for the atlas, upward excavation and construction. It loads the resulting local save, stages the aircraft 26 m from the bay, flies in using precision controls, lands, exits and reboards. Switching to Kestrel via settings confirms an independent construction and excavation save. The test uses fresh browser profiles.
+- Facilities checks pass on both backends, including daytime and nighttime mirror probes, interaction, storage and reload. The separate WebGPU lighting check passed after adding the Babylon frustum module to the Vite startup dependencies. All 16 lights stayed active on a turn. Mean brightness behind a closed door matched the dark reference at 10.8 and rose to 70.3 with the door open.
+
+## Dense outposts
+
+Run `npm.cmd run bench:dense -- native` and `npm.cmd run bench:dense` separately. The fixture places ten furnished buildings and 65 additional lamps near the lake, then adds 35 lamps in an enclosed excavation. There are 700 pieces and 105 powered fixtures at the lake, 735 pieces and 140 powered fixtures in total. The synthetic load deliberately bypasses placement constraints. These results do not measure the player's personal save. Each row uses 150 browser frame intervals at 2560 × 1440 in WebGPU Balanced.
+
+| View | Fixed native FPS | Adaptive FPS | Adaptive buffer | Adaptive p95 |
+| --- | ---: | ---: | --- | ---: |
+| Inside retreat, panning | 56.2 | 56.2 | 2560 × 1440 | 33.3 ms |
+| Cave, first pan | 36.6 | 56.2 | 1945 × 1094 | 33.3 ms |
+| Cave, second pan | 38.1 | 58.4 | 1945 × 1094 | 16.8 ms |
+
+Earlier in development the stationary interior measured 39 FPS, and the unoptimized cave measured about 29 FPS. One intermediate run also showed severe multi-frame stalls that did not consistently reproduce. Renderer scheduling, scene content, GPU load and display refresh can all affect these short samples. The measurements exclude input latency.
+
+## Limits and next review
+
+- The island has a finite flight perimeter and a lower flight stop at −806 m. The cloud deck is visual. The upper terrain still uses familiar plants and facilities. The ringed planet and emissive fissures are procedural visuals. There is no simulation of planetary orbits, flowing water or mineral extraction.
+- The deck remains horizontal under normal gravity. Hanging bays need a broad roof with four anchors and a clear approach. Terrain edits still protect the full horizontal footprint of an outpost. Backfill restores the original shell. Partial cuts, through shafts and steep cliff seams warrant additional user testing.
+- The adaptive option lowers internal resolution during sustained load. Try the same crowded save on its original browser origin with **F3**, switching **H → Balanced resolution** between Native and Adaptive. The next targeted investigation is frame pacing on that exact layout, particularly while walking between lit structures and entering or leaving caves. Continue to hold Stage 5 for approval.
+
+<details>
+<summary>Stage 4.8 · Interactive facilities</summary>
 
 Stage 4.6F was already committed as `9b56084`. Stage 4.8 is a separate local checkpoint awaiting review. No push or live deployment was performed in this pass. See [deployment and verification](README.md#github-pages). Wildlife is [deferred](ROADMAP.md#47--wildlife-and-environmental-detail--deferred) until the theme is chosen. The mountains and world bounds remain unchanged. Stage 5 has not started.
 
@@ -31,6 +67,8 @@ These are short browser frame intervals. Sustained 60 FPS across the region rema
 ## Limits and review
 
 Seating is a temporary camera pose. Rest skips climate time while physics stays parked. Only the last explicit wake hour is retained across sessions. The atlas and panels pause the simulation. [Storage](screenshots/stage48/storage.jpg) accepts collected samples and named case labels. It does not consume building supplies. Gate clearance assumes constant aircraft velocity during travel. Before the next stage, review the shore near any custom terrain edits, the cabin interactions and the new step mix.
+
+</details>
 
 <details>
 <summary>Approved checkpoint · 4.6F creative tools and blueprints</summary>

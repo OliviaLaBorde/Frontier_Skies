@@ -1,3 +1,4 @@
+import { keels } from './world/island'
 import { Subsurface } from './living/subsurface'
 import { caveMeshes } from './terraform/patches'
 import './ui/style.css'
@@ -16,6 +17,7 @@ import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation'
+import { ResolutionBudget } from './render/response'
 import { graphics } from './render/engine'
 import { environment, presets, type Quality } from './render/environment'
 import { DEFAULT_SEED, type Region } from './world/field'
@@ -30,7 +32,7 @@ import { flightBody } from './flight/body'
 import { Aircraft, PEREGRINE } from './flight/aircraft'
 import { flightView } from './flight/view'
 
-function regionData(seed: number): Promise<Region> {
+function regionData(seed: number, floating: boolean): Promise<Region> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./world/worker.ts', import.meta.url), { type: 'module' })
     worker.onmessage = (e) => {
@@ -41,20 +43,36 @@ function regionData(seed: number): Promise<Region> {
       worker.terminate()
       reject(new Error(e.message))
     }
-    worker.postMessage(seed)
+    worker.postMessage({ seed, floating })
   })
 }
 
 async function start() {
   const url = new URLSearchParams(location.search)
   const seed = Number(url.get('seed') ?? DEFAULT_SEED) | 0
+  const floating = url.get('world') === 'aether'
+  const saveKey = floating ? 'aether:' + seed : seed
+  const world = document.querySelector<HTMLSelectElement>('#world')!
+  world.value = floating ? 'aether' : 'kestrel'
+  world.onchange = () => {
+    const dest = new URL(location.href)
+    dest.searchParams.set('world', world.value)
+    location.assign(dest)
+  }
+  if (floating) {
+    document.title = 'Frontier Skies · Aether Rift'
+    element('#world-name').textContent = 'Aether Rift'
+    element('#progress').textContent = 'Surveying Aether Rift'
+    element('#game').setAttribute('aria-label', 'Explore Aether Rift')
+  }
   const [engine, region, hk] = await Promise.all([
     graphics(element('#game'), url.get('renderer') === 'webgl'),
-    regionData(seed),
+    regionData(seed, floating),
     Havok({ locateFile: () => wasmURL }),
   ])
   element('#progress').textContent = 'Growing the forest'
-  const store = await openEarth(region.heights, seed)
+  if (region.keel) keels.set(region.heights, region.keel)
+  const store = await openEarth(region.heights, saveKey)
   if (store.earth.offsets.size) refreshRelief(region)
   const cavern = new Subsurface(store.mine)
   const scene = new Scene(engine)
@@ -76,13 +94,13 @@ async function start() {
   const aircraft = new Aircraft(PEREGRINE, region.heights, body, player.contacts)
   const view = flightView(scene, camera, env, aircraft)
   const audio = sound(aircraft, player)
-  const build = await builder(scene, camera, env, player, aircraft, region.seed, audio.construction)
+  const build = await builder(scene, camera, env, player, aircraft, saveKey, audio.construction)
   const baseline = { ...region, heights: store.earth.original }
   const sites = installSites(scene, baseline, player.structures, build)
   region.trees = baseline.trees
   env.beacon(sites.find((s) => s.lamp)?.lamp)
   body.sync(player.structures)
-  const book = await openJournal(seed, sites)
+  const book = await openJournal(saveKey, sites)
   const plants = vegetation(scene, region, env, player.contacts, store.earth.original, store.landscape)
   let quality: Quality = 'balanced'
   const requested = Number(url.get('hour') ?? book.restHour ?? 15.75)
@@ -93,8 +111,33 @@ async function start() {
   if (rate && ['0', '6', '24', '48'].includes(rate)) climate.dayMinutes = Number(rate)
   const dust = caveAir(scene, player.structures, cavern, seed, audio.drip)
   const rain = rainField(scene, player.structures)
+  const budget = new ResolutionBudget()
+  const resolution = element<HTMLSelectElement>('#resolution')
+  try {
+    if (localStorage.getItem('frontier.resolution') === 'native') resolution.value = 'native'
+  } catch {
+    /* Browsing with storage disabled. */
+  }
+  let pendingScale: number | undefined
+  function scaleScene(scale: number) {
+    engine.setHardwareScalingLevel(1 / scale)
+    engine.resize()
+  }
+  resolution.onchange = () => {
+    try {
+      localStorage.setItem('frontier.resolution', resolution.value)
+    } catch {
+      /* Session only. */
+    }
+    budget.reset()
+    pendingScale = undefined
+    if (quality === 'balanced') scaleScene(1)
+  }
   function settings(q: Quality) {
     if (q !== quality) {
+      budget.reset()
+      pendingScale = undefined
+      resolution.disabled = q !== 'balanced'
       quality = q
       env.setQuality(q)
     }
@@ -149,6 +192,12 @@ async function start() {
     first = true
   element('#progress').textContent = 'Preparing the light'
   function frame() {
+    // A resize invalidates the WebGPU canvas texture. Wait until the
+    // previous frame has been submitted, before acquiring the next one.
+    if (pendingScale !== undefined) {
+      scaleScene(pendingScale)
+      pendingScale = undefined
+    }
     const now = performance.now(),
       ms = now - last
     last = now
@@ -199,7 +248,11 @@ async function start() {
       )
     }
     rain(camera.position, climate, night, aircraft.occupied && aircraft.cockpit && !aircraft.survey, cavern)
-    env.update(climate.seconds, changed || first || aircraft.occupied || edited)
+    env.update(
+      climate.seconds,
+      changed || first || aircraft.occupied || edited,
+      cavern.active && cavern.listener.roofed && cavern.listener.sky < 0.01 && cavern.listener.shelter > 0.99,
+    )
     first = false
     scene.render()
     ui.update(cavern.listener.shelter > 0.65)
@@ -208,8 +261,24 @@ async function start() {
     frames++
     period += ms
     if (period > 450) {
+      if (
+        !ui.paused &&
+        !document.hidden &&
+        period < 1400 &&
+        quality === 'balanced' &&
+        resolution.value === 'auto' &&
+        (build.count >= 48 || cavern.active || budget.scale < 1)
+      ) {
+        const next = budget.sample(period / 1000, frames)
+        if (next) pendingScale = next
+      }
       ui.diag.textContent = [
-        renderer + '   ' + engine.getRenderWidth() + ' × ' + engine.getRenderHeight(),
+        renderer +
+          '   ' +
+          engine.getRenderWidth() +
+          ' × ' +
+          engine.getRenderHeight() +
+          (budget.scale < 1 ? ' · Auto ' + Math.round(100 * budget.scale) + '%' : ''),
         ((frames * 1000) / period).toFixed(1) + ' FPS   ' + (period / frames).toFixed(2) + ' ms',
         'XYZ    ' +
           (aircraft.occupied ? [aircraft.x, aircraft.y, aircraft.z] : [player.x, player.y, player.z])
@@ -246,7 +315,12 @@ async function start() {
         'Lights       ' + build.lights,
         'Landmarks   ' + book.visited.size + ' / ' + sites.length + '  Samples ' + book.samples.size,
         climate.reading + ' to ' + climate.bearing + '°',
-        aircraft.occupied ? 'XV-7   ' + aircraft.status + '  ' + aircraft.agl.toFixed(1) + ' m AGL' : '',
+        aircraft.occupied
+          ? 'XV-7   ' +
+            aircraft.status +
+            '  ' +
+            (aircraft.hazard === 'Open sky' ? 'Open sky' : aircraft.agl.toFixed(1) + ' m AGL')
+          : '',
       ].join('\n')
       frames = period = 0
     }

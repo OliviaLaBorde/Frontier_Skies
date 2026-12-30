@@ -23,6 +23,24 @@ Open [Frontier Skies](http://127.0.0.1:5173/) on the same machine. Click **Click
 - [Try a different seed at sunrise](http://127.0.0.1:5173/?seed=1618&hour=7). The default seed is `71403`. Hours use decimal local scene time from 0 to 24. [Start at night](http://127.0.0.1:5173/?hour=22.5) or press **N** in the game.
 - `npm.cmd run build` checks types and builds `dist/`. Run `npm.cmd run preview` for a local production preview. Serve from the site root over localhost or HTTPS. Opening the HTML file directly does not support the worker and module loading.
 
+## Fly beneath Aether Rift
+
+Open [Aether Rift locally](http://127.0.0.1:5173/?world=aether) or press **H → World → Aether Rift**. Changing worlds reloads the page. Wait for saves to finish first. Kestrel Basin remains the default. Terrain, rock cuts, paint, removed objects, outposts and field notes are separate for each world and seed. The blueprint library and control preferences are shared.
+
+![The Peregrine under Aether Rift](screenshots/stage49/flight.jpg)
+
+1. Click the scene, **E** to board, **M** for Relaxed if needed. Lift with **Space**. Fly south using **W** past the rim, brake with **X** near Z −1540 and descend with **Shift**. Stop before the small satellite rocks. The dash on the radar altimeter indicates open sky below the skids.
+2. At about −540 m ASL, turn north and fly under the island. Watch for low rock spires. Try **N** for the night view and **L** for the searchlight. The aircraft stops descending at −806 m. **R** outside editing resets you and the aircraft to the launch pad.
+3. To build, press **R** then **F** for free camera. In **U → Hangar shelf**, select the shelf in the field notes and resume. Fly south beyond the rim, descend with **Q** and follow the marker from below. Use **Space** to rise near X −236, Y −244, Z −1350. **F3** shows coordinates. The shelf is about 21 m overhead there.
+4. Aim straight up. Press **8** to excavate or **B → Tab** and search for **Peregrine hangar**. With **Join** selected, find a broad ceiling within 26 m. Look for **Suspended hangar · Roof anchors** and place with **Enter**. The roof hangs on four columns and the deck stays level. A new bay faces south at zero rotation. Dig before placing structures, since outposts protect their footprint.
+5. Return in the aircraft from the south. Use **K** if the gate is shut, hold **Q** for precision, move over the deck, **G** to land and **E** to step out. Press **U** to set a waypoint on the hangar marker.
+
+[Field atlas](screenshots/stage49/region.jpg) · [South rim](screenshots/stage49/rim.jpg) · [Mineral veins at night](screenshots/stage49/night.jpg) · [Shelf waypoint](screenshots/stage49/atlas.jpg) · [Approach](screenshots/stage49/arrival.jpg)
+
+### Dense outposts
+
+**H → Balanced resolution** defaults to Adaptive. Sustained slow frames near construction or in an active cave can lower the internal scene resolution to 87%, 76% or 68%. The HUD stays sharp. **F3** shows the actual render dimensions and any reduction. Select **Native** to keep full resolution. Economy and Ultra have their own fixed scales.
+
 ## GitHub Pages
 
 Pushing to `main` starts [Publish Frontier Skies](.github/workflows/pages.yml). GitHub Actions installs the locked dependencies on Node 24, runs the tests, builds with the project path `/Frontier_Skies/` and deploys only `dist/`. In GitHub Desktop use **Push origin** after committing. A failed test or build keeps the previous deployment live. The original Stage 4.6C source is tagged `stage-4.6c`.
@@ -144,7 +162,7 @@ Move away from the aircraft and find a steep hillside, or use **T → 2** to dig
 | Esc · T | Cancel the current stroke if safe or leave the tool |
 | F3 | Check excavation blocks, mesh updates, overhead cover, skylight and shelter near a cut |
 
-Backfill restores excavated material within the original or sculpted hillside. Step clear before filling or undoing a cut. Small bores can be too tight to enter. The free camera can inspect them. If you return to foot where there is too little headroom, you reappear on the upper surface. Lake level is the lower limit. Spawn, landmarks, parked aircraft and outposts reserve their footprints even when digging below them.
+Backfill restores excavated material within the original or sculpted hillside. Step clear before filling or undoing a cut. Small bores can be too tight to enter. The free camera can inspect them. If you return to foot where there is too little headroom, you reappear on the upper surface. Lake level limits excavation in Kestrel Basin. In Aether Rift, you can also cut upward through the underside. Spawn, landmarks, parked aircraft and outposts reserve their footprints even when digging below them.
 
 Release to save. Wait for **Saved locally**, then use the same browser profile, host, port and seed when you return. The pilot resets on reload, so mark your entrance with an atlas pin or lights. **Restore** in the surface palette leaves excavation data alone.
 
@@ -311,7 +329,7 @@ Press **M** at any time or choose **Flight controls → Relaxed** in **H**. Clas
 
 [Moonlit flight](screenshots/stage2/night-flight.jpg) · [Cockpit](screenshots/stage2/night-cockpit.jpg) · [Hillside landing](screenshots/stage2/slope-day.jpg)
 
-## First flight
+## First flight in Kestrel Basin
 
 1. Click the landscape and press **E** to board. Hold **Space** for about three seconds to clear the trees. Release to hover. **V** switches between the chase view and cockpit.
 2. Hold **W** along the initial 066° heading. Look for the large golden meadow just beyond the forest, about 1.1 km from takeoff. Release **W** and hold **X** as you approach its near edge. Allow roughly 100 m to stop from full speed in Classic and 40 m in Relaxed.
@@ -381,7 +399,11 @@ npm.cmd run smoke:infrastructure
 npm.cmd run smoke:lighting
 npm.cmd run smoke:creative
 npm.cmd run smoke:facilities
+npm.cmd run smoke:island
+npm.cmd run bench:dense
 ```
+
+The island smoke test exercises both renderers. It accelerates fixed physics ticks for the long descent and stages a separate approach to a saved suspended hangar. The dense benchmark uses an isolated 2560 × 1440 WebGPU profile, 10 furnished assemblies, additional lamps and a carved room. Append `-- native` to compare fixed resolution. Record the actual buffer dimensions alongside each frame sample.
 
 The lighting check places fixtures through the catalogue, previews and cancels a tint, links and reloads a circuit, operates the switch on foot and checks dawn and dusk. It compares lit and unlit hangar frames and samples the light reaching the far side of a door. Append `-- gpu` or `-- gl` to test a single renderer.
 

@@ -71,7 +71,7 @@
       <footer>
         <div id="location">
           <small><b></b><span id="mode">On foot</span></small
-          ><strong>Kestrel Basin</strong
+          ><strong id="world-name">Kestrel Basin</strong
           ><span class="alt"
             ><svg viewBox="0 0 24 24"><path d="M2 19 11 4l5 8 2-3 5 10ZM8 9l3 2 2-2" /></svg
             ><span id="altitude"></span
@@ -96,10 +96,22 @@
         <button id="close" aria-label="Close">×</button>
       </div>
       <label
+        >World<select id="world">
+          <option value="kestrel">Kestrel Basin</option>
+          <option value="aether">Aether Rift · Floating island</option>
+        </select></label
+      >
+      <label
         >Graphics<select id="quality">
           <option value="economy">Economy</option>
           <option value="balanced" selected>Balanced</option>
           <option value="ultra">Ultra</option>
+        </select></label
+      >
+      <label
+        >Balanced resolution<select id="resolution">
+          <option value="auto">Adaptive</option>
+          <option value="native">Native</option>
         </select></label
       >
       <label for="sun">Time of day<output></output></label>

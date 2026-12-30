@@ -31,7 +31,10 @@ export async function caveMeshes(
     for (const [id, data] of results) {
       const previous = meshes.get(id)
       if (!data && !previous) continue
-      if (!!mine.installed.get(id)?.surface !== !!data?.surface) {
+      if (
+        !!mine.installed.get(id)?.surface !== !!data?.surface ||
+        !!mine.installed.get(id)?.underside !== !!data?.underside
+      ) {
         const { x, z } = origin(id)
         include(bounds, x, z)
         include(bounds, x + 8, z + 8)

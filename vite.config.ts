@@ -17,6 +17,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       '@babylonjs/core/Meshes/Builders/linesBuilder',
+      '@babylonjs/core/Maths/math.frustum',
       '@babylonjs/core/Engines/constants',
       '@babylonjs/core/Materials/Textures/rawTexture3D',
     ],

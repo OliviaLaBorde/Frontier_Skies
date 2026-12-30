@@ -1,5 +1,9 @@
 # Assets and licensing
 
+## Aether Rift
+
+The ringed planet, cloud deck, luminous fractures, satellite terrain and underside are original procedural effects and geometry. The suspended bay reuses the existing Peregrine hangar and structural kit. Rock detail uses the terrain textures below. No additional downloads or third-party licenses.
+
 ## Terrain and bark
 
 All six local files in `public/textures/` are 1K diffuse JPEGs from Poly Haven, released under [CC0 1.0](https://polyhaven.com/license). The game applies its own tint, scale, layering and lighting. It makes no runtime requests to Poly Haven.

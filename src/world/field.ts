@@ -16,6 +16,7 @@ export const APRON = {
 export type Region = {
   seed: number
   relief: Uint8Array
+  keel?: Float32Array
   heights: Float32Array
   cover: Uint8Array
   trees: Float32Array

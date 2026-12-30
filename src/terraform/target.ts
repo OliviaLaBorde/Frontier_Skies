@@ -1,3 +1,4 @@
+import { rimStart, rimApron } from '../world/island.ts'
 import type { Explorer } from '../sim/explorer.ts'
 import type { Aircraft } from '../flight/aircraft.ts'
 import { APRON, HALF, START, ground } from '../world/field.ts'
@@ -21,13 +22,16 @@ export function aim(p: Explorer, snap: boolean): Target | undefined {
     const round = (n: number) => (snap ? Math.round(n / 4) * 4 : n)
     const x = round(p.x + b * dx),
       z = round(p.z + b * dz)
-    return { x, y: ground(p.heights, x, z), z }
+    const y = ground(p.heights, x, z)
+    const keel = p.structures?.mine?.keel
+    if (keel && ground(keel, x, z) >= y) return
+    return { x, y, z }
   }
 }
 // Reserve a one-sample interpolation margin at the foot of existing structures.
 // History checks only changed points so a new build beside a long stroke won't lock undo.
 export function protect(p: Explorer, craft: Aircraft, b: Bounds, change?: Change) {
-  if (Math.max(-b.x0, b.x1, -b.z0, b.z1) >= HALF - 1) return 'Outside Kestrel Basin'
+  if (Math.max(-b.x0, b.x1, -b.z0, b.z1) >= HALF - 1) return 'Outside the region'
   function hits(x: number, z: number, w: number, d = w) {
     if (!overlaps(b, x, z, Math.max(w, d))) return false
     if (!change) return x + w >= b.x0 && x - w <= b.x1 && z + d >= b.z0 && z - d <= b.z1
@@ -38,7 +42,9 @@ export function protect(p: Explorer, craft: Aircraft, b: Bounds, change?: Change
     return false
   }
   if (hits(craft.x, craft.z, 6)) return 'Parked aircraft'
-  if (hits(APRON.x, APRON.z, 6) || hits(START.x, START.z, 1.5)) return 'Protected launch site'
+  const apron = p.structures.mine?.keel ? rimApron : APRON,
+    spawn = p.structures.mine?.keel ? rimStart : START
+  if (hits(apron.x, apron.z, 6) || hits(spawn.x, spawn.z, 1.5)) return 'Protected launch site'
   const x = (b.x0 + b.x1) * 0.5,
     z = (b.z0 + b.z1) * 0.5,
     r = Math.max(b.x1 - x, b.z1 - z) + 2

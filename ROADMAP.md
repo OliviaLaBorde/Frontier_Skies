@@ -17,7 +17,8 @@
 | 4.6D · Infrastructure | VTOL hangars, landing aids and underground architecture | Approved |
 | 4.6E · Lighting | Fixtures, local controls, switches and groups | Approved |
 | 4.6F · Creative tools | Precise placement, selection and reusable blueprints | Approved |
-| 4.8 · Interactive facilities | Functional interiors, instruments, remote controls, forest and shoreline detail | Implemented · awaiting review |
+| 4.8 · Interactive facilities | Functional interiors, instruments, remote controls, forest and shoreline detail | Committed locally |
+| Aether Rift · Floating island | Separate playable world, underside flight and excavation, suspended hangars, dense outpost performance | Implemented · awaiting review |
 | 5 · Optimization and polish | Profiling, streaming, controls, saves, usability and final visual polish | Awaiting authorization |
 
 The free camera remains a separate inspection tool. Keep a separate authorization checkpoint after every stage.
@@ -88,6 +89,13 @@ The [field guide](README.md#use-an-outpost) covers seats, beds, stowage, adjusta
 
 This pass also thins dense forests, adds four conifer profiles, varies and softens footsteps, excludes submerged rocks from reflections and blends the lake bed into a wet, moving shoreline. The mountain boundary is unchanged.
 
+## Aether Rift · Floating island
+
+- Provide a separate seeded world with a traversable rim, smaller satellite islands, a ringed planet, an animated cloud deck and mineral veins visible at night. Preserve Kestrel Basin and existing save keys.
+- Support real flight past the cliff and beneath the surface, flight clearance, downward recovery, two-sided excavation, suspended hangars and a field atlas waypoint for a broad overhang. Verify a landing, disembarkation and reload.
+- Reproduce dense outpost slowdowns with a repeatable test scene. Improve opaque drawing order, reflection cost and light scattering. Add optional adaptive resolution without changing the simulation clock.
+- Review the [flight route](README.md#fly-beneath-aether-rift), underside construction and dense-scene responsiveness before authorizing Stage 5.
+
 ## 5 · Optimization and polish
 
 Profile CPU, GPU, streaming, memory, draw calls, LOD and worst frame times on both renderers. Improve loading, quality presets, controller support, remapping, save management, flight, walking, building and minimal UI. Revisit all three reference builds and document remaining limits against the 60 FPS target.
@@ -97,7 +105,7 @@ Profile CPU, GPU, streaming, memory, draw calls, LOD and worst frame times on bo
 - Water — terrain-following rivers and streams, waterfalls, larger waves, docks, floating platforms, swimming and underwater exploration. Resolve how excavations, dams and terrain edits affect flow first.
 - Regional diversity — expand beyond Kestrel Basin with snowfields, autumn woods, temperate rainforest, rocky coasts, dry canyons, volcanic regions and wetlands, keeping existing seeds intact.
 - Photography — hide HUD, compose with free camera, field of view, depth of field and exposure, preview weather and time, capture high-resolution images and restore the original play state.
-- World boundary study — consider an optional island layout with coastal cliffs, coves, a flyable offshore margin, distant ocean and a gentle turn-back. A suspended island would also need an underside and rules for excavations and flight beneath the terrain. Keep the current basin available to protect saved builds.
+- Aether Rift — develop an original ecology, hanging root systems, rare crystalline formations, updrafts and connected satellite archipelagos. Explore larger flight margins and atmospheric turn-back cues. Keep a separate ocean-island option for a future coastal world.
 
 ### 4.7 · Wildlife and environmental detail · Deferred
 

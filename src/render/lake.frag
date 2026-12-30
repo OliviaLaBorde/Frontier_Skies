@@ -21,6 +21,9 @@ float bankDepth(vec2 p){
   return max(0.,(128.-255.*h)/16.);
 }
 void main(){
+  #ifdef AETHER
+  float shoreHeight=land(pos).r;
+  #endif
   vec3 ray=pos-eye;
   float dist=length(ray);
   vec3 d=normalize(ray);
@@ -83,5 +86,8 @@ void main(){
   // Blend over the actual bed, including submerged rocks. Keep the depth
   // write so glass, brush overlays and construction guides sort normally.
   float opacity=eye.y<0.?1.:smoothstep(.0,.66,depth);
+  #ifdef AETHER
+  if(!basin(pos.xz)||eye.y< -64.||shoreHeight>.54)discard;
+  #endif
   gl_FragColor=vec4(color,max(opacity,sat(fringe*.53+spray)*smoothstep(.0,.08,depth)));
 }

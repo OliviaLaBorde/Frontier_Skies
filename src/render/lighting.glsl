@@ -1,3 +1,8 @@
+#ifdef AETHER
+bool basin(vec2 coord){
+  return length(coord)<940. || length(coord-vec2(1120.,-693.))<260.;
+}
+#endif
 uniform vec4 beacon;
 uniform vec3 sweep;
 uniform vec4 skyState; // Overcast, precipitation, ground fog, surface wetness
@@ -12,6 +17,7 @@ uniform vec4 workAxes[32];
 uniform vec4 workSpans[32];
 uniform sampler2D lampDepth;
 uniform vec4 workBounds[16];
+uniform vec4 hazeSlots[2];
 uniform float litSite;
 uniform vec3 eye;
 uniform vec3 sun;
@@ -270,8 +276,9 @@ vec3 atmosphere(vec3 col,vec3 p){
   scatterLights=scatterLights||(caveOrigin.w>.5&&caveEye.x>.06);
   #endif
   if(litSite>.5&&mirrorPass<.5&&scatterLights){
-    for(int i=0;i<32;i++){
-      if(float(i)>=litSite)break;
+    for(int j=0;j<8;j++){
+      int i=int(hazeSlots[j/4][j%4]);
+      if(i<0)break;
       col+=fixtureHaze(i,dir,d);
     }
   }

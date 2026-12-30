@@ -28,6 +28,10 @@ void main(){
   vec2 xz=surface.rg*2.-1.;
   vec3 detailed=vec3(xz.x,sqrt(max(.0,1.-dot(xz,xz))),xz.y);
   vec3 n=normalize(mix(N,detailed,.88*inside*surface.a*(1.-smoothstep(.0,.09,excavation))));
+  #ifdef AETHER
+  float exposed=1.-smoothstep(-94.,17.,h+14.*noise2(uv*.017));
+  n=normalize(mix(n,N,exposed));
+  #endif
   if(brushStart.z>0. && mirrorPass<.5){
     float influence=1.-smoothstep(1.35,1.8,length(uv-brushStart.xy)/brushStart.z);
     n=normalize(mix(n,N,influence));
@@ -181,6 +185,9 @@ void main(){
   color+=weatherColor()*wet*.17*pow(1.-sat(dot(normalize(eye-pos),n)),4.)*(1.-cliffMask);
   // Follow the real terrain triangles with a moving, broken capillary line.
   float shoreFade=(1.-smoothstep(48.,171.,dist))*(1.-smoothstep(.18,.29,abs(h)))*(1.-enclosed);
+  #ifdef AETHER
+  if(!basin(uv))shoreFade=0.;
+  #endif
   float lace=noise2(uv*10.+.57*clockTime+fine);
   float edge=h-swash+.057*(fine-.5)+.022*(lace-.5);
   float crest=(1.-smoothstep(.002,.031+fwidth(h),abs(edge)))*smoothstep(.13,.79,lace+.24*drift.y);
@@ -188,6 +195,22 @@ void main(){
   color=mix(color,vec3(.36,.49,.53)*exposureTint(),shoreFade*film*.36);
   color=mix(color,vec3(.84,.88,.82)*exposureTint(),shoreFade*crest*.71);
   color*=.84+.16*smoothstep(-.15,1.,h);
+  #ifdef AETHER
+  // Dark columnar stone and fine luminous fractures on the lower mantle.
+  {
+    vec2 faultUV=vec2(uv.x*.52+uv.y*.41+h*.23,h*.79-uv.x*.31+uv.y*.17);
+    float fissure=noise2(faultUV*.017)+.55*noise2(faultUV*.039)+.18*noise2(faultUV*.103);
+    float beds=sin(h*.064+uv.x*.029+uv.y*.012+plates.r*4.+fissure*6.);
+    float veins=abs(beds+.37+.37*(rock.r-.5));
+    float mineral=smoothstep(.89,1.26,fissure*.89+plates.r*.48+fine*.13);
+    float edge=1.-smoothstep(.0,.052+min(.14,fwidth(veins)),veins);
+    float sheen=.26+.51*max(0.,-N.y)+.54*max(0.,dot(N,sun));
+    vec3 wall=rock*mix(vec3(.39,.49,.64),vec3(.89,.68,.65),smoothstep(-.3,.8,beds))*(.71+plates.r);
+    vec3 fill=vec3(.58,.79,1.)*sheen*mix(1.,.126,darkness);
+    color=mix(color,wall*(fill+localLight)+vec3(.077,.93,.93)*min(1.,mineral*mineral*(edge+.105/(.11+veins)))*(.71+.29*darkness),exposed*(1.-smoothstep(.02,2.4,excavation)));
+  }
+  if(basin(eye.xz) && eye.y> -64. && land(eye).r<.51)
+  #endif
   if(eye.y<0. && mirrorPass<.5)color=mix(vec3(.065,.24,.255),color,exp(-dist*.062));
   color=atmosphere(color,pos);
   if(brushStart.z>0. && mirrorPass<.5)color=overlay(color,uv,h);

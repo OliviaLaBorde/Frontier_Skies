@@ -1,3 +1,4 @@
+import { abyss, lakeBasin, rimApron } from '../world/island.ts'
 import { APRON, HALF, ground } from '../world/field.ts'
 import { clamp } from '../world/noise.ts'
 import { DT, type Explorer } from '../sim/explorer.ts'
@@ -119,7 +120,7 @@ export class Aircraft implements Motion {
           : 'Flight'
   }
   reset() {
-    Object.assign(this, APRON)
+    Object.assign(this, this.contacts.structures?.mine?.keel ? rimApron : APRON)
     this.aimYaw = this.yaw
     this.vx = this.vy = this.vz = this.pitch = this.roll = this.pitchRate = this.rollRate = this.yawRate = 0
     this.lookX = this.lookY = this.messageTime = this.impact = this.thrust = 0
@@ -162,7 +163,10 @@ export class Aircraft implements Motion {
           if (p.structures.occupied(x, y, z)) continue
           const space = p.structures.mine?.span(x, y + 0.25, z)
           if (space && (space.solid || space.ceiling < y + 1.94)) continue
-          let clear = y > 0 && Math.abs(y - this.groundY) < 3.9 && Math.max(Math.abs(x), Math.abs(z)) < HALF
+          let clear =
+            (y > 0 || (!!p.structures.mine?.keel && y > abyss + 1)) &&
+            Math.abs(y - this.groundY) < 3.9 &&
+            Math.max(Math.abs(x), Math.abs(z)) < HALF
           this.contacts.nearby(x, z, (o) => {
             if (o.y < y + 2 && o.y + o.height > y + 0.14 && Math.hypot(o.x - x, o.z - z) < o.radius + 0.52)
               clear = false
@@ -211,9 +215,14 @@ export class Aircraft implements Motion {
   }
   terrain() {
     const { track, wheelbase, gear } = this.config
+    const island = this.contacts.structures?.mine?.keel
+    const water =
+      !island || (this.y > -65 && lakeBasin(this.x, this.z) && ground(this.heights, this.x, this.z) < 0.1)
     const sample = (a: number, b: number) => {
       const [x, z] = this.local(a, b)
-      return this.contacts.structures?.surface(x, z, this.y + 0.6) ?? ground(this.heights, x, z)
+      const support = this.contacts.structures?.surface(x, z, this.y + 0.6) ?? ground(this.heights, x, z)
+      // A skid grazing a cliff from beneath must not snap to the mountaintop.
+      return island && support > this.y + 3 && this.y < -60 ? abyss : support
     }
     const fl = sample(-track, wheelbase),
       fr = sample(track, wheelbase),
@@ -232,16 +241,20 @@ export class Aircraft implements Motion {
     const twist = Math.abs(fl + br - fr - bl) * 0.25
     const lift = Math.max(twist, bump(track, 0), bump(-track, 0), bump(0, 0) - 0.34)
     this.supportY =
-      Math.max(0, this.groundY) + gear * Math.hypot(1, Math.min(0.58, grade)) + Math.min(0.55, lift)
+      Math.max(water ? 0 : abyss, this.groundY) +
+      gear * Math.hypot(1, Math.min(0.58, grade)) +
+      Math.min(0.55, lift)
     this.agl = Math.max(0, this.y - this.supportY)
     this.hazard =
-      Math.min(fl, fr, bl, br) < 0.08
-        ? 'Water'
-        : grade > 0.58
-          ? 'Steep terrain'
-          : lift > 0.55
-            ? 'Uneven terrain'
-            : ''
+      island && Math.min(fl, fr, bl, br) <= abyss + 0.1
+        ? 'Open sky'
+        : water && Math.min(fl, fr, bl, br) < 0.08
+          ? 'Water'
+          : grade > 0.58
+            ? 'Steep terrain'
+            : lift > 0.55
+              ? 'Uneven terrain'
+              : ''
     if (!this.hazard) {
       for (const side of [-1, 1])
         for (const end of [-1, 1]) {
@@ -298,6 +311,11 @@ export class Aircraft implements Motion {
       this.y = this.holdY = 1350
       this.vy = rising ? 0 : Math.min(0, this.vy)
       if (rising) this.signal('Flight ceiling · 1,350 m')
+    }
+    if (this.y < abyss + 44 && this.contacts.structures?.mine?.keel) {
+      this.y = this.holdY = abyss + 44
+      this.vy = Math.max(0, this.vy)
+      this.signal('Cloud deck · Climb')
     }
     const margin = HALF - 8
     if (Math.abs(this.x) > margin || Math.abs(this.z) > margin) {

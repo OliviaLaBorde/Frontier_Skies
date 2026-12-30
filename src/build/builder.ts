@@ -40,7 +40,7 @@ export async function builder(
   env: Environment,
   p: Explorer,
   craft: Aircraft,
-  seed: number,
+  seed: number | string,
   cue: (action: ConstructionCue) => void,
 ) {
   const site = p.structures

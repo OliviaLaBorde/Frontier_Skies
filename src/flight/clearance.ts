@@ -12,7 +12,7 @@ export function cameraReach(site: Structures | undefined, a: XYZ, b: XYZ) {
   for (const { boxes } of site.near(a.x, a.z, length))
     for (const box of boxes) t = Math.min(t, rayBox(a, d, box) - 0.22 / length)
   const mine = site.mine
-  if (mine?.columns.size) {
+  if (mine?.columns.size || mine?.keel) {
     for (let i = 0.22 / length; i < t; i += 0.22 / length)
       if (mine.value(a.x + i * d.x, a.y + i * d.y, a.z + i * d.z) < 0.28) {
         t = i - 0.22 / length

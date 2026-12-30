@@ -108,6 +108,7 @@ export function flightBody(hk: HK, heights: Float32Array, config: Chassis) {
       192,
       undefined,
       mine?.installed.size ? mine.skips : undefined,
+      mine?.installed.size ? mine.skipsKeel : undefined,
     )
     if (mine)
       for (const [id, patch] of mine.installed) {
@@ -117,6 +118,11 @@ export function flightBody(hk: HK, heights: Float32Array, config: Chassis) {
         for (const v of patch.positions) positions.push(v)
         for (const i of patch.indices) indices.push(i + offset)
       }
+    if (!indices.length) {
+      clearTile()
+      tile = shape = undefined
+      return
+    }
     const v = hk._malloc(positions.length * 4),
       t = hk._malloc(indices.length * 4)
     hk.HEAPF32.set(positions, v >> 2)

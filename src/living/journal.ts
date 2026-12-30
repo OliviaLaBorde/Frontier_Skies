@@ -1,7 +1,7 @@
 import type { Site } from './sites.ts'
 import { HALF } from '../world/field.ts'
 import type { XYZ } from '../build/parts.ts'
-export type Pin = { x: number; z: number; label: string }
+export type Pin = { x: number; z: number; label: string; altitude?: number }
 export type Cargo = { id: string; name: string; box?: string }
 export type RecordBook = {
   visited: string[]
@@ -132,7 +132,7 @@ export class Journal {
     return s
   }
 }
-export async function openJournal(seed: number, sites: Site[]) {
+export async function openJournal(seed: number | string, sites: Site[]) {
   const key = 'kestrel:v1:' + seed
   let database: IDBDatabase | undefined
   try {

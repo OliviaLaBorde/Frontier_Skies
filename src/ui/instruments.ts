@@ -47,7 +47,10 @@ export function flightHUD(a: Aircraft, p: Explorer) {
     if (!a.occupied) return
     const height = Math.max(0, a.agl)
     write('speed', String(Math.round(a.speed * 3.6)).padStart(3, '0'))
-    write('clearance', height < 10 ? height.toFixed(1) : String(Math.round(height)))
+    write(
+      'clearance',
+      a.hazard === 'Open sky' ? '—' : height < 10 ? height.toFixed(1) : String(Math.round(height)),
+    )
     write('climb', (a.vy >= 0.05 ? '+' : '') + (Math.abs(a.vy) < 0.05 ? '0.0' : a.vy.toFixed(1)))
     nodes.thrust.style.width = Math.round(a.thrust * 100) + '%'
     write('state', a.status + '  ·  ' + String(a.heading).padStart(3, '0') + '°')

@@ -48,7 +48,7 @@ export function panel(
  </div>
  <div id="tf-menu" hidden>
  <section role="dialog" aria-label="Terrain tools">
- <div class="tf-title">Kestrel Basin　 /　 Earthworks</div>
+ <div class="tf-title">Frontier　 /　 Earthworks</div>
  <h2>Terrain tools</h2>
  <div class="tf-cols">
  <div id="tf-choices">${tools.map((tool, i) => '<button>' + icon(i) + '<span><b>' + tool + '</b>' + labels[i][1] + '</span><kbd>' + ((i + 1) % 10) + '</kbd></button>').join('')}</div>

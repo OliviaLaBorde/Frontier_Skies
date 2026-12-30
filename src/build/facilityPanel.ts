@@ -53,7 +53,7 @@ export function facilityPanel(
     const mode = role(part)
     const forecast = mode === 'weather'
     const title = catalogue.find(([k]) => k === part.kind)![1]
-    dialog.innerHTML = `<div class="station-head"><div><small>KESTREL　/　${mode === 'storage' ? 'CARGO' : mode === 'bed' ? 'QUARTERS' : forecast ? 'METEOROLOGY' : 'OPERATIONS'}</small><h1 id="facility-name">${title}</h1></div><button id="station-close">Return　<kbd>Esc</kbd></button></div>
+    dialog.innerHTML = `<div class="station-head"><div><small>${p.structures.mine?.keel ? 'AETHER' : 'KESTREL'}　/　${mode === 'storage' ? 'CARGO' : mode === 'bed' ? 'QUARTERS' : forecast ? 'METEOROLOGY' : 'OPERATIONS'}</small><h1 id="facility-name">${title}</h1></div><button id="station-close">Return　<kbd>Esc</kbd></button></div>
     <div id="station-main"></div>
     <div class="station-foot"><span id="station-status"></span><span>${Math.round(part.x)} X　 ${Math.round(part.z)} Z　 /　 ${Math.round(part.y)} m ASL</span></div>`
     get('station-close').onclick = () => close()

@@ -135,7 +135,7 @@ export function grounds(
       else if (!painting() && Math.hypot(at.x - p.x, at.z - p.z) > 40)
         reason = 'Move within 40 m horizontally'
       else if (start && Math.hypot(at.x - start.x, at.z - start.z) > 200) reason = 'Path limit　·　200 m'
-      else if (Math.max(Math.abs(at.x), Math.abs(at.z)) >= HALF - 1) reason = 'Outside Kestrel Basin'
+      else if (Math.max(Math.abs(at.x), Math.abs(at.z)) >= HALF - 1) reason = 'Outside the region'
       else if (at.y < ground(p.heights, at.x, at.z) - 0.17) reason = 'Exposed rock　·　8 to excavate'
     }
     return { pick, at, reason }

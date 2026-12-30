@@ -1,3 +1,4 @@
+import { abyss } from '../../world/island.ts'
 import { cutSocket } from '../../terraform/infrastructure.ts'
 import { part, local, slab, radius, type XYZ, type Part, type Kind } from '../parts.ts'
 import type { Structures } from '../structures.ts'
@@ -93,6 +94,41 @@ export function sitePlan(site: Structures, a: Aim, opt: Options, k: Station | Fa
   const side = (p: Part) => {
     const t = local(p, 0, 0, 1)
     return (a.x - p.x) * (t.x - p.x) + (a.z - p.z) * (t.z - p.z) < 0 ? -1 : 1
+  }
+  // Join the roof to the lower surface, leaving the flight deck level.
+  // Both the roof and the approach must clear any lower rock spires.
+  if (
+    k === 'hangar' &&
+    site.mine?.keel &&
+    a.rockCeiling !== undefined &&
+    opt.snap === 'Join' &&
+    a.y < -70 &&
+    Math.abs(site.mine.span(a.x, abyss, a.z).ceiling - a.rockCeiling) < 0.5
+  ) {
+    const mine = site.mine
+    let low = a.rockCeiling
+    for (let u = -7; u <= 7; u += 1)
+      for (let v = -19; v <= 7; v += 1) {
+        const pt = local({ x, y: 0, z, rot }, u, 0, v)
+        const roof = mine.span(pt.x, abyss, pt.z).ceiling
+        if (Number.isFinite(roof)) low = Math.min(low, roof)
+      }
+    y = low - bayHeight - 3.5 + opt.offset
+    const items = stationLayout(k, { x, y, z }, rot, opt.finish, opt)
+    for (const p of items) if (p.kind === 'bayDeck' || p.kind === 'apron') p.suspended = true
+    const top = y + bayHeight + 0.46
+    for (const u of [-6, 6])
+      for (const v of [-6, 6]) {
+        const pt = local({ x, y: top, z, rot }, u, 0, v)
+        let ceiling = Infinity
+        for (const dx of [-0.16, 0.16])
+          for (const dz of [-0.16, 0.16])
+            ceiling = Math.min(ceiling, mine.span(pt.x + dx, abyss, pt.z + dz).ceiling)
+        const rise = ceiling - top
+        if (!Number.isFinite(rise) || rise < 0.6 || rise > 36) issue = 'Aim at a broader, flatter overhang'
+        else items.push(part('column', pt.x, top, pt.z, rot, opt.finish, rise))
+      }
+    return { x, y, z, rot, label: 'Suspended hangar · Roof anchors', items, issue }
   }
   if (guide) {
     x = guide.x
