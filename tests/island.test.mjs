@@ -3,12 +3,91 @@ import assert from 'node:assert/strict'
 import { SIZE, ground } from '../src/world/field.ts'
 import { suspend, rimApron, rimLevel, abyss, keels, seam } from '../src/world/island.ts'
 import { tileData } from '../src/world/mesh.ts'
+import { gridTile, priority } from '../src/world/streaming.ts'
+import { treeViews, canopyReach } from '../src/render/forest.ts'
+import { lakeCoverage } from '../src/render/lakeCoverage.ts'
 import { Explorer } from '../src/sim/explorer.ts'
 import { Mine, column, mines } from '../src/terraform/mine.ts'
 import { meshSection } from '../src/terraform/volume.ts'
 import { ResolutionBudget } from '../src/render/response.ts'
 
 const flat = (y) => new Float32Array(SIZE * SIZE).fill(y)
+test('3D forest follows the eye and mirror across thresholds without duplicate roots or idle uploads', () => {
+  let near,
+    mid,
+    uploads = 0
+  const roots = (m) => Array.from(m).filter((_, i) => i % 16 === 12)
+  const view = treeViews(
+    (m) => {
+      near = roots(m)
+      uploads++
+    },
+    (m) => {
+      mid = roots(m)
+      uploads++
+    },
+  )
+  view.stage(
+    [-50, 50, 99, 146, 147].flatMap((x) => [20, 0, 0, canopyReach(20), 0, 20, 0, 3, 0, 0, 20, 0, x, 0, 0, 1]),
+  )
+  const plane = (x) => [{ normal: { x, y: 0, z: 0 }, d: 0 }]
+  const origin = { x: 0, y: 0, z: 0 }
+  view.draw(origin, 99, plane(1))
+  assert.deepEqual(near, [50])
+  assert.deepEqual(mid, [99, 146])
+  view.draw(origin, 99, plane(1))
+  assert.equal(uploads, 2)
+  view.draw(origin, 99, plane(1), plane(-1))
+  assert.deepEqual(near, [-50, 50])
+  view.draw({ ...origin, x: 1 }, 99, plane(1))
+  assert.deepEqual(near, [50, 99])
+  assert.deepEqual(mid, [146, 147])
+  view.stage([])
+  view.draw(origin, 99, [])
+  assert.deepEqual([near, mid], [[], []])
+})
+test('water retains all four tiles at a wet seam and respects edited heights and basin bounds', () => {
+  const cover = new Uint8Array(SIZE * SIZE * 4).fill(255)
+  const center = 4 * Math.floor((SIZE * SIZE) / 2)
+  assert.equal(lakeCoverage(cover).visible([]), false)
+  cover[center] = 128
+  const lake = lakeCoverage(cover)
+  assert.equal(lake.indices.length, 24)
+  assert.ok(lake.visible([{ normal: { x: 0, y: 1, z: 0 }, d: 0 }]))
+  assert.ok(!lake.visible([{ normal: { x: 1, y: 0, z: 0 }, d: -70 }]))
+  assert.equal(lakeCoverage(cover, [{ x: 1400, z: 0, radius: 100 }]).indices.length, 0)
+  cover[center] = 255
+  assert.equal(lakeCoverage(cover).indices.length, 0)
+})
+test('streaming layouts match generated positions, winding and normals on both skins at every LOD', () => {
+  const h = flat(42)
+  for (let i = 0; i < h.length; i++) h[i] += Math.sin(i * 0.013) * 18
+  for (const floating of [false, true]) {
+    if (floating)
+      keels.set(
+        h,
+        h.map((v) => -3 * v),
+      )
+    for (const level of [0, 1, 2, 3]) {
+      for (const x of [-2048, 0, 1792]) {
+        const actual = gridTile(h, x, x, level),
+          reference = tileData(h, x, x, level)
+        assert.deepEqual(actual.positions, new Float32Array(reference.positions))
+        assert.deepEqual(actual.indices, new Uint16Array(reference.indices))
+        assert.ok(actual.normals.every((v, i) => Math.abs(v - reference.normals[i]) < 1e-6))
+      }
+    }
+  }
+  keels.set(h, h.slice())
+  assert.equal(gridTile(h, 0, 0, 0), undefined)
+})
+test('turning around promotes detail in the new direction', () => {
+  for (const direction of [-1, 1]) {
+    const rank = (x, upgrade) => priority(x, 0, 400, direction, 0, upgrade)
+    assert.ok(rank(direction * 528, true) < rank(-direction * 528, true))
+    assert.ok(rank(528, true) < rank(528, false))
+  }
+})
 test('Aether reproduces both skins, with a stable apron, open channel and detached island', () => {
   const a = flat(94),
     b = flat(94)

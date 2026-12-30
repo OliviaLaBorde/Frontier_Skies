@@ -1,5 +1,9 @@
 # Assets and licensing
 
+## Stage 5C
+
+The six intermediate crowns use the existing seeded tree generator and local materials. The images in `screenshots/stage5c/` are original game captures on Aether Rift, seed 71403. No new external assets, licences or dependencies.
+
 ## Stage 5B
 
 The graphics panel and lake views in `screenshots/stage5b/` are original in-game Chrome captures on the seeded Aether Rift. The lightweight sky reflection reuses the game's existing procedural sky colours and noise. No new external assets or licences.

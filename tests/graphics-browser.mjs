@@ -34,6 +34,25 @@ export async function views(api) {
     return data
   }
   const b = await sample('balanced', 'balanced')
+  // The pan faces open water. Check full trees toward land separately,
+  // at the same pose, without changing the measured pan.
+  async function inland() {
+    await pose(-244, 82, -632, Math.PI, 0.19)
+    await api.wait(400)
+    return page.evaluate(() => {
+      const { scene, env } = window.sim
+      return scene.meshes
+        .filter(
+          (m) =>
+            m.material === env.trees &&
+            m.isEnabled() &&
+            !m.name.startsWith('shadow ') &&
+            !m.name.startsWith('canopy '),
+        )
+        .reduce((n, m) => n + m.thinInstanceCount, 0)
+    })
+  }
+  const balancedInland = await inland()
   await sample('economy', 'economy')
   const u = await sample('ultra', 'ultra')
   const n = await sample('ultra-native', 'balanced', () => page.click('#native-ultra'))
@@ -42,11 +61,18 @@ export async function views(api) {
   const long = await sample('long-views', 'balanced', () => page.click('#long-views'))
   assert.equal(long.detail.tiles, u.detail.tiles)
   assert.equal(long.detail.trees, b.detail.trees)
+  assert.equal(long.detail.casters, b.detail.casters)
+  assert.equal(long.detail.middle, b.detail.middle)
   assert.equal(long.detail.herbs, b.detail.herbs)
   assert.deepEqual(long.buffer, b.buffer)
   const trees = await sample('trees', 'balanced', () => slide('trees', 135))
   assert.equal(trees.detail.trees, u.detail.trees)
-  assert.ok(trees.detail.trees > b.detail.trees)
+  assert.equal(trees.detail.middle, u.detail.middle)
+  assert.equal(trees.detail.casters, u.detail.casters)
+  assert.ok(trees.detail.casters > b.detail.casters)
+  const extendedInland = await inland()
+  console.log('Full trees facing inland', balancedInland, extendedInland)
+  assert.ok(extendedInland > balancedInland)
   await sample('canopy', 'balanced', () => select('canopy', 400))
   const short = await sample('grass-reach', 'balanced', () => slide('grassRange', 25))
   assert.ok(short.detail.herbs < b.detail.herbs)

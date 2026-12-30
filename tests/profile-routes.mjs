@@ -108,9 +108,11 @@ export async function isolate({ page, pose, bench }) {
                 ? [env.trees, env.stands].includes(m.material)
                 : [env.herbs, env.glassLeaves].filter(Boolean).includes(m.material),
             )
-      ).filter((m) => m.isEnabled())
-      for (const m of meshes) m.setEnabled(false)
-      window.restore = () => meshes.forEach((m) => m.setEnabled(true))
+      ).filter((m) => m.isVisible)
+      // Streaming can enable a new species batch during the measured pan.
+      // Suppress its visibility independently of its active instance count.
+      for (const m of meshes) m.isVisible = false
+      window.restore = () => meshes.forEach((m) => (m.isVisible = true))
       return meshes.length
     }, group)
     assert.ok(count, group)

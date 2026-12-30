@@ -8,21 +8,35 @@ import { pacing } from '../src/render/profile.ts'
 import { outpost, lamps, litCave } from './dense-fixture.mjs'
 import { rift, vault, isolate } from './profile-routes.mjs'
 import { graphics, views, lightLevels } from './graphics-browser.mjs'
+import { canopies } from './canopies-browser.mjs'
+import { reflections, study, shorelineEdit } from './stream-browser.mjs'
 
 const args = process.argv.slice(2)
 const gl = args.includes('gl')
 const mode = args.includes('ultra') ? 'ultra' : args.includes('adaptive') ? 'adaptive' : 'native'
 const height = args.includes('1440') ? 1440 : 1080
 const viewport = { width: (height * 16) / 9, height }
-const selected = ['dense', 'rift', 'vault', 'isolate', 'graphics', 'views', 'lightLevels'].filter((name) =>
-  args.includes(name),
-)
+const selected = [
+  'dense',
+  'rift',
+  'vault',
+  'isolate',
+  'graphics',
+  'views',
+  'lightLevels',
+  'stream',
+  'canopies',
+].filter((name) => args.includes(name))
 if (!selected.length) selected.push('dense', 'rift', 'vault')
+if (selected.includes('canopies'))
+  assert.equal(selected.length, 1, 'Use a separate server for the isolated tree row')
 const samples = args.includes('quick') ? 45 : 150
 const dir =
-  (selected.some((s) => ['views', 'graphics', 'lightLevels'].includes(s))
-    ? 'tests/output/5b-'
-    : 'tests/output/5a-') +
+  (selected.includes('stream') || selected.includes('canopies')
+    ? 'tests/output/5c-' + (args.includes('before') ? 'before-' : 'after-')
+    : selected.some((s) => ['views', 'graphics', 'lightLevels'].includes(s))
+      ? 'tests/output/5b-'
+      : 'tests/output/5a-') +
   [gl ? 'gl' : 'gpu', mode, height, ...selected, samples].join('-') +
   (args.includes('host') ? '-host' : '')
 mkdirSync(dir, { recursive: true })
@@ -58,6 +72,17 @@ const vite = await createServer({
       name: 'profile-routes',
       enforce: 'pre',
       transform(source, id) {
+        if (selected.includes('canopies') && id.endsWith('/src/world/vegetation.ts'))
+          return source
+            .replace(
+              'const choose = groveSpecies(region.seed, region.habitats)',
+              'const choose = x=>3+Math.round(x/24)',
+            )
+            .replace(
+              'const { heights, trees, cover, seed } = region',
+              'const { heights, cover, seed } = region; const trees=new Float32Array(Array.from({length:6},(_,i)=>[24*(i-3),600,0,20,.35]).flat())',
+            )
+            .replace('const y = ground(heights, x, z)', 'const y = 600')
         if (id.endsWith('/src/main.ts'))
           return source.replace(
             'engine.runRenderLoop(frame)',
@@ -103,7 +128,7 @@ async function run(route) {
     if (args.includes('photos')) await page.screenshot({ path: dir + '/' + name + '.jpg', quality: 94 })
   }
   async function bench(name, motion = 'pan', capture = true) {
-    // Teleports can consume many frames of the three-tile LOD budget. A
+    // Teleports can consume many frames of the terrain update budget. A
     // wall-clock wait alone can leave a slow adapter streaming at sample 1.
     if (capture) {
       await page.evaluate(() => window.sim.profile.clear())
@@ -135,6 +160,13 @@ async function run(route) {
         for (let i = 0; i < samples; i++) {
           if (motion === 'pan' || motion === 'refresh') p.yaw += 0.002
           if (motion === 'refresh') window.sim.env.refreshShadows()
+          if (motion === 'reverse' || motion === 'low') {
+            const t = (i + 1) / samples
+            const leg = t <= 0.5 ? t * 2 : (1 - t) * 2
+            p.x = motion === 'reverse' ? -675 + 1350 * leg : -440 - 280 * leg
+            p.yaw = ((motion === 'reverse' ? 1 : -1) * (t <= 0.5 ? 1 : -1) * Math.PI) / 2
+            if (motion === 'low') window.sim.env.refreshShadows()
+          }
           if (motion === 'cross') {
             p.x += 1350 / samples
             p.yaw = Math.PI / 2 + 1.45 * Math.sin((i * 4 * Math.PI) / samples)
@@ -161,6 +193,18 @@ async function run(route) {
               )
           }
           const next = await raf()
+          if (motion === 'reverse' || motion === 'cross' || motion === 'low') {
+            for (const t of window.sim.land.tiles) {
+              const m = t.mesh
+              if (
+                m.isEnabled() &&
+                (m.subMeshes.length !== 1 ||
+                  m.subMeshes[0].indexCount !== m.getTotalIndices() ||
+                  !m.getTotalIndices())
+              )
+                throw Error('Incomplete tile ' + m.name + ' at frame ' + i)
+            }
+          }
           intervals.push(next - t)
           t = next
         }
@@ -182,6 +226,8 @@ async function run(route) {
               .map((e) => [e.id.slice(4), +e.value]),
           ),
           detail: landCounts(),
+          streaming: window.sim.land.streaming,
+          vegetation: window.sim.plants.streaming,
           build: build.count,
           shelter: cavern.listener.shelter,
           buffer: [engine.getRenderWidth(), engine.getRenderHeight()],
@@ -190,13 +236,22 @@ async function run(route) {
         }
         function landCounts() {
           const { land, env } = window.sim
-          const count = (material) =>
+          const count = (material, prefix = '') =>
             scene.meshes
-              .filter((m) => m.material === material && m.isEnabled())
+              .filter(
+                (m) =>
+                  m.material === material &&
+                  m.isEnabled() &&
+                  (prefix
+                    ? m.name.startsWith(prefix)
+                    : !m.name.startsWith('shadow ') && !m.name.startsWith('canopy ')),
+              )
               .reduce((n, m) => n + m.thinInstanceCount, 0)
           return {
             tiles: land.tiles.filter((t) => t.level === 0).length,
             trees: count(env.trees),
+            middle: count(env.trees, 'canopy '),
+            casters: count(env.trees, 'shadow '),
             herbs: count(env.herbs),
           }
         }
@@ -225,6 +280,10 @@ async function run(route) {
     ])
       summary[k] = rounded(mean(rows.map((r) => r[k]).filter((v) => v != null)))
     summary.gpuSamples = rows.filter((r) => r.gpu != null).length
+    const streamTimes = rows.map((r) => r.terrain + r.plants).sort((a, b) => a - b)
+    summary.streamP95 = rounded(streamTimes[Math.ceil(0.95 * rows.length) - 1])
+    summary.streamMax = rounded(streamTimes.at(-1))
+    summary.cpuMax = rounded(Math.max(...rows.map((r) => r.cpu)))
     summary.tiles = rows.reduce((s, f) => s + f.tiles, 0)
     summary.foliage = rows.filter((r) => r.vegetation).length
     summary.buffers = [...new Set(rows.map((r) => r.width + 'x' + r.height))]
@@ -328,7 +387,28 @@ async function run(route) {
         await cave()
         await bench('cave-repeat')
       }
-    } else await { rift, vault, isolate, graphics, views, lightLevels }[route](api)
+    } else if (route === 'stream') {
+      for (const [name, motion, ...camera] of [
+        ['grove', 'pan', -244, 82, -632, 0.24, 0.19],
+        ['shadows', 'refresh', -244, 82, -632, 0.24, 0.19],
+        ['crossing', 'cross', -675, 690, -240, Math.PI / 2, 0.61],
+        ['return', 'reverse', -675, 690, -240, Math.PI / 2, 0.61],
+        ['repeat', 'reverse', -675, 690, -240, Math.PI / 2, 0.61],
+        ['low', 'low', -440, 55, -366, -Math.PI / 2, 0.27],
+        ['lanterns', 'pan', -417, 12, -324, -1.94, -0.055, 22],
+        ['turn', 'low', -440, 55, -366, -Math.PI / 2, 0.27, 22],
+      ]) {
+        await pose(...camera)
+        await bench(name, motion)
+        await shot(name)
+      }
+      if (!args.includes('before')) {
+        report.reflections = await reflections(api)
+        if (args.includes('study')) report.terrainStudy = await study(page)
+        if (args.includes('edits')) report.shore = await shorelineEdit(page)
+        console.log('Water and terrain', report.reflections, report.terrainStudy, report.shore)
+      }
+    } else await { rift, vault, isolate, graphics, views, lightLevels, canopies }[route](api)
     assert.deepEqual(errors, [])
   } finally {
     await page.close()

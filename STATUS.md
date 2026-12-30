@@ -1,13 +1,24 @@
+# Stage 5C · Terrain, vegetation and streaming
+
+**Ready for review.** Stage 5B committed locally as `a518876`. Stage 5C is uncommitted. No push or deployment. Wait for approval before 5D.
+
+- [Launch locally](http://127.0.0.1:5173/) and try **F** along the western lakeshore. Turn back sharply, climb above the mountains and return to the marsh at night. **H → Tune graphics** adjusts draw distances. **F3** includes an estimate of cached terrain payload. Controls, world recipes and saves are unchanged.
+- [Lakeshore](screenshots/stage5c/grove.jpg) · [High crossing](screenshots/stage5c/crossing.jpg) · [Night walk](screenshots/stage5c/marsh.jpg) · [Cockpit](screenshots/stage5c/cockpit.jpg) · [Measurements](PERFORMANCE.md#stage-5c--terrain-and-vegetation) · [CSV](tests/baselines/stage-5c.csv).
+- Terrain now prioritizes travel direction, keeps recent levels and reuses stitched grids. Grass reuses packed blades and prepares cells ahead. Aether uses six intermediate crowns, per-tree view selection, separate shadow batches and water coverage checks. Full-tree radii and the 32 m far grid are unchanged.
+- At native 1080p on the GTX 1660 Ti, Balanced averaged 60 FPS on all eight WebGPU and WebGL 2 routes. The low daylight reversal's maximum terrain plus plant time fell from 10.9 to 4.0 ms on WebGPU. At 1440p WebGPU the high routes held 60, low reversals averaged 51–52, and the night grove averaged 48. Results use clean Chrome profiles. No personal saves were opened.
+- Passed 169 Node tests, both production builds and local Pages preview with named saves. Both renderers passed the streaming route, lantern row and distant-light checks, botany and tree persistence, underflight, underside digging, suspended hangar reload and landing, and F3 copy checks. WebGPU also passed the edited waterline and undo, graphics comparisons, night cockpit and Seven Lights paint undo. [Underside capture](screenshots/stage5c/underside.jpg).
+- Limits include some branch and light displacement on the final switch to a flat silhouette, extra night grove geometry, and possible pauses on teleports, density changes or large edits. Directional priority is a soft budget. The far forest stays resident. Memory measurements cover sampled JS heap and estimated cache payload only. Dense construction and lights remain for 5D.
+
 # Stage 5B · Graphics controls and draw distance
 
-**Ready for review.** Stage 5A is committed locally as `3cb74e3`. Stage 5B is uncommitted. No push or deployment. Stop here before 5C.
+**Approved** and committed locally as `a518876` following 5A at `3cb74e3`.
 
 - [Launch locally](http://127.0.0.1:5173/) and try **H → Tune graphics → Long views → Resume**. This keeps Balanced trees and extends the terrain bands to Ultra distances. Try **Ultra at native** for more detailed trees. The meter separates scene size from pixel cost. **F3 → Copy stats** includes graphics choices.
 - [Controls](README.md#graphics-and-draw-distance) · [Panel](screenshots/stage5b/graphics.jpg) · [Long views](screenshots/stage5b/long-views.jpg) · [Measurements](PERFORMANCE.md#stage-5b--graphics-controls) · [38-run CSV](tests/baselines/stage-5b.csv).
 - Balanced is still the default. Settings persist per browser origin, independent of saves. Switching presets keeps one Custom slot. Each edit or shortcut replaces it. Reset clears the slot and restores Balanced with adaptive scaling for construction and caves.
 - Hardware WebGPU on the GTX 1660 Ti, 1440p grove pan, 150 frames each. Long views averaged 60 FPS, Ultra at native 53.9 and stock Ultra 42.5. At 1080p all three reached the 60 Hz ceiling. In the 735-part synthetic Kestrel cave the 1440p average went from 36 FPS at 28 steady lights to 42.1 at 12. This is a stress fixture. The player's own coastal world was not tested.
 - Passed 165 Node tests, both production builds, local Pages preview including named saves, and Chrome graphics checks on hardware WebGPU and WebGL 2. Browser checks cover 720p panel scrolling, reflection and shadow targets, stationary contacts, zero density, Custom restoration, reload with 65 saved parts and reset. At a 30 FPS cap the two checks averaged 30.2 and 30.0 FPS with native scale retained. Under high load WebGPU at 1440p reduced a 125% ceiling to 95% and returned to 125% on disabling adaptive.
-- Known limits include a possible pause while rebuilding scatter on density edits, a resident distant forest buffer even when fading distant trees, and lower visual accuracy with Sky only. Full trees still switch in batches. Scope 5C around streaming and canopy transitions after approval. The dense lighting case remains a 5D target.
+- At this checkpoint full trees still switched in batches. Other limits included a possible pause on density edits, a resident distant forest buffer and lower visual accuracy with Sky only.
 
 # Stage 5A · Performance investigation and diagnostics
 

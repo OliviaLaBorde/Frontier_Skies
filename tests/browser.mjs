@@ -50,6 +50,7 @@ async function verify(fallback) {
   console.log({ ready, gpu }, initial)
   if (fallback) assert.match(initial, /WebGL 2/)
   assert.match(initial, /Tiles  256/)
+  assert.match(initial, /Cache \d+ · \d+\.\d MiB/)
   assert.match(initial, /Seed   71403/)
   await save('start')
   const initialY = await altitude()

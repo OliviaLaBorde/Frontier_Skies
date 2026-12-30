@@ -1,3 +1,49 @@
+# Stage 5C · Terrain and vegetation
+
+[32 measurements](tests/baselines/stage-5c.csv) · [Daylight grove](screenshots/stage5c/grove.jpg) · [Night marsh](screenshots/stage5c/lanterns.jpg) · [Crossing](screenshots/stage5c/crossing.jpg) · [Underside](screenshots/stage5c/underside.jpg)
+
+**Fast travel left more room in the frame.** At 1080p both versions averaged 60 FPS on every route, with a worst frame interval of 16.9 ms. The change is easiest to see in CPU time spent streaming terrain and vegetation, especially during sharp turns. The 1440p night grove remains GPU limited.
+
+## Matched 1080p WebGPU runs
+
+Windows, i7-11700F, GTX 1660 Ti, Chrome 159.0.8154.113 headless, hardware WebGPU, observed 60 Hz ceiling. Aether Rift seed 71403, Balanced, native resolution, adaptive off, clear weather. Each row compares 150 measured frames at the approved 5B commit `a518876` and 150 at 5C. GPU utilization before each browser launch was 2–3%. Timings in ms.
+
+| Route | Streaming p95 | Streaming max | Total CPU max | Mean GPU | Estimated M triangles/frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Lake pan | 0.1 → 0.2 | 0.2 → 0.3 | 4.1 → 5.7 | 9.54 → 9.32 | 3.08 → 1.55 |
+| Pan with shadows refreshed each frame | 0.1 → 0.2 | 0.2 → 0.2 | 5.6 → 4.0 | 10.03 → 9.59 | 4.22 → 2.20 |
+| 1,350 m crossing | 3.3 → 1.3 | 8.5 → 2.2 | 10.8 → 5.1 | 9.41 → 8.99 | 0.75 → 0.74 |
+| Out and back | 4.4 → 1.4 | 8.2 → 2.0 | 10.5 → 8.9 | 9.26 → 8.48 | 0.82 → 0.76 |
+| Repeat out and back | 4.6 → 1.5 | 8.0 → 2.1 | 10.0 → 5.2 | 9.27 → 8.45 | 0.82 → 0.76 |
+| Low daylight reversal | 9.1 → 3.3 | 10.9 → 4.0 | 14.1 → 7.6 | 12.39 → 10.30 | 5.67 → 2.69 |
+| Lantern pan | 0.1 → 0.2 | 0.1 → 0.2 | 3.3 → 3.3 | 12.72 → 12.70 | 1.88 → 2.08 |
+| Low night reversal | 8.7 → 3.5 | 10.0 → 4.3 | 12.1 → 7.9 | 13.01 → 10.76 | 5.67 → 2.69 |
+
+The streaming column sums terrain and vegetation on each frame, including the new per-view forest selection. The GPU column averages available timestamp samples. CPU section times exclude workers and presentation. The low runs travel 280 m out and 280 m back at y = 55 m, with an immediate 180° turn and aircraft-style shadow updates. These are accelerated camera tests. The high reversals travel 2,700 m each. Matched routes produced the same number of terrain level changes. In 5C that count includes cache hits.
+
+## Where the work went
+
+- The lake pan still needs a full reflection. Draws averaged 258 → 256. Frustum selection reduced unnecessary trees in both passes. The additional shadow pass went from about 1.14 M to 0.65 M triangles. On the low day turn, average draws fell from 209 to 192. A separate nine-frame turn check recorded three moving mirror renders facing water, zero facing away, and three immediately on return.
+- The added crown band costs some work in a dense grove. The night pan added about 205,000 triangles and ten draws. The GPU timing difference was negligible. Full-tree counts now describe roots needed by either view, with middle and shadow batches reported separately. The global distant buffer remains resident.
+- A separate graphics check faced inland at the end of the lake. Extending the full-tree setting from 100% to 135% increased full trees from 166 to 211. Facing water at the end of the short pan, the same change left 22 full trees in view and added 17 intermediate crowns. Long views retained Balanced's tree counts in that comparison.
+- End-of-route JS heap snapshots ranged from 173–299 MiB before and 193–230 MiB after. Garbage collection affects these readings and they exclude GPU memory. The 5C sequence ended with 793 cache hits, 117 retained geometries and 7.87 MiB of estimated cached payload. The 8 MiB limit covers detached vertex and index payload only. The vegetation fringe held 72 cells in addition to 97 active cells.
+- Doubling the far grid spacing to 64 m on 95 intact tiles cut upper-surface triangles from 38,760 to 28,120. Comparing each triangle centroid with the original field, p95 vertical error rose from 8.1 to 13.0 m and worst error from 53.4 to 117.5 m. The game keeps the 32 m grid.
+- The isolated six-species row tests the camera crossing both bands at night. The first intermediate prototype more than doubled the amber signal at the last switch. Preserving pod geometry and matching the far glow brought that change to roughly 4% in a 1080p sample. This measures one tree and angle. The final change to a camera-facing silhouette can still shift individual branches and lights.
+
+## Other resolutions and reproduction
+
+5C WebGPU at 2560 × 1440 held 60 FPS in the lake pans and high crossings. Low day and night reversals averaged 52.3 and 50.9 FPS. The night pan averaged 47.9 FPS with 21.0 ms mean GPU time from 22 timestamp samples and a 33.4 ms p95 interval. The longest observed interval across these runs was 33.5 ms. Hardware WebGL 2 via ANGLE D3D11 averaged 60 FPS on each 1080p route. These measurements use isolated browser profiles, without any player-built outpost.
+
+```powershell
+npm.cmd run bench:profile -- host stream photos study edits
+npm.cmd run bench:profile -- host stream 1440 photos
+npm.cmd run bench:profile -- host gl stream photos
+npm.cmd run bench:profile -- host canopies photos
+npm.cmd run smoke:habitats -- lanterns
+```
+
+The comparison harness was introduced for this stage and run first against the 5B application. To reproduce the baseline use the same harness with the 5B game source and the additional `before` flag. Reports and captures go under `tests/output/`. The separate canopies route isolates a synthetic tree row in its test server. The optional `edits` check runs after timing. It flattens a dry patch to −2 m and undoes it, verifying the terrain vertices and the extra water patch on arrival of the worker response. In the 45-frame WebGPU check, water indices went from 1,536 to 1,542 and back to 1,536 at a site originally 4.71 m above the lake.
+
 # Stage 5B · Graphics controls
 
 **Try Long views first.** At 1440p on this machine, it held 60 FPS in the grove with all 73 Ultra fine terrain tiles, 318 full trees and Balanced ground cover. Ultra at native kept all 450 Ultra trees and reached 53.9 FPS. Balanced remains the default to leave room for construction, weather and movement.

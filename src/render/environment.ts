@@ -16,11 +16,13 @@ import { Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector'
 import { Color4 } from '@babylonjs/core/Maths/math.color'
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder'
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
+import { lakeCoverage } from './lakeCoverage'
 import { PostProcess } from '@babylonjs/core/PostProcesses/postProcess'
 import { Effect } from '@babylonjs/core/Materials/effect'
 import '@babylonjs/core/Shaders/postprocess.vertex'
 import type { Scene } from '@babylonjs/core/scene'
-import type { Mesh } from '@babylonjs/core/Meshes/mesh'
+import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture'
 import { HALF, SIZE, type Region } from '../world/field'
 import { shade } from '../world/generate'
@@ -72,7 +74,8 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   const shadow = new RenderTargetTexture('canopy shadows', 1536, scene, false, true)
   shadow.clearColor = new Color4(1, 1, 1, 1)
   shadow.activeCamera = light
-  light.layerMask = reflected.layerMask = 0x5fffffff
+  reflected.layerMask = 0x5fffffff
+  light.layerMask = reflected.layerMask | 0x80000000
   shadow.refreshRate = 0
   const mirror = new RenderTargetTexture('specular lake', { width: 896, height: 504 }, scene, false, true)
   mirror.activeCamera = reflected
@@ -392,7 +395,19 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     return rank(a.getMesh()) - rank(b.getMesh()) || a._distanceToCamera - b._distanceToCamera
   })
   sky.material = shader('clouds', skyVert, skyFrag, {})
-  const water = CreateGround('alpine water', { width: HALF * 2, height: HALF * 2 }, scene)
+  const water = region.keel
+    ? new Mesh('alpine water', scene)
+    : CreateGround('alpine water', { width: HALF * 2, height: HALF * 2 }, scene)
+  let lakeDirty = false
+  let coverage: ReturnType<typeof lakeCoverage> | undefined
+  function shoreline(data: Uint8Array) {
+    if (!region.keel) return
+    coverage = lakeCoverage(data, region.formation?.lakes)
+    const { positions, normals, indices } = coverage
+    if (indices.length) Object.assign(new VertexData(), { positions, normals, indices }).applyToMesh(water)
+    lakeDirty = false
+  }
+  shoreline(region.cover)
   const lake = shader('lake', landVert, brushFragment + '\n' + waterFrag, { reflection: mirror, sandTex }, [
     'LAKE',
   ])
@@ -559,6 +574,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
       herbs.setFloat('unfolding', unfolding)
     }
     if (pending && fade >= 1) {
+      if (lakeDirty) shoreline(pending)
       shadowField.update(pending)
       pending = undefined
       ;[activeField, shadowField] = [shadowField, activeField]
@@ -594,6 +610,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     return night
   }
   function surfaceChanged() {
+    lakeDirty = true
     reliefTex.update(region.relief)
     pending = undefined
     initialized = false
@@ -634,9 +651,9 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   // An explicit render list normally submits even distant, off-camera
   // buildings. Cull in the mirror camera, never the main camera.
   const planes = Frustum.GetPlanes(reflected.getTransformationMatrix())
+  const viewPlanes = Frustum.GetPlanes(camera.getTransformationMatrix())
   mirror.getCustomRenderList = (_, meshes) => {
     if (!meshes) return null
-    Frustum.GetPlanesToRef(reflected.getTransformationMatrix(), planes)
     return meshes.filter(
       (m) =>
         m === sky ||
@@ -654,14 +671,17 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   mirror.onBeforeRenderObservable.add(() => viewpoint(true))
   mirror.onAfterRenderObservable.add(() => viewpoint(false))
   function update(seconds: number, changed: boolean, enclosed = false) {
+    camera.getViewMatrix()
+    camera.getProjectionMatrix()
+    Frustum.GetPlanesToRef(camera.getTransformationMatrix(), viewPlanes)
     // Reflections are still reprojected every moving frame. Cache the
     // expensive geometry when stationary. Below the island no lake is visible.
-    if (region.keel) water.setEnabled(camera.position.y >= -64)
+    if (coverage) water.setEnabled(camera.position.y >= -64 && coverage.visible(viewPlanes))
+    const reflect = planar && !enclosed && water.isEnabled()
+    if (!reflect) lastMirror = -Infinity
     const now = performance.now()
     if (
-      planar &&
-      !enclosed &&
-      (!region.keel || camera.position.y >= -64) &&
+      reflect &&
       (now - lastMirror >= 48 ||
         !camera.position.equals(lastEye) ||
         !camera.rotation.equals(lastRotation) ||
@@ -678,7 +698,9 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     reflected.rotation.x *= -1
     reflected.rotation.z *= -1
     reflected.fov = camera.fov
-    lake.setMatrix('reflectionVP', reflected.getViewMatrix().multiply(reflected.getProjectionMatrix()))
+    const reflectionVP = reflected.getViewMatrix().multiply(reflected.getProjectionMatrix())
+    Frustum.GetPlanesToRef(reflectionVP, planes)
+    lake.setMatrix('reflectionVP', reflectionVP)
     if (changed || Vector3.DistanceSquared(center, camera.position) > 144) {
       center.copyFrom(camera.position)
       light.position.copyFrom(center).addInPlace(sun.scale(256))
@@ -688,6 +710,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
       shadow.resetRefreshCounter()
     }
     for (const mat of all) mat.setFloat('clockTime', seconds)
+    return reflect ? planes : undefined
   }
   Effect.ShadersStore.frontierFragmentShader = grade
   const post = new PostProcess(
@@ -730,6 +753,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   }
   return {
     terrain,
+    viewPlanes,
     alienTrees,
     trees,
     stands,

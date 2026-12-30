@@ -7,7 +7,7 @@ varying float picked;
 flat varying vec3 organism;
 #endif
 #if defined(AETHER) && defined(STAND)
-varying vec3 overhead;
+varying vec4 overhead;
 #endif
 uniform sampler2D atlas;
 uniform sampler2D bark;
@@ -193,7 +193,9 @@ void main(){
           vec2 amber=sampleColor.rg-sampleColor.gb;
           float pods=sat(2.95*min(amber.x,amber.y))*darkness*(1.-smoothstep(185.,493.,dist));
           if(pods>.075)cut=false;
-          emission+=vec3(1.,.53,.12)*pods;
+          // Match the projected area of the real hanging pods at the
+          // handoff, then compensate gradually for subpixel coverage.
+          emission+=vec3(1.,.53,.12)*pods*mix(.55,1.,overhead.w);
         }
       #else
       if(organism.z<4.5){

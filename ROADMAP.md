@@ -27,8 +27,9 @@
 | 4.9F · Environmental immersion | Soundscapes, atmospheric detail, wind and downwash | Approved · `eef4b8d` |
 | Before 5 · Creative follow-ups | Seven glow patterns, quieter aircraft, cockpit comfort and free-camera collision | Approved |
 | 5A · Performance investigation | Frame diagnostics, controlled routes and hardware baselines | Approved |
-| 5B · Graphics controls and draw distance | Independent Custom settings, Long views, Ultra at native and matched comparisons | In review |
-| 5C–5L · Optimization and polish | Streaming, controls, saves, usability and final visual polish | Awaiting authorization |
+| 5B · Graphics controls and draw distance | Independent Custom settings, Long views, Ultra at native and matched comparisons | Approved |
+| 5C · Terrain, vegetation and streaming | Directional terrain updates, cached surfaces, intermediate crowns, shadows and visible water | In review |
+| 5D–5L · Optimization and polish | Construction, lighting, controls, saves, usability and final visual polish | Awaiting authorization |
 
 Free camera supports everyday exploration and an optional pass-through mode for inspection. Keep a separate authorization checkpoint after every stage.
 
@@ -169,7 +170,7 @@ Approved on completion of the audio listening pass. Built on 4.9E commit `bef412
 
 ## 5 · Optimization and polish
 
-**5A approved. 5B at review. 5C awaits authorization.** Keep each letter as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
+**5A and 5B approved. 5C at review. 5D awaits authorization.** Keep each letter as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
 
 **A peaceful creative world to spend time in.** Protect the freedom to sit out a rainstorm, drift through a glowing cave, fly with no destination or spend an evening arranging a room. Keep goals voluntary. Avoid urgency, compulsory tutorials, repeated prompts, rewards for staying online or new resource chores. Preserve quiet stretches in the soundscape, true darkness, low-strength pigments and the sense of scale. Prefer steady motion, readable interfaces that recede and reversible actions. Keep creation tools deep without requiring the player to learn every control to enjoy a first flight.
 
@@ -209,6 +210,8 @@ Alongside the stress routes, repeat a quiet visit at each relevant checkpoint. W
 **Checkpoint** — Compare Balanced with Ultra terrain range against stock presets on the same route. Confirm settings survive restart and show the cost and visible effect of each major control.
 
 #### 5C · Terrain, vegetation and streaming
+
+[Measurements and tradeoffs](PERFORMANCE.md#stage-5c--terrain-and-vegetation) · [Implementation](ARCHITECTURE.md#terrain-and-vegetation-streaming). Aether now keeps a 26–60 m band of lighter 3D crowns beyond the existing full-detail settings. Terrain keeps the 32 m distant grid. Reversals can reuse cached geometry. Aether skips lake refreshes when no water patches are in view. Remaining tests for final polish include dense nighttime vegetation at 1440p and the last silhouette change at the edge of the 3D band.
 
 The 5A grove mirror refresh accounted for roughly 125 of 259 average draw submissions. An aircraft-style shadow refresh added about 1.14 million triangles per frame. Check visibility, caching and the cost of drawing terrain and canopy again in those passes. Preserve the night silhouettes and inspect moving reflections before accepting a change.
 

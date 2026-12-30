@@ -78,8 +78,11 @@ export function tileData(
     indices,
   }
 }
+export function gridLayout(level: number) {
+  return skin(undefined, 0, 0, level, TILE)
+}
 function skin(
-  h: Float32Array,
+  h: Float32Array | undefined,
   x: number,
   z: number,
   level: number,
@@ -87,7 +90,7 @@ function skin(
   hole?: { x: number; z: number; size: number },
   skip?: (x: number, z: number) => boolean,
 ) {
-  const fine = level === 0 ? refinements.get(h) : undefined
+  const fine = h && level === 0 ? refinements.get(h) : undefined
   const isFine = (u: number, v: number) => fine?.refined(x + u + 2, z + v + 2) ?? false
   const positions: number[] = [],
     normals: number[] = [],
@@ -101,8 +104,8 @@ function skin(
     const id = positions.length / 3
     const px = x + u,
       pz = z + v
-    normalAt(h, px, pz, normals, normals.length, fine)
-    positions.push(px, ground(h, px, pz), pz)
+    if (h) normalAt(h, px, pz, normals, normals.length, fine)
+    positions.push(px, h ? ground(h, px, pz) : 0, pz)
     cache.set(k, id)
     return id
   }

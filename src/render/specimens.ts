@@ -18,7 +18,12 @@ const radial = (angle: number, len = 1, rise = 0): V => [len * Math.cos(angle), 
 const move = (p: V, a: number, d: number, h: number) => add(p, radial(a, d, h))
 
 export type Specimen = ReturnType<typeof specimen>
-export function specimen(kind: number, shrub = false, wood?: (path: V[], radii: number[]) => void) {
+export function specimen(
+  kind: number,
+  shrub = false,
+  wood?: (path: V[], radii: number[]) => void,
+  canopy = false,
+) {
   const rng = random(17892 + kind)
   const positions: number[] = [],
     normals: number[] = [],
@@ -34,6 +39,16 @@ export function specimen(kind: number, shrub = false, wood?: (path: V[], radii: 
     indices.push(i - width - 1, i - width, i, i - width - 1, i, i - 1)
   }
   function sweep(path: V[], radii: number[], sides = 6, fruit = false) {
+    if (canopy && !fruit) {
+      // Keep branch endpoints, seed pod lengths and stem curvature. Only
+      // decimate after all random draws that define their shape.
+      sides = sides >= 10 ? 5 : 3
+      if (path.length > 3) {
+        const keep = path.map((_, i) => i).filter((i) => i === 0 || i === path.length - 1 || i % 3 === 0)
+        path = keep.map((i) => path[i])
+        radii = keep.map((i) => radii[i])
+      }
+    }
     if (!fruit) wood?.(path, radii)
     let axis: V = [1, 0, 0]
     let length = 0
@@ -57,6 +72,12 @@ export function specimen(kind: number, shrub = false, wood?: (path: V[], radii: 
   // Round the change of direction at branch forks. Preserve the exact
   // endpoints shared with the parent bole and the spray growing at the tip.
   function branch(knots: V[], r: number[]) {
+    if (canopy) {
+      // The umbrella's secondary sprays branch from its third knot.
+      const k = kind === 0 && knots.length > 3 ? 2 : 1
+      sweep([knots[0], knots[k], knots.at(-1)!], [r[0], r[k], r.at(-1)!])
+      return
+    }
     const path = [knots[0]],
       thickness = [r[0]]
     for (let i = 1; i < knots.length - 1; i++)
@@ -70,6 +91,7 @@ export function specimen(kind: number, shrub = false, wood?: (path: V[], radii: 
   }
   // Feather UVs follow the central rib from stem to tip. Twist the whole
   // cross section as it curls. The shader shades both faces of the leaf.
+  let feather = 0
   function frond(
     p: V,
     a: number,
@@ -82,6 +104,13 @@ export function specimen(kind: number, shrub = false, wood?: (path: V[], radii: 
     turn = 0,
     steps = 3,
   ) {
+    if (canopy) {
+      // A handful of wider, still curved ribbons per spray. Keep the
+      // phyllotaxis and the drooping curtains of each original species.
+      if (feather++ % 3 !== 0) return
+      w *= 1.92
+      steps = 2
+    }
     for (let j = 0; j <= steps; j++) {
       const t = j / steps,
         bend = t * (1 - t) * 4
@@ -163,7 +192,7 @@ export function specimen(kind: number, shrub = false, wood?: (path: V[], radii: 
       ),
       12,
     )
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; !canopy && i < 6; i++) {
       const a = i * spin
       sweep(
         [
@@ -178,7 +207,7 @@ export function specimen(kind: number, shrub = false, wood?: (path: V[], radii: 
     }
     if (kind === 4) {
       // Tall charcoal buttresses with a braided bole and tiered crowns.
-      for (let j = 0; j < 3; j++) {
+      for (let j = 0; !canopy && j < 3; j++) {
         const path = Array.from({ length: 10 }, (_, i) => {
           const y = 0.082 * i
           return move(stem(y), y * 10 + j * spin, 0.046 / (1 + 0.4 * i), -0.014)

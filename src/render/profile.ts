@@ -85,9 +85,9 @@ export class FrameProfile {
   step() {
     this.steps++
   }
-  mark(part: keyof typeof this.costs) {
+  mark(part: keyof typeof this.costs, accumulate = false) {
     const now = performance.now()
-    this.costs[part] = now - this.last
+    this.costs[part] = (accumulate ? this.costs[part] : 0) + now - this.last
     this.last = now
   }
   end(

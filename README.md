@@ -31,10 +31,14 @@ Press **H → Tune graphics**. The simulation pauses while you preview the scene
 - **Ultra at native** keeps Ultra geometry, including full 3D trees out to about 134 m on Aether Rift, with a 100% render scale. Stock **Ultra** supersamples at about 118% per axis, shading 38% more scene pixels. The meter compares the selected pixel budget with the browser viewport. The live dimensions above it show the actual scene buffer.
 - **Custom** remembers the last adjustment or shortcut across worlds and reloads on this browser origin. Switching among stock presets preserves that slot. **Reset to Balanced** clears Custom and restores the adaptive default. Graphics preferences stay separate from world saves and exports.
 
+On Aether Rift, full trees reach about 71 m on Economy, 99 m on Balanced and 134 m on Ultra. They keep a lighter 3D crown for another 26–60 m depending on height. Try [a clear night](http://127.0.0.1:5173/?world=aether&seed=71403&hour=22&weather=Clear) and fly low over the lantern trees along the western lakeshore. **F** switches to free camera. Turn back along the same route to see terrain return from the cache. **F3** shows the number and approximate size of cached terrain meshes.
+
+[Lakeshore](screenshots/stage5c/grove.jpg) · [Lanterns at night](screenshots/stage5c/lanterns.jpg) · [Streaming measurements](PERFORMANCE.md#stage-5c--terrain-and-vegetation)
+
 | Control | What to look for |
 | --- | --- |
 | Terrain detail | Tile edges determine when slopes gain finer geometry. Distant island silhouettes stay visible. |
-| Full 3D trees / Distant vegetation | The first moves the switch to simplified crowns. The second fades those crowns at 400–3,200 m or keeps them to the horizon. Landmark trees stay visible. |
+| Full 3D trees / Distant vegetation | The first moves the transition to lighter trees. The second fades the distant silhouettes at 400–3,200 m or keeps them to the horizon. Landmark trees stay visible. |
 | Grass reach / density | Adjust meadow coverage from 20 to 65 m and blade density from 0 to 150%. Shrubs and collision remain in place. |
 | Sun shadow reach / Shadow map | Spread the map over 36–140 m or increase resolution for sharper nearby edges. Only nearby 3D objects can cast detailed shadows. |
 | Water reflections | Choose a 512, 896 or 1,280 px reflected view. **Sky only** keeps moving water and sky colour but omits terrain, trees and buildings in the reflection. |

@@ -21,6 +21,8 @@ import { ground, slope, refinements, HALF, SIZE, STEP, START, APRON, type Region
 import { hash, random, noise, smooth } from './noise'
 import type { Environment } from '../render/environment'
 import { treeRadius } from '../render/graphics'
+import { canopyReach, treeViews } from '../render/forest'
+import type { Plane } from '@babylonjs/core/Maths/math.plane'
 import {
   chance,
   fitsEdit,
@@ -62,25 +64,43 @@ export function vegetation(
     material: ShaderMaterial,
     reflect: boolean,
     cast = false,
+    shadowOnly = false,
   ) {
     const mesh = new Mesh(name, scene)
     geometry.applyToMesh(mesh)
     mesh.material = material
     mesh.isPickable = false
+    if (shadowOnly) mesh.layerMask = 0x80000000
     mesh.doNotSyncBoundingInfo = true
     mesh.alwaysSelectAsActiveMesh = true
     mesh.setBoundingInfo(new BoundingInfo(new Vector3(-HALF, -100, -HALF), new Vector3(HALF, 1600, HALF)))
     env.register(mesh, reflect, cast)
     mesh.freezeWorldMatrix()
+    let buffer: Float32Array | undefined
     return (data: number[] | Float32Array) => {
       mesh.setEnabled(data.length > 0)
-      if (data.length)
+      if (!data.length) return
+      if (name === 'far forest' || name === 'ancient ironwoods') {
         mesh.thinInstanceSetBuffer(
           'matrix',
           data instanceof Float32Array ? data : new Float32Array(data),
           16,
           true,
         )
+        return
+      }
+      // Keep dynamic vertex buffers across streaming cells. Only the used
+      // prefix is drawn or uploaded. Never expose the spare identity slots.
+      if (!buffer || data.length > buffer.length) {
+        buffer = new Float32Array(Math.ceil((data.length * 1.25) / 16) * 16)
+        buffer.set(data)
+        mesh.thinInstanceSetBuffer('matrix', buffer, 16, false)
+        mesh.thinInstanceCount = data.length / 16
+      } else {
+        buffer.set(data)
+        mesh.thinInstanceCount = data.length / 16
+        mesh.thinInstanceBufferUpdated('matrix')
+      }
     }
   }
   const alien = !!region.keel
@@ -91,8 +111,20 @@ export function vegetation(
   const treeVariant = (x: number, z: number) =>
     alien ? choose(x, ground(original, x, z), z) : Math.floor(((x * 13.319 + z * 5.679) % 1) * 4 + 4) % 4
   const detailed = variants.map((model, v) =>
-    batch(alien ? species[v] : 'spruce ' + v, model, env.trees, true, true),
+    batch(alien ? species[v] : 'spruce ' + v, model, env.trees, true, !alien),
   )
+  // Separate the observer from the sun. Off-screen trees keep casting
+  // shadows, with full geometry near the player and lighter distant crowns.
+  const groves = alien
+    ? variants.map((model, v) => {
+        const mid = Object.assign(new VertexData(), specimen(v, false, undefined, true))
+        return {
+          view: treeViews(detailed[v], batch('canopy ' + species[v], mid, env.trees, true)),
+          near: batch('shadow ' + species[v], model, env.trees, false, true, true),
+          outer: batch('shadow canopy ' + species[v], mid, env.trees, false, true, true),
+        }
+      })
+    : undefined
   if (region.formation) {
     // One draw for all ancient landmarks. Their few permanent meshes
     // bypass ordinary tree streaming, so the existing LOD budgets stay put.
@@ -180,6 +212,7 @@ export function vegetation(
     if (!grove.has(id)) grove.set(id, [])
     grove.get(id)!.push(i)
     far[k] = far[k + 5] = far[k + 10] = h
+    if (alien) far[k + 3] = canopyReach(h)
     far[k + 7] = treeVariant(x, z)
     far[k + 12] = x
     far[k + 13] = trees[i + 1] = treeY(x, z, h)
@@ -252,9 +285,13 @@ export function vegetation(
     return (targets = result)
   }
   function forest(p: Vector3, radius: number) {
-    const search = Math.max(64, radius)
-    env.stands.setVector3('detailOrigin', p.clone()).setFloat('detailRadius', radius)
+    // From a 16 m cell corner with a possible 12 m vertical change,
+    // the eye can travel 25.62 m before the next candidate rebuild.
+    const search = Math.max(64, radius + (alien ? 86 : 0))
+    env.stands.setVector3('detailOrigin', alien ? p : p.clone()).setFloat('detailRadius', radius)
     const detail: number[][] = variants.map(() => [])
+    const near: number[][] = variants.map(() => []),
+      outer: number[][] = variants.map(() => [])
     for (let j = Math.floor((p.z - search) / 64); j <= (p.z + search) / 64; j++) {
       for (let l = Math.floor((p.x - search) / 64); l <= (p.x + search) / 64; l++) {
         for (const i of grove.get(l + j * 128) ?? []) {
@@ -267,13 +304,27 @@ export function vegetation(
           // Keep landing sensors independent of the visual tree LOD and camera altitude.
           const horizontal = (x - p.x) ** 2 + (z - p.z) ** 2
           if (horizontal < 64 * 64) contacts.add({ x, y, z, height: h, radius: 0.015 * h, trunk: true })
-          if (horizontal + (y - p.y) ** 2 >= radius * radius) continue
+          const d2 = horizontal + (y - p.y) ** 2
+          const extra = far[(i / 5) * 16 + 3]
+          if (d2 >= (radius + extra + (alien ? 26 : 0)) ** 2) continue
           const variant = far[(i / 5) * 16 + 7]
-          transform(detail[variant], x, y, z, h, h, h, v * 6.28, variant)
+          const row = detail[variant]
+          transform(row, x, y, z, h, h, h, v * 6.28, variant)
+          row[row.length - 13] = extra
+          if (alien && d2 < radius * radius) {
+            const into = d2 < 48 * 48 ? near[variant] : outer[variant]
+            for (let k = row.length - 16; k < row.length; k++) into.push(row[k])
+          }
         }
       }
     }
-    detailed.forEach((apply, i) => apply(detail[i]))
+    if (groves)
+      groves.forEach(({ view, near: a, outer: b }, i) => {
+        view.stage(detail[i])
+        a(near[i])
+        b(outer[i])
+      })
+    else detailed.forEach((apply, i) => apply(detail[i]))
     return detail
   }
 
@@ -288,7 +339,22 @@ export function vegetation(
 
   // Cache small cells of deterministic scatter as the observer crosses boundaries.
   type Scatter = { herbs: number[]; rock: number[] }
-  const cells = new Map<string, { base: Scatter; projected?: Scatter }>()
+  type Cell = { base: Scatter; projected?: Scatter; blades?: Float32Array; shrubEnd?: number }
+  const cells = new Map<string, Cell>()
+  // A small fringe of deterministic, unprojected cells. Never expose
+  // speculative cells to the brush, collision system or landing sensors.
+  const fringe = new Map<string, Scatter>()
+  const ahead: { x: number; z: number; rank: number }[] = []
+  function prefetch(density: number) {
+    const start = performance.now()
+    while (ahead.length) {
+      const { x, z } = ahead.pop()!
+      const key = x + ',' + z
+      if (!fringe.has(key)) fringe.set(key, scatter(x, z, density))
+      if (fringe.size > 72) fringe.delete(fringe.keys().next().value!)
+      if (performance.now() - start > 0.65) break
+    }
+  }
   function scatter(cx: number, cz: number, density: number) {
     const herbs: number[] = [],
       circles: number[] = [],
@@ -488,26 +554,40 @@ export function vegetation(
     }
     return result
   }
+  let meadow = new Float32Array(0)
+  let used = 0
   function appendHerbs(
     target: number[],
-    herbs: number[],
+    cell: Cell,
     cx: number,
     cz: number,
     shrubs: boolean,
     grass: boolean,
   ) {
-    // Shrubs precede grass in every scatter cell, including after projection.
-    if (!shrubs || !grass) {
+    const herbs = cell.projected!.herbs
+    // Grass dominates the matrix stream. Pack it once per projected
+    // cell, keeping the low-count shrub prefix for species classification.
+    if (!cell.blades) {
       let boundary = 0
       while (boundary < herbs.length && herbs[boundary + 7] === 4) boundary += 16
-      herbs = shrubs ? herbs.slice(0, boundary) : herbs.slice(boundary)
+      cell.shrubEnd = boundary
+      const packed = new Float32Array(herbs.length - boundary)
+      for (let i = 0; i < packed.length; i++) packed[i] = herbs[boundary + i]
+      cell.blades = packed
+    }
+    const end = cell.shrubEnd!
+    const blades = cell.blades
+    if (grass && meadow.length < used + blades.length) {
+      const next = new Float32Array(Math.max(16384, meadow.length * 2, used + blades.length))
+      next.set(meadow)
+      meadow = next
     }
     if (contacts.structures?.entries.size) {
       const decks = [...contacts.structures.near(cx * 16 + 8, cz * 16 + 8, 9)].flatMap((e) =>
         e.boxes.filter((b) => b.w >= 1.9 && b.d >= 1.9),
       )
       if (decks.length) {
-        for (let i = 0; i < herbs.length; i += 16) {
+        for (let i = shrubs ? 0 : end; i < (grass ? herbs.length : end); i += 16) {
           const x = herbs[i + 12],
             y = herbs[i + 13],
             z = herbs[i + 14]
@@ -520,12 +600,17 @@ export function vegetation(
             )
           )
             continue
-          for (let j = 0; j < 16; j++) target.push(herbs[i + j])
+          if (i < end) for (let j = 0; j < 16; j++) target.push(herbs[i + j])
+          else for (let j = 0; j < 16; j++) meadow[used++] = herbs[i + j]
         }
         return
       }
     }
-    target.push(...herbs)
+    if (shrubs) for (let i = 0; i < end; i++) target.push(herbs[i])
+    if (grass) {
+      meadow.set(blades, used)
+      used += blades.length
+    }
   }
   function occupied({ x, z, height, radius }: Feature, y: number) {
     for (const e of contacts.structures!.near(x, z, radius + 1))
@@ -566,8 +651,17 @@ export function vegetation(
       radius !== previousRadius ||
       grassRange !== previousGrass
     lastRevision = revision
-    if (cx === lastX && cz === lastZ && Math.abs(p.y - lastY) < 12 && !changed) return false
-    if (density !== previousDensity) cells.clear()
+    if (cx === lastX && cz === lastZ && Math.abs(p.y - lastY) < 12 && !changed) {
+      if (ahead.length) prefetch(density)
+      return false
+    }
+    ahead.length = 0
+    if (density !== previousDensity) {
+      cells.clear()
+      fringe.clear()
+    }
+    const vx = Number.isFinite(lastX) ? cx - lastX : 0,
+      vz = Number.isFinite(lastZ) ? cz - lastZ : 0
     lastX = cx
     lastZ = cz
     lastY = p.y
@@ -578,26 +672,38 @@ export function vegetation(
     targets = undefined
     contacts.clear()
     const detailedTrees = forest(p, radius)
+    used = 0
     const herbs: number[] = [],
       rock: number[] = []
     const active = new Set<string>()
     if (Math.abs(p.y - ground(heights, p.x, p.z)) < 155) {
-      for (let z = cz - 5; z <= cz + 5; z++)
-        for (let x = cx - 5; x <= cx + 5; x++) {
+      for (let z = cz - 7; z <= cz + 7; z++)
+        for (let x = cx - 7; x <= cx + 7; x++) {
           const d = Math.hypot(x - cx, z - cz)
-          if (x < -128 || z < -128 || x >= 128 || z >= 128 || d > 5.5) continue
+          if (x < -128 || z < -128 || x >= 128 || z >= 128 || d > 7) continue
           const key = x + ',' + z
+          if (d > 5.5) {
+            ahead.push({ x, z, rank: (x - cx) * vx + (z - cz) * vz - d })
+            continue
+          }
           active.add(key)
-          const cell = cells.get(key) ?? { base: scatter(x, z, density) }
+          const cell: Cell = cells.get(key) ?? { base: fringe.get(key) ?? scatter(x, z, density) }
+          fringe.delete(key)
           cells.set(key, cell)
           const data = (cell.projected ??= project(cell.base, x, z))
           rock.push(...data.rock)
           // Allow a diagonal cell of slack as the camera moves inside its cell.
           const grass = d <= grassRange / 16 + Math.SQRT2
-          if (d < 4.45 || grass) appendHerbs(herbs, data.herbs, x, z, d < 4.45, grass)
+          if (d < 4.45 || grass) appendHerbs(herbs, cell, x, z, d < 4.45, grass)
         }
     }
-    for (const key of cells.keys()) if (!active.has(key)) cells.delete(key)
+    ahead.sort((a, b) => a.rank - b.rank)
+    for (const [key, cell] of cells)
+      if (!active.has(key)) {
+        fringe.set(key, cell.base)
+        cells.delete(key)
+      }
+    while (fringe.size > 72) fringe.delete(fringe.keys().next().value!)
     for (let i = 0; i < rock.length; i += 16) {
       const radius = Math.hypot(rock[i], rock[i + 2])
       if (radius < 0.46) continue
@@ -726,8 +832,17 @@ export function vegetation(
       herbs.length = write
       count = (fans.length + blades.length + cups.length + crowns.length + pollen.length) / 16
     } else count = 0
-    undergrowth(herbs)
-    count += depositsDrawn + (rock.length + herbs.length) / 16 + trees.length / 5 - hiddenTrees
+    // Legacy shrubs share the meadow material. Alien shrubs were moved
+    // into their own batches above.
+    if (used + herbs.length > meadow.length) {
+      const next = new Float32Array(used + herbs.length)
+      next.set(meadow)
+      meadow = next
+    }
+    meadow.set(herbs, used)
+    used += herbs.length
+    undergrowth(meadow.subarray(0, used))
+    count += depositsDrawn + (rock.length + used) / 16 + trees.length / 5 - hiddenTrees
     return true
   }
   let dirty = false,
@@ -755,7 +870,10 @@ export function vegetation(
     for (let z = Math.floor((b.z0 - 4) / 16); z <= (b.z1 + 4) / 16; z++)
       for (let x = Math.floor((b.x0 - 4) / 16); x <= (b.x1 + 4) / 16; x++) {
         const cell = cells.get(x + ',' + z)
-        if (cell) cell.projected = undefined
+        if (cell) {
+          cell.projected = undefined
+          cell.blades = undefined
+        }
       }
     lastX = Infinity
   }
@@ -820,6 +938,12 @@ export function vegetation(
   fallen.forEach((draw) => draw([]))
   return {
     features,
+    get streaming() {
+      return { active: cells.size, fringe: fringe.size, meadowBytes: meadow.byteLength }
+    },
+    draw(p: Vector3, reflection?: Plane[]) {
+      if (groves) for (const grove of groves) grove.view.draw(p, previousRadius, env.viewPlanes, reflection)
+    },
     crown: alien ? (f: Feature) => crownProfiles[treeVariant(f.x, f.z)] : undefined,
     nameOf(f: Feature) {
       if (f.kind === 'Rocks')
@@ -843,6 +967,8 @@ export function vegetation(
     clearBore(area?: typeof mask) {
       mask = area
       cells.clear()
+      fringe.clear()
+      ahead.length = 0
       lastX = Infinity
     },
     wooded(x: number, z: number, r: number) {

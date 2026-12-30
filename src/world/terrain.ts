@@ -10,6 +10,8 @@ import { overlaps, type Bounds } from '../terraform/field'
 import { refinements } from './field'
 import { intersectsReef } from './reefs'
 import { tileData, normalAt } from './mesh'
+import { gridTile, priority } from './streaming'
+import type { Geometry } from '@babylonjs/core/Meshes/geometry'
 
 function skyline(region: Region) {
   const positions: number[] = [],
@@ -50,9 +52,17 @@ export function terrain(scene: Scene, region: Region, env: Environment) {
     topology: number
     reef: boolean
   }[] = []
-  function apply(mesh: Mesh, data: ReturnType<typeof tileData>, dynamic = false) {
+  function apply(
+    mesh: Mesh,
+    data: ReturnType<typeof tileData> | NonNullable<ReturnType<typeof gridTile>>,
+    dynamic = false,
+  ) {
     mesh.setEnabled(data.indices.length > 0)
-    if (!data.indices.length) return
+    if (!data.indices.length) {
+      mesh.releaseSubMeshes()
+      mesh.geometry?.releaseForMesh(mesh, true)
+      return
+    }
     const vd = new VertexData()
     Object.assign(vd, data)
     vd.applyToMesh(mesh, dynamic)
@@ -78,8 +88,35 @@ export function terrain(scene: Scene, region: Region, env: Environment) {
         mesh: create('terrain ' + x + ',' + z),
       })
   type Tile = (typeof tiles)[number]
+  // Detached buffers are still owned by the scene. Retain only ordinary
+  // terrain, with limits on both payload bytes and Babylon object count.
+  const cache = new Map<number, { geometry: Geometry; bytes: number }>()
+  const across = (2 * HALF) / TILE
+  const key = (t: Tile, level: number) => ((t.x + HALF) / TILE + ((t.z + HALF) / TILE) * across) * 4 + level
+  let bytes = 0,
+    hits = 0
+  function take(id: number) {
+    const entry = cache.get(id)
+    if (!entry) return
+    cache.delete(id)
+    bytes -= entry.bytes
+    return entry.geometry
+  }
+  function park(t: Tile) {
+    const geometry = t.mesh.geometry
+    if (!geometry || t.level < 0 || !t.mesh.isEnabled()) return
+    const size = geometry.getTotalVertices() * 24 + geometry.getTotalIndices() * 2
+    // Babylon retains a submesh whose old range fits inside a larger
+    // buffer. Drop it so a restored finer tile draws its entire surface.
+    t.mesh.releaseSubMeshes()
+    geometry.releaseForMesh(t.mesh, false)
+    cache.set(key(t, t.level), { geometry, bytes: size })
+    bytes += size
+    while (cache.size > 128 || bytes > 8 * 1024 * 1024) take(cache.keys().next().value!)!.dispose()
+  }
   let hole: { x: number; z: number; size: number } | undefined
   function refresh(t: Tile) {
+    for (let i = 0; i < 4; i++) take(key(t, i))?.dispose()
     const fine = refinements.get(region.heights)
     t.level = -1
     t.detailed = false
@@ -139,9 +176,18 @@ export function terrain(scene: Scene, region: Region, env: Environment) {
     for (const a of [old, area])
       if (a) invalidate({ x0: a.x, z0: a.z, x1: a.x + a.size, z1: a.z + a.size }, true)
   }
-  function update(p: Vector3, range: number, force: boolean) {
-    const initial = force ? tiles.length : 3
-    let budget = initial
+  const queue: { tile: Tile; level: number; score: number; urgent: boolean; cut: boolean }[] = []
+  let lastX = NaN,
+    lastZ = NaN
+  function update(p: Vector3, range: number, force: boolean, yaw = 0) {
+    const dx = p.x - lastX,
+      dz = p.z - lastZ
+    lastX = p.x
+    lastZ = p.z
+    const travel = Math.hypot(dx, dz)
+    const forwardX = travel > 0.04 ? dx / travel : Math.sin(yaw)
+    const forwardZ = travel > 0.04 ? dz / travel : Math.cos(yaw)
+    queue.length = 0
     for (const t of tiles) {
       const d = Math.hypot(
         Math.max(0, Math.abs(p.x - t.x - 128) - 128),
@@ -155,26 +201,56 @@ export function terrain(scene: Scene, region: Region, env: Environment) {
         hole.z + hole.size > t.z
       const level =
         t.reef || t.detailed || cut || d < 212 * range ? 0 : d < 580 * range ? 1 : d < 1280 * range ? 2 : 3
-      if (t.level === level || (budget <= 0 && d > 128 && t.level >= 0)) continue
-      apply(
-        t.mesh,
-        tileData(
-          region.heights,
-          t.x,
-          t.z,
-          level,
-          TILE,
-          cut ? hole : undefined,
-          mine?.installed.size ? mine.skips : undefined,
-          mine?.installed.size ? mine.skipsKeel : undefined,
-        ),
-        t.detailed,
-      )
+      if (t.level === level) continue
+      const urgent = force || t.level < 0 || d <= 128
+      const score = urgent
+        ? -1
+        : priority(t.x + 128 - p.x, t.z + 128 - p.z, d, forwardX, forwardZ, level < t.level)
+      queue.push({ tile: t, level, score, urgent, cut: !!cut })
+    }
+    if (!queue.length) return 0
+    queue.sort((a, b) => a.score - b.score)
+    const start = performance.now()
+    let built = 0
+    for (const { tile: t, level, urgent, cut } of queue) {
+      if (!urgent && built && (built >= 8 || performance.now() - start > 1.25)) break
+      const old = take(key(t, level))
+      park(t)
+      if (old) {
+        old.applyToMesh(t.mesh)
+        t.mesh.setEnabled(true)
+        hits++
+      } else {
+        const grid = !t.detailed && !cut && !t.reef ? gridTile(region.heights, t.x, t.z, level) : undefined
+        apply(
+          t.mesh,
+          grid ??
+            tileData(
+              region.heights,
+              t.x,
+              t.z,
+              level,
+              TILE,
+              cut ? hole : undefined,
+              mine?.installed.size ? mine.skips : undefined,
+              mine?.installed.size ? mine.skipsKeel : undefined,
+            ),
+          t.detailed,
+        )
+      }
       t.topology = refinements.get(region.heights)?.topology ?? -1
       t.level = level
-      budget--
+      built++
     }
-    return initial - budget
+    return built
   }
-  return { tiles, update, invalidate, aperture }
+  return {
+    tiles,
+    update,
+    invalidate,
+    aperture,
+    get streaming() {
+      return { hits, bytes, cached: cache.size }
+    },
+  }
 }

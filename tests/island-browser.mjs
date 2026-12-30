@@ -70,7 +70,9 @@ async function run(gl) {
     '?seed=71403&world=aether&day=0&weather=Clear' +
     (gl ? '&renderer=webgl' : '')
   async function enter(location = url) {
-    await page.goto(location)
+    // First-time Vite dependency optimization can outlast the interaction
+    // timeout. Wait for the game's ready state separately from navigation.
+    await page.goto(location, { waitUntil: 'domcontentloaded', timeout: 60000 })
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 60000 })
     await page.click('#play')
     await lock()

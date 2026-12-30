@@ -273,7 +273,7 @@ async function start() {
     view.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1), accumulator / DT, elapsed)
     earthworks.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
     trace?.mark('tools')
-    const rebuilt = land.update(camera.position, preset.terrain / 100, first)
+    const rebuilt = land.update(camera.position, preset.terrain / 100, first, camera.rotation.y)
     trace?.mark('terrain')
     const changed = plants.update(
       camera.position,
@@ -311,7 +311,7 @@ async function start() {
       )
     }
     rain(camera.position, climate, night, aircraft.occupied && aircraft.cockpit && !aircraft.survey, cavern)
-    env.update(
+    const reflection = env.update(
       climate.seconds,
       changed || first || aircraft.occupied || edited,
       cavern.active && cavern.listener.roofed && cavern.listener.sky < 0.01 && cavern.listener.shelter > 0.99,
@@ -328,6 +328,8 @@ async function start() {
     }
     first = false
     trace?.mark('air')
+    plants.draw(camera.position, reflection)
+    trace?.mark('plants', true)
     scene.render()
     trace?.mark('render')
     ui.update(cavern.listener.shelter > 0.65)
@@ -382,7 +384,15 @@ async function start() {
           (aircraft.occupied ? [aircraft.x, aircraft.y, aircraft.z] : [player.x, player.y, player.z])
             .map((n) => n.toFixed(1))
             .join('  '),
-        'Tiles  ' + land.tiles.length + '   L0 ' + land.tiles.filter((t) => !t.level).length,
+        'Tiles  ' +
+          land.tiles.length +
+          '   L0 ' +
+          land.tiles.filter((t) => !t.level).length +
+          '   Cache ' +
+          land.streaming.cached +
+          ' · ' +
+          (land.streaming.bytes / 1048576).toFixed(1) +
+          ' MiB',
         'Draws  ' +
           stats.drawCallsCounter.current +
           '   Tris ≈ ' +

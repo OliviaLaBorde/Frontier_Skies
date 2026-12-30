@@ -38,7 +38,7 @@ varying vec3 plantData;
 uniform vec4 selection;
 varying float picked;
 #if defined(AETHER) && defined(STAND)
-varying vec3 overhead;
+varying vec4 overhead;
 #endif
 void main(){
   vec3 root=world3.xyz;
@@ -93,7 +93,10 @@ void main(){
   float dst=length(root-eye);
   plantData=vec3(seed,p.y,dst);
   #ifdef STAND
-    if(length(root-detailOrigin)<detailRadius)h=0.;
+    // Use the same root and reach as the CPU canopy selection in both
+    // views. A millimetre of overlap covers float precision at the seam.
+    float beyond=length(root-detailOrigin)-detailRadius-world0.w;
+    if(beyond<-.001)h=0.;
     if(canopyRange>0.)h*=1.-smoothstep(.8*canopyRange,canopyRange,dst);
     vec3 toEye=eye-root;
     vec3 right=normalize(vec3(-toEye.z,0.,toEye.x)+vec3(.00001,0.,0.));
@@ -104,7 +107,7 @@ void main(){
     float top=smoothstep(.44,.89,look.y);
     vec2 cell=vec2((world1.w+.008+.984*uv.x)/6.,.008+.984*uv.y);
     atlasUV=cell*vec2(1.,.375);
-    overhead=vec3(cell.x,.375+.25*cell.y,top);
+    overhead=vec4(cell.x,.375+.25*cell.y,top,smoothstep(0.,55.,beyond));
     vec3 vertical=normalize(mix(vec3(0.,1.,0.),cross(right,look),smoothstep(.18,.96,look.y)));
     pos=root+h*(right*position.x*breadth+vec3(0.,mix(.52,.76,top),0.)+vertical*(.5-uv.y)*mix(1.12,breadth,top));
     N=normalize(mix(vec3(toEye.x,0.,toEye.z),vec3(0.,dst,0.),top));
