@@ -2,6 +2,7 @@ import { valid } from '../build/project.ts'
 import type { Part } from '../build/parts.ts'
 import type { RecordBook } from '../living/journal.ts'
 import { limit, point, type Snapshot as Elevation } from '../terraform/field.ts'
+import { lumenBytes } from '../terraform/lumen.ts'
 import { Landscape, pageBytes, type Snapshot as Paint } from '../terraform/landscape.ts'
 import { Mine } from '../terraform/mine.ts'
 import { HALF } from '../world/field.ts'
@@ -142,7 +143,13 @@ export function exportFile(a: Archive) {
         book: book ?? null,
         ground: ground ? { indices: Array.from(ground.indices), offsets: Array.from(ground.offsets) } : null,
         rocks: rocks ? tileList(rocks) : [],
-        paint: paint ? { pages: tileList(paint.pages), removed: [...paint.removed] } : null,
+        paint: paint
+          ? {
+              pages: tileList(paint.pages),
+              removed: [...paint.removed],
+              lumen: paint.lumen ? tileList(paint.lumen) : undefined,
+            }
+          : null,
       }),
     ],
     { type: 'application/json' },
@@ -187,6 +194,7 @@ export async function importFile(file: Blob): Promise<Archive> {
       Array.isArray(paint.removed) && paint.removed.every((p: unknown) => Array.isArray(p) && p.length === 2),
     )
     changes.paint = { pages: tiles(paint.pages, pageBytes), removed: new Map(paint.removed) }
+    if (paint.lumen !== undefined) changes.paint.lumen = tiles(paint.lumen, lumenBytes)
     check(changes.paint.removed.size === paint.removed.length)
   }
   const a = { name, terrain: validateTerrain(terrain), changes }

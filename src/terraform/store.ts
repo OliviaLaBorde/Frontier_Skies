@@ -80,7 +80,7 @@ export async function openEarth(heights: Float32Array, seed: number | string, fo
       }
       if (volume === 'landscape') {
         const name = 'landscape:v1:' + seed
-        if (landscape.pages.size || landscape.removed.size)
+        if (landscape.pages.size || landscape.removed.size || landscape.lumen.size)
           tx.objectStore(store).put(landscape.snapshot(), name)
         else tx.objectStore(store).delete(name)
       } else if (volume) {

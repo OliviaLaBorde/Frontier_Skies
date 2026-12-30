@@ -92,3 +92,56 @@ test('world bounds, empty tile cleanup, validation and bounded history', () => {
   assert.throws(() => w.load({ pages: new Map([[65536, new Uint8Array(pageBytes)]]), removed: new Map() }))
   assert.throws(() => w.load({ pages: new Map(), removed: new Map([[0, tree]]) }))
 })
+
+test('glow strokes stay on the aimed layer across brick seams and vertical paths', () => {
+  const w = new Landscape(),
+    p = at(0, 0, 0),
+    up = { x: 0, y: 1, z: 0 }
+  w.illuminate(p, p, up, { ...brush, radius: 8 }, 0, false)
+  w.finish()
+  const before = structuredClone(w.snapshot())
+  assert.ok(w.lumen.size > 4)
+  assert.equal(w.pages.size, 0)
+  assert.equal(w.cover(0, 0), 0)
+  const key = 1024 * (4194304 + 2048 + 1)
+  assert.equal(w.lumen.get(key)[0], 255)
+  assert.equal(w.lumen.get(key - 1)[7 * 4], 255)
+  assert.equal(w.lumen.get(key)[4 * 64 * 4], 0)
+  const a = at(0, 0, 8),
+    b = at(0, 0, 19)
+  w.illuminate(a, b, { x: 1, y: 0, z: 0 }, brush, 3, false)
+  w.finish()
+  assert.equal(w.lumen.get(key + 4194304 * 4)[3], 255)
+  assert.deepEqual(w.lumen.get(key), before.lumen.get(key))
+  const after = structuredClone(w.snapshot())
+  w.reverse(false, () => true)
+  assert.deepEqual(w.snapshot(), before)
+  w.reverse(true, () => true)
+  assert.deepEqual(w.snapshot(), after)
+  w.illuminate(a, b, { x: 1, y: 0, z: 0 }, brush, 3, true)
+  w.finish(true)
+  assert.deepEqual(w.snapshot(), after)
+  const other = new Landscape()
+  other.load(structuredClone(after))
+  assert.deepEqual(other.snapshot(), after)
+  assert.throws(() => other.load({ ...after, lumen: new Map([[key, new Uint8Array(3)]]) }))
+})
+
+test('luminous color spreads through cave air and stops at a solid probe wall', async () => {
+  const { spillField } = await import('../src/render/lumenSpill.ts')
+  const { lumenId, lumenBytes } = await import('../src/terraform/lumen.ts')
+  const block = new Uint8Array(lumenBytes)
+  block[2] = 255
+  const paint = new Map([[lumenId(0, 0, 0), block]])
+  const grid = { origin: { x: -30, y: -34, z: -28 }, pixels: new Uint8Array(64 * 64 * 48 * 4) }
+  const color = (x) => ((64 + 28) * 2048 + 2 * 64 + x) * 4 + 2
+  const diffuse = spillField()
+  const open = diffuse(grid, paint)
+  assert.equal(open[color(30)], 255)
+  assert.ok(open[color(34)] > 0 && open[color(34)] < open[color(31)])
+  for (let i = 32; i < 64 * 64 * 48; i += 64) grid.pixels[i * 4 + 2] = 255
+  const closed = diffuse(grid, paint)
+  assert.ok(closed[color(31)] > 0)
+  assert.equal(closed[color(33)], 0)
+  assert.equal(diffuse(grid, new Map()), undefined)
+})

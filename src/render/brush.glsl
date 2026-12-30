@@ -4,6 +4,7 @@ uniform vec4 brushLevels;
 uniform vec3 cutAxis;
 uniform vec3 cutRight;
 vec3 overlay(vec3 color,vec2 uv,float h){
+  if(brushStart.w>=10.)return color;
   vec2 line=brushEnd.xy-brushStart.xy;
   float t=sat(dot(uv-brushStart.xy,line)/max(.001,dot(line,line)));
   vec2 q=abs(uv-brushStart.xy-line*t);

@@ -38,7 +38,7 @@ void main(){
   float exposed=max(inverted,1.-smoothstep(-94.,17.,h+14.*noise2(uv*.017)));
   n=normalize(mix(n,N,exposed));
   #endif
-  if(brushStart.z>0. && mirrorPass<.5){
+  if(brushStart.z>0. && brushStart.w<10. && mirrorPass<.5){
     float influence=1.-smoothstep(1.35,1.8,length(uv-brushStart.xy)/brushStart.z);
     n=normalize(mix(n,N,influence));
   }
@@ -138,7 +138,7 @@ void main(){
   snow*=smoothstep(.19,.58,n.y+detail*.41+plates.g*.19);
   base=mix(base,vec3(.972,.977,.998)*(.875+.145*fine),snow);
   // Keep the five finishes in the same light, fog, wetness and shadow pass.
-  if(paintActive>.5 || brushStart.w>=3.){
+  if(paintActive>.5 || (brushStart.w>=3. && brushStart.w<8.)){
     vec2 page=(uv+2048.)/16.;
     vec3 entry=texture2D(paintIndex,(floor(page)+.5)/256.).rgb;
     vec2 slot=floor(entry.rg*255.+.5);
@@ -153,6 +153,14 @@ void main(){
     vec3 grit=mix(texture2D(sandTex,uv*.115).rgb,cliff(pos*.49,w),.32);
     grit=vec3(dot(grit,vec3(.3,.54,.16)))*vec3(.87,.92,.99)*(.69+.54*gravel.g);
     vec3 slate=rock*vec3(.69,.76,.85);
+    #ifdef AETHER
+    float velvet=.066+.96*carpet;
+    turf=velvet*mix(vec3(.24,.84,.77),vec3(.66,1.21,.89),smoothstep(.26,.78,fine));
+    path=dot(soil,vec3(.3,.54,.16))*vec3(1.52,.59,.42)+vec3(.13,.024,.011)*fine;
+    beach=vec3(.87,.975,1.02)*(.035+.48*sand.g)+vec3(.062,.022,.054)*fine;
+    grit*=mix(vec3(.49,.33,.94),vec3(.92,.58,.85),drift.y)*(.64+.96*rock.g);
+    slate=bedrock*vec3(.73,.69,.87);
+    #endif
     vec3 pigment=turf*ink.r+path*ink.g+beach*ink.b+grit*ink.a+slate*stone;
     base=mix(base,pigment/max(.001,coverage),sat(coverage+(fine-.5)*coverage*(1.-coverage)*.85));
     snow*=1.-sat(coverage);
@@ -279,6 +287,30 @@ void main(){
   if(basin(eye.xz) && eye.y> -64. && land(eye).r<.51)
   #endif
   if(eye.y<0. && mirrorPass<.5)color=mix(vec3(.065,.24,.255),color,exp(-dist*.062));
+  // Local emission survives both day and night deep inside an excavation.
+  if(lumenSpill>.5 && gridWeight(pos)>0.){
+    vec3 bounced=spill(pos+normalize(N)*.84);
+    color+=bounced*gridWeight(pos)*(.038+.42*granite)*(.34+.66*max(darkness,1.-access));
+  }
+  float footprint=max(length(terrainDx),length(terrainDy));
+  bool previewGlow=brushStart.w>=10. && brushStart.z>0. && mirrorPass<.5;
+  if((lumenProbes>0. && dist<210.) || previewGlow){
+    vec4 glow=lumenProbes>0.?luminousPaint(pos+normalize(N)*.25):vec4(0.);
+    float rimLight=0.;
+    if(previewGlow){
+      float d=lumenStamp(pos);
+      float width=clamp(footprint/brushStart.z,.009,.12);
+      rimLight=1.-smoothstep(width,2.*width,abs(d-1.));
+      vec4 previewInk=vec4(0.);
+      if(brushStart.w<14.)previewInk[int(brushStart.w-10.)]=1.;
+      glow=mix(glow,previewInk,(1.-smoothstep(brushEnd.z,1.,d))*lumenFace.w*.68);
+    }
+    if(dot(glow,vec4(1.))>.001){
+      vec3 emission=colony(glow,pos,rock,plates,footprint,max(darkness,1.-access));
+      color+=emission*(1.-smoothstep(120.,210.,dist));
+    }
+    color=mix(color,brushStart.w>=14.?vec3(1.,.55,.21):vec3(.61,1.,.91),rimLight*.88);
+  }
   color=atmosphere(color,pos);
   if(brushStart.z>0. && mirrorPass<.5)color=overlay(color,uv,h);
   if(mirrorPass>.5 && pos.y<0.)discard;

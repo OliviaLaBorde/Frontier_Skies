@@ -229,8 +229,18 @@ To see the [shoreline](screenshots/stage48/shore.jpg), fly to **(181, 3, 790)** 
 
 1. Face a nearby tree and press **0**. Aim at the trunk and click when it turns amber. Try the same with a boulder. **Ctrl + Z** puts it back.
 2. For a larger site, press **G** for area clearing. Use the wheel to set the radius and **C** to cycle All, Trees, Rocks, Shrubs and Grass. The highlight and count show what will be cleared. Drag to clear a strip. Right click restores the selected category.
-3. Press **9**. Choose Meadow, Earth, Sand, Gravel or Granite with **C** or **Tab**. Drag to paint a trail, or press **G** and click both ends for a straight path. Repeat for more segments. Right click erases paint or cancels a pending path.
+3. Press **9**. Choose a finish with **C** or **Tab**. Aether offers Jade turf, Red ash, Pearl sand, Amethyst and Basalt. Kestrel keeps Meadow, Earth, Sand, Gravel and Granite. Drag to paint a trail, or press **G** and click both ends for a straight path. Repeat for more segments. Right click erases paint or cancels a pending path.
 4. To make an outpost, clear a site, use **3** to flatten it, then **T → B** to build. Use **9** again to finish the approach. Ground paint follows elevation edits. It does not change the height or fill holes.
+
+### Paint with bioluminescence
+
+Open **9 → Tab** and choose **Tide moss** (turquoise), **Star bloom** (violet), **Ember veins** (amber) or **Rose coral** (pink). Aim directly at terrain, including walls, ceilings and the island underside. Starting Paint underground selects a glow brush automatically if you had a ground finish selected. Use **L** to switch off the torch and see the result.
+
+- Drag to follow a curved wall. **G** connects two clicks in a straight line up to 48 m. A line across open space shows only where it intersects terrain. Use shorter segments on uneven walls.
+- **Wheel** sets a 1–8 m glow radius. **Shift + wheel** sets the strength. **Alt + wheel** softens or hardens the edge. Select a glowing brush and right click to erase glow independently of ground paint. At full strength the eraser clears its whole footprint.
+- Patterns emit in daylight and stand out in darkness. Nearby rock in caves picks up color. For illuminating a building, use the construction lights. Paint stays at its original 3D position if you later excavate or fill the rock.
+
+[Glow palette](screenshots/lumen/menu.jpg) · [Painted chamber](screenshots/lumen/chamber.jpg) · [Try Archipelago](http://127.0.0.1:5173/?seed=71403&world=aether-v2&type=archipelago&day=0&hour=12&weather=Clear). In the free camera use F3 and enter the cave near X 720, Y 206, Z −188 heading north. The screenshots show hand-painted test strokes. A fresh world starts unpainted.
 
 ![A painted trail in Kestrel Basin](screenshots/stage45c/path.jpg)
 
@@ -238,15 +248,16 @@ To see the [shoreline](screenshots/stage48/shore.jpg), fly to **(181, 3, 790)** 
 | --- | --- | --- |
 | Left mouse · Enter | Drag or stamp the selected material | Fell a tree, break a rock or remove a shrub. Drag in area mode |
 | Right mouse | Blend back to the natural surface | Restore the nearest removed object within 2 m of the aim point, or restore an area |
-| C or middle click | Cycle materials | Cycle object filters |
+| C or middle click | Cycle within the selected row | Cycle object filters |
+| Shift + C | Switch between ground and bioluminescence | — |
 | G | Free paint / two-click path | Single object / area |
 | R | Round / square | — |
-| Wheel or + / − | Radius 1–24 m | Enter area mode and set radius 1–20 m |
+| Wheel or + / − | Ground 1–24 m · glow 1–8 m | Enter area mode and set radius 1–20 m |
 | Shift + wheel · Alt + wheel | Strength · inner core hardness | — |
 | Ctrl + Z / Y | Undo / redo | Same 64-stroke landscape history |
 | Esc | Cancel an active stroke or pending path | Cancel an active area stroke |
 
-Both tools reach 96 m along the aiming ray. Clearing works up to 40 m horizontally. Straight paths can span 200 m. Paint is for exposed ground. Use **8** inside a tunnel. Painting bare materials suppresses grass and flowers. Erasing paint reveals the underlying cover unless it was cleared separately. Clear removes generated trees, loose rocks and undergrowth. Mineral specimens, landmark formations and terrain itself remain in place.
+Both tools reach 96 m along the aiming ray. Clearing works up to 40 m horizontally. Ground paths can span 200 m. Inside a tunnel use **9** for glow or **8** to excavate. Painting bare materials suppresses grass and flowers. Erasing paint reveals the underlying cover unless it was cleared separately. Clear removes generated trees, loose rocks and undergrowth. Mineral specimens, landmark formations and terrain itself remain in place.
 
 Wait for **Saved locally** on release. Paint and clearing share one per-seed record, separate from height, excavation, outpost and survey saves. Restoration checks for the pilot, aircraft and buildings. Move clear or remove conflicting parts first. If one object blocks undo, right click in area mode to restore only the safe objects. **7 · Restore** affects elevation only.
 
@@ -505,6 +516,7 @@ npm.cmd run smoke:survey
 npm.cmd run smoke:terrain
 npm.cmd run smoke:excavate
 npm.cmd run smoke:landscape
+npm.cmd run smoke:lumen
 npm.cmd run smoke:underground
 npm.cmd run smoke:refine
 npm.cmd run smoke:botany

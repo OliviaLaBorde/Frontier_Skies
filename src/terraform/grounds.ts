@@ -1,4 +1,5 @@
-import { filters, finishes, type Feature, type Revision } from './landscape'
+import { faceNormal, patterns } from './lumen'
+import { filters, finishes, alienFinishes, type Feature, type Revision } from './landscape'
 import { pickFeature, insideStroke } from './clearing'
 import { ground, HALF } from '../world/field'
 import { clamp } from '../world/noise'
@@ -23,9 +24,26 @@ export function grounds(
 ) {
   const world = store.landscape
   env.paint(world)
+  env.luminous(world.lumen)
+  const alien = !!store.mine.keel
+  const materials = [...(alien ? alienFinishes : finishes), ...patterns]
   const paint = { radius: 3, strength: 1, hardness: 0.62, square: false, line: false, material: 1 }
   const clear = { area: false, radius: 6, filter: 0 }
   const painting = () => brush.tool === 'Paint'
+  const glowing = () => painting() && paint.material >= finishes.length
+  let groundChoice = 1,
+    glowChoice: number = finishes.length
+  function chooseMaterial(i: number) {
+    paint.material = i
+    if (glowing()) {
+      glowChoice = i
+      paint.radius = Math.min(8, paint.radius)
+    } else groundChoice = i
+  }
+  function preparePaint() {
+    if (!glowing() && underground(store.mine, p)) chooseMaterial(glowChoice)
+  }
+  const distance = (a: Target, b: Target) => Math.hypot(a.x - b.x, a.z - b.z, glowing() ? a.y - b.y : 0)
   const active = () => painting() || brush.tool === 'Clear'
   let held = false,
     erase = false,
@@ -42,7 +60,8 @@ export function grounds(
     }
   }
   function commit(edit: Revision, cancel = false) {
-    changed(edit.bounds, !!edit.before.size, edit.trees, true)
+    if (edit.luminousBefore.size) env.luminous(world.lumen, edit.luminousBefore.keys())
+    else changed(edit.bounds, !!edit.before.size, edit.trees, true)
     if (!cancel) store.save('landscape')
   }
   function safe(f: Feature) {
@@ -92,10 +111,15 @@ export function grounds(
     last = ''
     say(redo ? 'Landscape redone' : 'Landscape undone')
   }
-  function cycle() {
+  function cycle(switchRow = false) {
     reset()
-    if (painting()) paint.material = (paint.material + 1) % finishes.length
-    else {
+    if (painting()) {
+      const base = glowing() ? finishes.length : 0
+      const count = glowing() ? patterns.length : finishes.length
+      chooseMaterial(
+        switchRow ? (glowing() ? groundChoice : glowChoice) : base + ((paint.material - base + 1) % count),
+      )
+    } else {
       clear.filter = (clear.filter + 1) % filters.length
       if (filters[clear.filter] === 'Grass') clear.area = true
     }
@@ -112,7 +136,7 @@ export function grounds(
     if (painting()) {
       if (shift) paint.strength = clamp(paint.strength + v * 0.05, 0.05, 1)
       else if (alt) paint.hardness = clamp(paint.hardness + v * 0.05, 0, 0.95)
-      else paint.radius = clamp(paint.radius + v * 0.5, 1, 24)
+      else paint.radius = clamp(paint.radius + v * 0.5, 1, glowing() ? 8 : 24)
     } else {
       clear.area = true
       clear.radius = clamp(clear.radius + v, 1, 20)
@@ -139,18 +163,24 @@ export function grounds(
           )
         : undefined
     let reason = ''
-    if (!free) reason = 'Surface tool　·　8 to excavate'
+    if (glowing()) {
+      if (!at) reason = 'Aim at rock or ground within 96 m'
+      else if (Math.max(Math.abs(at.x), Math.abs(at.z)) >= HALF - 1) reason = 'Outside the region'
+      else if (start && distance(at, start) > 48) reason = 'Glow path limit　·　48 m'
+    } else if (!free)
+      reason = painting() ? 'Exposed rock　·　Shift+C for glow' : 'Surface tool　·　8 to excavate'
     else if (pick && Math.hypot(pick.item.x - p.x, pick.item.z - p.z) > 40)
       reason = 'Move within 40 m horizontally'
     else if (!pick) {
       if (!at) reason = 'Aim at terrain within 96 m'
       else if (!painting() && Math.hypot(at.x - p.x, at.z - p.z) > 40)
         reason = 'Move within 40 m horizontally'
-      else if (start && Math.hypot(at.x - start.x, at.z - start.z) > 200) reason = 'Path limit　·　200 m'
+      else if (start && distance(at, start) > 200) reason = 'Path limit　·　200 m'
       else if (Math.max(Math.abs(at.x), Math.abs(at.z)) >= HALF - 1) reason = 'Outside the region'
       else if (!painting() && underside(at)) {
         if (clear.area && ![0, 3].includes(clear.filter)) reason = 'Choose All or Shrubs for hanging groves'
-      } else if (at.y < ground(p.heights, at.x, at.z) - 0.17) reason = 'Exposed rock　·　8 to excavate'
+      } else if (at.y < ground(p.heights, at.x, at.z) - 0.17)
+        reason = painting() ? 'Exposed rock　·　Shift+C for glow' : 'Exposed rock　·　8 to excavate'
     }
     return { pick, at, reason }
   }
@@ -186,23 +216,40 @@ export function grounds(
     if (!at || (!painting() && Math.hypot(at.x - p.x, at.z - p.z) > 40))
       return say('Aim at the ground to restore', true)
     const a = start ?? previous ?? at
-    if (
-      !start &&
-      previous &&
-      Math.hypot(at.x - a.x, at.z - a.z) > Math.max(6, (painting() ? paint.radius : clear.radius) * 2)
-    ) {
+    if (!start && previous && distance(at, a) > Math.max(6, (painting() ? paint.radius : clear.radius) * 2)) {
       finish()
       say('Release and aim again', true)
       return
     }
     if (painting()) {
-      const b = world.paint(a, at, paint, paint.material, erase)
-      if (b) changed(b, true, false, false)
+      if (glowing()) {
+        const changes = world.illuminate(
+          a,
+          at,
+          faceNormal(store.mine, at, p),
+          paint,
+          paint.material - finishes.length,
+          erase,
+        )
+        if (!changes) {
+          finish()
+          say('Glow storage full　·　Erase a patch first', true)
+          return
+        }
+        if (changes.size) env.luminous(world.lumen, changes.keys())
+      } else {
+        const b = world.paint(a, at, paint, paint.material, erase)
+        if (b) changed(b, true, false, false)
+      }
       last = erase
-        ? 'Natural surface'
+        ? glowing()
+          ? 'Glow erased'
+          : 'Natural surface'
         : paint.line
-          ? 'Path　·　' + Math.hypot(at.x - a.x, at.z - a.z).toFixed(1) + ' m'
-          : 'Surface painted'
+          ? 'Path　·　' + distance(at, a).toFixed(1) + ' m'
+          : glowing()
+            ? materials[paint.material] + ' painted'
+            : 'Surface painted'
     } else {
       const r = clear.area ? clear.radius : 2
       const filter = filters[clear.filter]
@@ -256,8 +303,7 @@ export function grounds(
     const target = aim()
     if (held && (delay -= dt) <= 0) {
       if (target.reason || !target.at) finish()
-      else if (!previous || Math.hypot(target.at.x - previous.x, target.at.z - previous.z) > 0.13)
-        stamp(target)
+      else if (!previous || distance(target.at, previous) > 0.13) stamp(target)
       delay = 0.045
     }
     const { at, reason, pick } = target
@@ -266,7 +312,24 @@ export function grounds(
     env.highlight()
     if (painting()) {
       const a = start ?? at
-      if (a && at)
+      if (a && at && glowing()) {
+        const n = faceNormal(store.mine, at, p)
+        env.paintFace(n.x, n.y, n.z, paint.strength)
+        if (reason) env.brush()
+        else
+          env.brush(
+            a.x,
+            a.z,
+            paint.radius,
+            held && erase ? 14 : 10 + paint.material - finishes.length,
+            at.x,
+            at.z,
+            paint.hardness,
+            paint.square,
+            a.y,
+            at.y,
+          )
+      } else if (a && at)
         env.brush(
           a.x,
           a.z,
@@ -280,10 +343,10 @@ export function grounds(
       else env.brush()
       if (!reading && at)
         reading = start
-          ? 'End path　·　' + Math.hypot(at.x - start.x, at.z - start.z).toFixed(1) + ' m'
+          ? 'End path　·　' + distance(at, start).toFixed(1) + ' m'
           : paint.line
             ? 'Set path start'
-            : finishes[paint.material] + '　·　' + paint.radius.toFixed(1) + ' m'
+            : materials[paint.material] + '　·　' + paint.radius.toFixed(1) + ' m'
     } else if (clear.area) {
       if (!reason && at) {
         env.brush(at.x, at.z, clear.radius, 8, at.x, at.z, 0.96)
@@ -327,7 +390,7 @@ export function grounds(
       reading,
       bad: !!reason,
       last,
-      title: painting() ? finishes[paint.material] : filter === 'All' ? 'Clear' : filter,
+      title: painting() ? materials[paint.material] : filter === 'All' ? 'Clear' : filter,
       mode: painting()
         ? paint.line
           ? 'Path'
@@ -348,7 +411,7 @@ export function grounds(
           ? clear.radius + ' m radius　·　' + filter
           : 'Direct aim　·　' + filter,
       guide: painting()
-        ? 'C　Material　·　G　Path　·　R　Shape\nWheel size · Shift power · Alt core'
+        ? 'C Material · Shift C Ground / Glow\nG Path · R Shape · Wheel size'
         : 'C　Filter　·　G　Single / area\nWheel radius　·　Right click restore',
       tips: painting()
         ? paint.line
@@ -360,6 +423,11 @@ export function grounds(
   }
   return {
     active,
+    alien,
+    materials,
+    chooseMaterial,
+    glowing,
+    preparePaint,
     paint,
     clear,
     update,

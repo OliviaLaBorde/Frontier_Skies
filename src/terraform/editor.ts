@@ -147,6 +147,7 @@ export function terraform(
       rock.settings.fill = false
     }
     brush.tool = tool
+    if (tool === 'Paint') site.preparePaint()
   }
   function finish(cancel = false) {
     if (site.active()) site.finish(cancel)
@@ -317,7 +318,7 @@ export function terraform(
       ['KeyC', 'KeyR', 'KeyG', 'Equal', 'NumpadAdd', 'NumpadSubtract', 'Minus'].includes(c)
     ) {
       if (!e.repeat) {
-        if (c === 'KeyC') site.cycle()
+        if (c === 'KeyC') site.cycle(e.shiftKey)
         if (c === 'KeyG') site.mode()
         if (c === 'KeyR' && brush.tool === 'Paint') site.paint.square = !site.paint.square
         if (['Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract'].includes(c))

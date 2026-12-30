@@ -2,6 +2,8 @@
 
 ## Aether Rift
 
+The bioluminescent paint patterns, cave spill and palette accents are original procedural effects. The five Aether surfaces reuse the local grass, ground, gravel and cliff textures below. Images in `screenshots/lumen/` are browser captures from an isolated Archipelago save. No new external assets or licenses.
+
 The F3 mixer and WAV capture use native Web Audio. Heel and forefoot bursts, scuffs, cave rumble and stereo reflections are synthesized at runtime in `src/audio/sound.ts` and `src/audio/stone.ts`. They require no external recordings. The [mixer screenshot](screenshots/stage49f/mixer.jpg) shows the live game with Wave wash isolated.
 
 Stage 4.9F synthesizes original seed-pod impacts, leaf grains, water and resonances locally with Web Audio in `src/audio/habitats.ts`. The animated motes, mist and rotor spray in `src/render/drift.ts` use procedural geometry and shaders. No samples, third-party assets, dependencies or licenses were added. `screenshots/stage49f/` contains captures of the running game.

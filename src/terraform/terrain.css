@@ -461,3 +461,89 @@ body:not(.terraform) #terraform,
     padding-top: 6px;
   }
 }
+#tf-materials {
+  grid-template-columns: repeat(20, 1fr);
+}
+#tf-materials button {
+  grid-column: span 4;
+  font-size: 11px;
+  white-space: nowrap;
+}
+#tf-materials .tf-title {
+  grid-column: 1/-1;
+  margin: 9px 0 3px;
+}
+#tf-materials .tf-title ~ button {
+  grid-column: span 5;
+}
+.alien .s0 {
+  filter: hue-rotate(84deg) saturate(1.7);
+}
+.alien .s1 {
+  filter: sepia(0.25) saturate(2.5) hue-rotate(-23deg);
+}
+.alien .s2 {
+  filter: grayscale(0.75) brightness(1.3);
+}
+.alien .s3 {
+  background:
+    linear-gradient(#a664d78c, #6132888a),
+    url('/textures/sandy_gravel.jpg') center/cover;
+  filter: none;
+}
+.alien .s4 {
+  filter: hue-rotate(201deg) brightness(0.54);
+}
+.s5,
+.s6,
+.s7,
+.s8 {
+  background:
+    var(--pattern) center/var(--scale),
+    radial-gradient(ellipse at 50% 63%, var(--glow), transparent 73%),
+    url('/textures/rock_face_03.jpg') center/cover;
+  background-color: #0d1523;
+  background-blend-mode: screen, screen, multiply;
+}
+.s5 {
+  --glow: #12b19b;
+  --pattern: radial-gradient(ellipse at 40% 64%, #bafff1 4%, #27e9e8 9%, transparent 27%);
+  --scale: 9px 7px;
+}
+.s6 {
+  --glow: #9f4ae4;
+  --pattern: radial-gradient(ellipse at 30% 55%, #ffeaff 4%, #c7a1fc 10%, transparent 20%);
+  --scale: 15px 11px;
+}
+.s7 {
+  --glow: #c8440b;
+  --pattern: repeating-linear-gradient(152deg, transparent 1px 5px, #ffd889 6px, transparent 7px 10px);
+  --scale: 100% 100%;
+}
+.s8 {
+  --glow: #c81b4a;
+  --pattern: repeating-radial-gradient(
+    ellipse at 15% 30%,
+    transparent 1px 4px,
+    #ff8470 5px,
+    transparent 7px 9px
+  );
+  --scale: 100% 100%;
+}
+#tf-menu:has(#tf-materials:not([hidden])) section {
+  padding-block: 17px;
+}
+#tf-materials .surface {
+  height: 38px;
+}
+@media (max-height: 810px) {
+  #tf-materials .surface {
+    height: 29px;
+  }
+  #tf-menu:has(#tf-materials:not([hidden])) label {
+    margin-top: 6px;
+  }
+  #tf-menu:has(#tf-materials:not([hidden])) .tf-help {
+    margin-top: 6px;
+  }
+}

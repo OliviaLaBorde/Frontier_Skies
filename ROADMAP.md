@@ -158,6 +158,11 @@ Approved on completion of the audio listening pass. Built on 4.9E commit `bef412
 - Give each habitat positional sound, distance falloff, weather and time variations. Include wind moving through canopies, resonant rock, hollow seed pods, shoreline ambience, cave occlusion and transitions through the rim.
 - Add drifting pollen, airborne spores, fine mist, localized wind and updraft cues. Coordinate canopy waves, leaf movement and aircraft downwash with the existing wind field. Test quiet exploration on foot, in a cabin, under the island and in the cockpit. Budget particle overdraw and audio voices, then review readiness for Stage 5.
 
+### Follow-up · Bioluminescent paint
+
+- Added an Aether ground palette and [four luminous patterns](README.md#paint-with-bioluminescence). Paint terrain in three dimensions, including cave walls and ceilings. Keep surface cover, volumetric paint and excavated rock independent.
+- Carry glow through landscape history and portable saves. Approximate local color spill with the existing cave probes. Include a densely painted cave in future profiling.
+
 ## 5 · Optimization and polish
 
 The player reports a large performance drop on Ultra when increasing draw distance. Reproduce it on the same flight path and save as Balanced. Measure terrain and vegetation range separately from supersampling, reflection and shadow resolution. Evaluate an independent draw-distance control. Include the dense coastal prefabs and underground lighting stress case. Keep 4.9F settings unchanged until profiling.

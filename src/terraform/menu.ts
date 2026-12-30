@@ -1,7 +1,7 @@
 import { cutOptions, angles, cutPanel, display } from './cutPanel'
 import { solidBrush } from './refine'
 import type { Grounds } from './grounds'
-import { finishes, filters } from './landscape'
+import { filters } from './landscape'
 import type { drill } from './drill'
 import './terrain.css'
 import { tools, type Brush, type Tool } from './field'
@@ -55,7 +55,8 @@ export function panel(
  <div>
  <div id="tf-picks" hidden>
  <div class="tf-title" id="tf-heading"></div>
- <div id="tf-materials">${finishes.map((name, i) => '<button><i class="surface s' + i + '"></i>' + name + '</button>').join('')}</div>
+ <div id="tf-materials" class="${site.alien ? 'alien' : ''}">
+    ${site.materials.map((name, i) => (i === 5 ? '<div class="tf-title">Bioluminescence · 3D</div>' : '') + '<button><i class="surface s' + i + '"></i>' + name + '</button>').join('')}</div>
  <div id="tf-filters">${filters.map((name, i) => '<button>' + name + '</button>').join('')}</div>
  <div id="tf-modes"><button></button><button></button></div>
  </div>
@@ -91,7 +92,7 @@ export function panel(
     change()
     profile()
   }
-  mats.forEach((b, i) => (b.onclick = () => choose(() => (site.paint.material = i))))
+  mats.forEach((b, i) => (b.onclick = () => choose(() => site.chooseMaterial(i))))
   kinds.forEach(
     (b, i) =>
       (b.onclick = () =>
@@ -130,7 +131,7 @@ export function panel(
     sliders[2].step = '5'
     if (site.active()) {
       const { clear, paint: p } = site
-      el('heading').textContent = paint ? 'Material' : 'Clear filter'
+      el('heading').textContent = paint ? (site.alien ? 'Aether ground' : 'Ground') : 'Clear filter'
       el('materials').hidden = !paint
       el('filters').hidden = paint
       mats.forEach((b, i) => b.classList.toggle('selected', p.material === i))
@@ -140,14 +141,16 @@ export function panel(
         b.classList.toggle('selected', !!i === (paint ? p.line : clear.area))
       })
       el('help').innerHTML = paint
-        ? 'C　Cycle materials　 ·　 G　Path<br>R　Shape　 ·　 Right click erase<br>Shift + wheel　Strength　 ·　 Alt　Core'
+        ? site.glowing()
+          ? 'Glow on walls, floors and ceilings<br>Shift C　Ground　 ·　 G　Path　 ·　 R　Shape　 ·　 Right click erase<br>Shift + wheel　Strength　 ·　 Alt　Core'
+          : 'C　Material　 ·　 Shift C　Glow　 ·　 G　Path<br>R　Shape　 ·　 Right click erase<br>Shift + wheel　Strength　 ·　 Alt　Core'
         : 'C　Cycle filters　 ·　 G　Single / area<br>Right click to restore original objects<br>Ctrl Z / Y　Landscape history'
       sliders[1].parentElement!.querySelector('span')!.textContent = 'Strength'
       sliders.forEach((s, i) => {
         const v = [paint ? p.radius : clear.radius, p.strength * 100, p.hardness * 100][i]
         s.min = String([1, 5, 0][i])
         s.step = String([paint ? 0.5 : 1, 5, 5][i])
-        s.max = String([paint ? 24 : 20, 100, 95][i])
+        s.max = String([paint ? (site.glowing() ? 8 : 24) : 20, 100, 95][i])
         s.value = String(v)
         s.parentElement!.hidden = !paint && i !== 0
         s.previousElementSibling!.textContent = i ? Math.round(v) + '%' : v.toFixed(paint ? 1 : 0) + ' m'

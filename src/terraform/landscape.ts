@@ -1,8 +1,10 @@
+import { lumenBytes, lumenLimit, stroke3D, type Bricks } from './lumen.ts'
 import { HALF } from '../world/field.ts'
 import { clamp, smooth } from '../world/noise.ts'
 import { empty, include, type Target } from './field.ts'
 
 export const finishes = ['Meadow', 'Earth', 'Sand', 'Gravel', 'Granite'] as const
+export const alienFinishes = ['Jade turf', 'Red ash', 'Pearl sand', 'Amethyst', 'Basalt'] as const
 export const filters = ['All', 'Trees', 'Rocks', 'Shrubs', 'Grass'] as const
 export type Kind = 'Trees' | 'Rocks' | 'Shrubs'
 export type Feature = Target & {
@@ -24,11 +26,13 @@ export const featureId = (kind: Kind, x: number, z: number, hanging = false) =>
   (hanging ? 3 : kind === 'Trees' ? 0 : kind === 'Rocks' ? 1 : 2) * 2 ** 40 +
   Math.floor((x + HALF) * 256) +
   Math.floor((z + HALF) * 256) * 2 ** 20
-export type Snapshot = { pages: Map<number, Uint8Array>; removed: Map<number, Feature> }
+export type Snapshot = { lumen?: Bricks; pages: Map<number, Uint8Array>; removed: Map<number, Feature> }
 const blank = new Uint8Array(pageBytes)
 function revision() {
   return {
     bounds: empty(),
+    luminousBefore: new Map<number, Uint8Array>(),
+    luminousAfter: new Map<number, Uint8Array>(),
     before: new Map<number, Uint8Array>(),
     after: new Map<number, Uint8Array>(),
     removed: new Map<number, Feature>(),
@@ -39,6 +43,7 @@ function revision() {
 export type Revision = ReturnType<typeof revision>
 export type Stroke = { radius: number; hardness: number; strength: number; square: boolean }
 export class Landscape {
+  readonly lumen: Bricks = new Map()
   readonly pages = new Map<number, Uint8Array>()
   readonly removed = new Map<number, Feature>()
   readonly undo: Revision[] = []
@@ -61,7 +66,7 @@ export class Landscape {
     return this.edit
   }
   snapshot(): Snapshot {
-    return { pages: this.pages, removed: this.removed }
+    return { pages: this.pages, removed: this.removed, ...(this.lumen.size ? { lumen: this.lumen } : {}) }
   }
   load(data: Snapshot) {
     if (!(data?.pages instanceof Map) || !(data.removed instanceof Map)) throw Error('Invalid landscape')
@@ -88,6 +93,19 @@ export class Landscape {
         id !== featureId(f.kind, f.x, f.z, f.hanging)
       )
         throw Error('Invalid clearing')
+    if (data.lumen !== undefined) {
+      if (!(data.lumen instanceof Map) || data.lumen.size > lumenLimit) throw Error('Invalid luminous paint')
+      for (const [id, bytes] of data.lumen)
+        if (
+          !Number.isInteger(id) ||
+          id < 0 ||
+          id >= 2048 ** 3 ||
+          !(bytes instanceof Uint8Array) ||
+          bytes.length !== lumenBytes
+        )
+          throw Error('Invalid luminous brick')
+      for (const [id, bytes] of data.lumen) this.lumen.set(id, bytes)
+    }
     for (const [id, b] of data.pages) this.pages.set(id, b)
     for (const [id, f] of data.removed) this.mark(id, f)
   }
@@ -157,6 +175,22 @@ export class Landscape {
     include(this.edit!.bounds, result.x1, result.z1)
     return result
   }
+  illuminate(a: Target, b: Target, normal: Target, brush: Stroke, pattern: number, erase: boolean) {
+    const changes = stroke3D(this.lumen, a, b, normal, brush, pattern, erase)
+    if (!changes.size) return changes
+    let total = this.lumen.size
+    for (const id of changes.keys()) if (!this.lumen.has(id)) total++
+    if (total > lumenLimit) return
+    const edit = (this.edit ??= revision())
+    for (const [id, bytes] of changes) {
+      // Copy-on-write. Empty arrays in history represent absent bricks.
+      if (!edit.luminousBefore.has(id)) edit.luminousBefore.set(id, this.lumen.get(id) ?? new Uint8Array())
+      if (bytes.some(Boolean)) this.lumen.set(id, bytes)
+      else this.lumen.delete(id)
+      edit.luminousAfter.set(id, this.lumen.get(id) ?? new Uint8Array())
+    }
+    return changes
+  }
   change(f: Feature, restore: boolean) {
     const id = featureId(f.kind, f.x, f.z, f.hanging)
     if (this.removed.has(id) !== restore) return false
@@ -173,6 +207,10 @@ export class Landscape {
     return true
   }
   private apply(edit: Revision, forward: boolean) {
+    for (const [id, bytes] of forward ? edit.luminousAfter : edit.luminousBefore) {
+      if (bytes.length) this.lumen.set(id, bytes)
+      else this.lumen.delete(id)
+    }
     for (const [id, bytes] of forward ? edit.after : edit.before) {
       if (bytes.some((v) => v !== 0)) this.pages.set(id, bytes.slice())
       else this.pages.delete(id)

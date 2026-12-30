@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 mkdirSync('tests/output', { recursive: true })
 // Expose the same camera and world as the game, only to this isolated test server.
+const luminous = process.argv.includes('--lumen')
 const vite = await createServer({
   cacheDir: 'tests/output/vite-landscape',
   server: { port: 4331, host: '127.0.0.1', hmr: false },
@@ -15,7 +16,7 @@ const vite = await createServer({
         if (id.endsWith('/src/main.ts'))
           return source.replace(
             'engine.runRenderLoop(frame)',
-            'window.sim={store,player,aircraft,scene,land,region,engine,patches,plants,env};engine.runRenderLoop(frame)',
+            'window.sim={store,player,aircraft,scene,land,region,engine,patches,plants,env,currentWorld};engine.runRenderLoop(frame)',
           )
       },
     },
@@ -26,7 +27,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true })
 console.log('Chrome', browser.version())
 async function run(gl) {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
-  const prefix = 'tests/output/grounds-' + (gl ? 'gl' : 'gpu') + '-'
+  const prefix = (luminous ? 'tests/output/lumen-' : 'tests/output/grounds-') + (gl ? 'gl' : 'gpu') + '-'
   const errors = []
   page.on('pageerror', (e) => {
     errors.push(e.message)
@@ -48,9 +49,14 @@ async function run(gl) {
     await page.screenshot({ path: prefix + name + '.jpg', quality: 96 })
   }
   const lock = () => page.waitForSelector('body.locked', { state: 'attached', timeout: 3000 })
-  const url = vite.resolvedUrls.local[0] + '?world=kestrel&day=0&hour=8.6&weather=Clear' + (gl ? '&renderer=webgl' : '')
+  const url =
+    vite.resolvedUrls.local[0] +
+    (luminous
+      ? '?seed=71403&world=aether-v2&type=archipelago&day=0&hour=12&weather=Clear'
+      : '?world=kestrel&day=0&hour=8.6&weather=Clear') +
+    (gl ? '&renderer=webgl' : '')
   async function enter(suffix = '') {
-    await page.goto(url + suffix)
+    await page.goto(url + suffix, { waitUntil: 'domcontentloaded', timeout: 60000 })
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 30000 })
     await page.click('#play')
     await lock()
@@ -128,6 +134,168 @@ async function run(gl) {
     const top = (x, z) => pose(x, 100, z, 0, Math.PI / 2)
     const repeat = async (k, n) => {
       for (let i = 0; i < n; i++) await press(k)
+    }
+    if (luminous) {
+      const cave = await page.evaluate(() => window.sim.region.formation.portals[1])
+      const counts = () =>
+        page.evaluate(() => {
+          const w = window.sim.store.landscape
+          const sum = [0, 0, 0, 0]
+          for (const block of w.lumen.values()) for (let i = 0; i < block.length; i++) sum[i % 4] += block[i]
+          return { bricks: w.lumen.size, pages: w.pages.size, sum }
+        })
+      const face = (yaw, pitch = 0, z = 4, x = 0, y = 2) =>
+        pose(cave.x + x, cave.y + y, cave.z + z, yaw, pitch)
+      const stamp = async () => {
+        await press('Enter')
+        await settle()
+      }
+      await press('f')
+      await face(0, 0)
+      await wait(850)
+      await shot('before')
+      await press('9')
+      console.log(cave, await txt('tool'), await txt('focus'))
+      await press('Tab')
+      await shot('menu')
+      assert.equal(await page.locator('#tf-materials button').count(), 9)
+      await page.click('#tf-materials button:has-text("Tide moss")')
+      await page.click('#tf-resume')
+      await lock()
+      await face(0, -1.56)
+      await shot('ceiling')
+      await stamp()
+      const first = await counts()
+      console.log('ceiling', first)
+      assert.ok(first.sum[0] > 0 && !first.pages)
+      await press('Control+z')
+      await settle()
+      assert.equal((await counts()).bricks, 0)
+      await press('Control+y')
+      await settle()
+      assert.deepEqual(await counts(), first)
+      await press('c')
+      await face(0, 1.56)
+      await stamp()
+      const floor = await counts()
+      assert.equal(floor.sum[0], first.sum[0])
+      assert.ok(floor.sum[1] > 0)
+      await left('right')
+      assert.deepEqual(await counts(), first)
+      await press('Control+z')
+      await settle()
+      assert.deepEqual(await counts(), floor)
+      await press('c')
+      await face(Math.PI / 2, 0)
+      await stamp()
+      await press('c')
+      await face(-Math.PI / 2, 0)
+      await stamp()
+      await press('Tab')
+      await page.click('#tf-materials button:has-text("Tide moss")')
+      await page.click('#tf-resume')
+      await lock()
+      await press('g')
+      await face(0, 1.56, 6)
+      await press('Enter')
+      await face(0, 1.56, 14)
+      await stamp()
+      await press('g')
+      await face(0, -0.08, 4)
+      await stamp()
+      for (const z of [9, 13]) {
+        await face(Math.PI / 2, 0.15, z)
+        await stamp()
+        await face(-Math.PI / 2, -0.07, z)
+        await stamp()
+      }
+      await press('c')
+      await face(0, -0.26, 8)
+      await stamp()
+      await face(0, -1.46, 10)
+      await stamp()
+      await press('t')
+      await face(0, 0, 1)
+      await press('p')
+      await shot('chamber')
+      await frames()
+      await face(Math.PI / 2, 0, 4)
+      await shot('ember')
+      await face(-Math.PI / 2, 0, 4)
+      await shot('coral')
+      await face(0.15, 0.1, -2)
+      await shot('gallery')
+      await face(0, -0.08, 6)
+      await shot('wall')
+      await face(Math.PI, 0.22, 11)
+      await shot('exit')
+      await press('p')
+      const saved = await counts()
+      console.log('mixed', saved)
+      assert.ok(saved.sum.every((v) => v > 0) && !saved.pages)
+      await enter()
+      assert.deepEqual(await counts(), saved)
+      await press('f')
+      await face(0, 0, 1)
+      await wait(800)
+      await press('p')
+      await shot('restored')
+      // Round-trip the actual reloaded strokes. The review save contains
+      // only the generated world recipe, luminous paint and an entrance pin.
+      const archive = await page.evaluate(async (cave) => {
+        const { exportFile, importFile } = await import('/src/worlds/archive.ts')
+        const { store, currentWorld } = window.sim
+        const file = exportFile({
+          name: 'The Luminous Vault',
+          terrain: currentWorld.terrain,
+          changes: {
+            paint: store.landscape.snapshot(),
+            book: {
+              visited: [],
+              samples: [],
+              pin: { x: cave.x, z: cave.z - 44, altitude: cave.y + 2, label: 'Luminous Vault · Face north' },
+            },
+          },
+        })
+        const copy = await importFile(file)
+        if (copy.changes.paint.lumen.size !== store.landscape.lumen.size)
+          throw Error('Incomplete glow export')
+        return file.text()
+      }, cave)
+      writeFileSync(prefix + 'vault.frontier.json', archive)
+      await press('p')
+      const bench = await page.evaluate(() => window.sim.region.formation.landing[0])
+      const above = (dx, dz) => pose(bench.x + dx, bench.y + 12, bench.z + dz, 0, 1.567)
+      await above(-8, 0)
+      await press('9')
+      await press('Tab')
+      await page.click('#tf-materials button:has-text("Jade turf")')
+      await page.click('#tf-resume')
+      await lock()
+      for (let i = 0; i < 5; i++) {
+        await above(i * 4 - 8, 0)
+        await stamp()
+        await press('c')
+      }
+      assert.ok((await counts()).pages > 0)
+      assert.deepEqual((await counts()).sum, saved.sum)
+      await press('t')
+      await pose(bench.x, bench.y + 13, bench.z - 8, 0, 1.04)
+      await wait(550)
+      await shot('surface')
+      await press('9')
+      await press('Shift+c')
+      await above(0, -6)
+      await stamp()
+      assert.ok((await counts()).sum[0] > saved.sum[0])
+      await press('t')
+      await press('n')
+      await pose(bench.x, bench.y + 4, bench.z - 12, 0, 0.37)
+      await wait(900)
+      await shot('night')
+      assert.deepEqual(errors, [])
+      console.log(prefix, 'passed')
+      return
     }
     await press('f')
     await top(-640, -816)
@@ -424,8 +592,8 @@ async function run(gl) {
   }
 }
 try {
-  if (process.argv[2] !== 'gl') await run(false)
-  if (process.argv[2] !== 'gpu') await run(true)
+  if (!process.argv.includes('gl')) await run(false)
+  if (!process.argv.includes('gpu')) await run(true)
 } finally {
   await browser.close()
   await vite.close()

@@ -1,6 +1,8 @@
 import { atlasWidth, atlasHeight } from '../build/lighting/shadow'
 import type { LightFrame } from '../build/lighting/rig'
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
+import { lumenAtlas } from './lumen'
+import lumenFragment from './lumen.glsl?raw'
 import { paintAtlas } from './paint'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture'
 import { RawTexture3D } from '@babylonjs/core/Materials/Textures/rawTexture3D'
@@ -157,12 +159,14 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   caveMap.wrapU = caveMap.wrapV = caveMap.wrapR = Texture.CLAMP_ADDRESSMODE
   const caveMin = new Vector4(),
     caveEye = new Vector4()
-  let version = -1
+  let version = -1,
+    glowingCave = false
   function subsurface(grid: Subsurface) {
     if (version !== grid.revision) {
       version = grid.revision
       if (grid.active) caveMap.update(grid.pixels)
     }
+    glowingCave = lumen.illuminate(terrain, grid)
     const o = grid.origin,
       l = grid.listener
     caveMin.set(o.x, o.y, o.z, +grid.active)
@@ -274,6 +278,9 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
           'downlight',
           'paintLayout',
           'paintActive',
+          'lumenProbes',
+          'lumenSpill',
+          'lumenFace',
           'selection',
           'caveOrigin',
           'caveEye',
@@ -309,18 +316,27 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     all.push(mat)
     return mat
   }
+  const lumen = lumenAtlas(scene)
+  const face = new Vector4()
   const paint = paintAtlas(scene)
   const sandTex = load('sandy_gravel')
-  const terrain = shader('granite and turf', landVert, brushFragment + '\n' + landFrag, {
-    reliefTex,
-    paintTex: paint.pages,
-    paintIndex: paint.lookup,
-    grassTex: load('grass_path_2'),
-    dirtTex: load('forest_ground_04'),
-    sandTex,
-    alpineTex: load('aerial_grass_rock'),
-    cliffTex,
-  })
+  const terrain = shader(
+    'granite and turf',
+    landVert,
+    brushFragment + '\n' + lumenFragment + '\n' + landFrag,
+    {
+      lumenTex: lumen.texture,
+      reliefTex,
+      paintTex: paint.pages,
+      paintIndex: paint.lookup,
+      grassTex: load('grass_path_2'),
+      dirtTex: load('forest_ground_04'),
+      sandTex,
+      alpineTex: load('aerial_grass_rock'),
+      cliffTex,
+    },
+  )
+  terrain.setFloat('lumenProbes', 0).setVector4('lumenFace', face)
   terrain.setVector4('paintLayout', paint.layout).setFloat('paintActive', 0)
   const start = new Vector4(),
     end = new Vector4(),
@@ -574,7 +590,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
         .setVector4('skyState', skyState)
         .setVector4('breeze', breeze)
         .setFloat('maskFade', fade)
-    bloom?.(economical ? 0 : night)
+    bloom?.(economical ? 0 : Math.max(night, glowingCave ? caveEye.x * 0.68 : 0))
     return night
   }
   function surfaceChanged() {
@@ -714,6 +730,10 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     sun,
     refreshShadows: () => shadow.resetRefreshCounter(),
     paint: paint.update.bind(null, terrain),
+    luminous: lumen.update.bind(null, terrain),
+    paintFace(x: number, y: number, z: number, strength: number) {
+      terrain.setVector4('lumenFace', face.set(x, y, z, strength))
+    },
     highlight,
     brush,
     refinement,

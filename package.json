@@ -27,6 +27,7 @@
     "smoke:ecology": "node tests/ecology-browser.mjs",
     "smoke:refine": "node tests/refine-browser.mjs",
     "smoke:underground": "node tests/underground-browser.mjs",
+    "smoke:lumen": "node tests/landscape-browser.mjs --lumen",
     "smoke:landscape": "node tests/landscape-browser.mjs",
     "smoke:excavate": "node tests/excavation-browser.mjs",
     "smoke:terrain": "node tests/terraform-browser.mjs",

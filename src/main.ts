@@ -387,7 +387,13 @@ async function start() {
                 '% shelter',
             ]
           : []),
-        'Paint  ' + store.landscape.pages.size + ' tiles · ' + store.landscape.removed.size + ' removed',
+        'Paint  ' +
+          store.landscape.pages.size +
+          ' tiles · ' +
+          store.landscape.lumen.size +
+          ' glow · ' +
+          store.landscape.removed.size +
+          ' removed',
         'Structures   ' + build.count,
         'Lights       ' + build.lights,
         'Landmarks   ' + book.visited.size + ' / ' + sites.length + '  Samples ' + book.samples.size,
