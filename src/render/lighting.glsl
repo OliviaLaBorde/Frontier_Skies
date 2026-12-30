@@ -1,6 +1,18 @@
+#ifdef SURVEY
+uniform vec4 lakeZones[4];
+uniform float worldTint;
+#endif
 #ifdef AETHER
 bool basin(vec2 coord){
+  #ifdef SURVEY
+  for(int i=0;i<4;i++){
+    vec2 v=coord-lakeZones[i].xy;
+    if(dot(v,v)<lakeZones[i].z)return true;
+  }
+  return false;
+  #else
   return length(coord)<940. || length(coord-vec2(1120.,-693.))<260.;
+  #endif
 }
 #endif
 uniform vec4 beacon;
@@ -72,7 +84,11 @@ float noon(){return smoothstep(.025,.55,sunDisk.y);}
 vec3 solar(){return mix(vec3(1.32,.70,.38),vec3(1.08,1.015,.89),noon())*(1.-skyState.x*.88);}
 vec3 horizon(vec3 d){
   float a=sat(dot(d,sun));
-  return mix(vec3(.94,.64,.48),vec3(.735,.825,.86),noon())+vec3(.21,.152,.09)*pow(a,6.);
+  vec3 haze=mix(vec3(.94,.64,.48),vec3(.735,.825,.86),noon())+vec3(.21,.152,.09)*pow(a,6.);
+  #ifdef SURVEY
+  haze*=mix(vec3(.79,1.04,1.12),vec3(1.19,.89,.965),.5+.5*worldTint);
+  #endif
+  return haze;
 }
 // Keep emissive flight instruments independent of lunar exposure.
 vec3 exposureTint(){

@@ -1,3 +1,5 @@
+import { formWorld } from './formation.ts'
+import type { Recipe } from './recipe.ts'
 import { groveSpecies } from './botany.ts'
 import { createHabitats } from './habitats.ts'
 import { growReefs } from './reefs.ts'
@@ -7,15 +9,18 @@ import { relief } from './relief.ts'
 import { clamp, hash, noise, random, smooth } from './noise.ts'
 import { treeSize, canopyWeight } from './ecology.ts'
 
-export function generate(seed: number, floating = false): Region {
+export function generate(seed: number, floating = false, recipe?: Recipe): Region {
   const heights = new Float32Array(SIZE * SIZE)
   const cover = new Uint8Array(SIZE * SIZE * 4)
+  const formed = recipe ? formWorld(heights, recipe) : undefined
+  const formation = formed?.plan
   const shape = geography(seed),
     n = noise(seed + 158)
-  for (let j = 0, k = 0; j < SIZE; j++)
-    for (let i = 0; i < SIZE; i++, k++) heights[k] = shape(i * STEP - HALF, j * STEP - HALF)
+  if (!formed)
+    for (let j = 0, k = 0; j < SIZE; j++)
+      for (let i = 0; i < SIZE; i++, k++) heights[k] = shape(i * STEP - HALF, j * STEP - HALF)
 
-  const keel = floating ? suspend(heights, seed) : undefined
+  const keel = formed?.keel ?? (floating ? suspend(heights, seed) : undefined)
   const trees: number[] = []
   const rng = random(seed + 735)
   function plant(x: number, z: number, h: number, variant: number, planted = false) {
@@ -23,6 +28,15 @@ export function generate(seed: number, floating = false): Region {
     z = Math.fround(z)
     const y = ground(heights, x, z)
     if (y < 2.4 || (floating && Math.hypot(x - rimApron.x, z - rimApron.z) < 34)) return
+    if (
+      formation &&
+      (formation.sites.some((c) => Math.hypot(c.x - x, c.z - z) < 38) ||
+        formation.landing.some((c) => Math.hypot(c.x - x, c.z - z) < 49) ||
+        formation.gardens.some((c) => Math.hypot(c.x - x, c.z - z) < 45) ||
+        formation.ancients.some((c) => Math.hypot(c.x - x, c.z - z) < 36) ||
+        formation.portals.some((c) => Math.hypot(c.x - x, c.z - z) < 45))
+    )
+      return
     h = treeSize(heights, seed, x, z, y, h)
     if (!h) return
     // Thin existing cohorts without consuming another random draw or
@@ -52,14 +66,28 @@ export function generate(seed: number, floating = false): Region {
       const grade = slope(heights, x, z)
       const t = n(x / 228, z / 255) + 0.5 * n(x / 78, z / 93) + 0.27 * n(x / 32, z / 36)
       const line = 299 + 48 * n(x / 270, z / 333)
-      const clearing = Math.min(
-        smooth(77, 141, Math.hypot(x + 646, z + 815)),
-        smooth(70, 121, Math.hypot(x - 771, z + 162)),
-      )
+      const clearing = formation
+        ? smooth(
+            49,
+            93,
+            Math.min(
+              Math.hypot(x - formation.landing[0].x, z - formation.landing[0].z),
+              Math.hypot(x - formation.landing[1].x, z - formation.landing[1].z),
+            ),
+          )
+        : Math.min(
+            smooth(77, 141, Math.hypot(x + 646, z + 815)),
+            smooth(70, 121, Math.hypot(x - 771, z + 162)),
+          )
       const sight = Math.abs(x - START.x - 0.31 * (z - START.z)) - Math.max(0, z - START.z) * 0.55
-      const view = Math.max(smooth(15, 43, sight), smooth(182, 269, z - START.z), smooth(0, 53, START.z - z))
+      const view = formation
+        ? 1
+        : Math.max(smooth(15, 43, sight), smooth(182, 269, z - START.z), smooth(0, 53, START.z - z))
       const forest = smooth(1.6, 7, y) * smooth(line, line - 99, y) * smooth(1, 0.42, grade) * view * clearing
-      const density = forest * (0.089 + 0.9 * smooth(-0.32, 0.29, t))
+      const density = Math.min(
+        0.995,
+        forest * (0.089 + 0.9 * smooth(-0.32, 0.29, t)) * (formation?.density ?? 1),
+      )
       // Keep the original draw schedule for all seeded candidates. Only
       // the ground tint and final, jittered placements use the new filter.
       cover[k * 4 + 1] = 255 * density * canopyWeight(grade)
@@ -68,24 +96,27 @@ export function generate(seed: number, floating = false): Region {
         plant(x + 0.25 + 3.5 * rng(), z + 0.25 + 3.5 * rng(), height, rng())
       }
     }
-  for (const [dx, dz, h] of [
-    [-5, 15, 12],
-    [-11, 22, 19],
-    [-13, 12, 11],
-    [22, 14, 14],
-    [32, 22, 20],
-    [27, 21, 11],
-    [40, 45, 22],
-    [-19, 51, 19],
-    [-24, 54, 13],
-    [-22, 48, 10],
-    [-18, 63, 9],
-    [73, 62, 18],
-    [69, 65, 12],
-  ])
-    plant(START.x + dx, START.z + dz, h, rng(), true)
-  const reefs = keel ? growReefs(heights, keel, cover, seed) : undefined
-  const habitats = keel ? createHabitats(heights, keel, seed) : undefined
+  if (!formation)
+    for (const [dx, dz, h] of [
+      [-5, 15, 12],
+      [-11, 22, 19],
+      [-13, 12, 11],
+      [22, 14, 14],
+      [32, 22, 20],
+      [27, 21, 11],
+      [40, 45, 22],
+      [-19, 51, 19],
+      [-24, 54, 13],
+      [-22, 48, 10],
+      [-18, 63, 9],
+      [73, 62, 18],
+      [69, 65, 12],
+    ])
+      plant(START.x + dx, START.z + dz, h, rng(), true)
+  const reefs = keel
+    ? growReefs(heights, keel, cover, formation?.seeds.geology ?? seed, formation?.recipe.type)
+    : undefined
+  const habitats = keel ? createHabitats(heights, keel, seed, formation) : undefined
   if (habitats) {
     const choose = groveSpecies(seed, habitats)
     for (let i = 0; i < trees.length; i += 5) {
@@ -97,6 +128,7 @@ export function generate(seed: number, floating = false): Region {
   }
   return {
     seed,
+    formation,
     keel,
     reefs,
     habitats,

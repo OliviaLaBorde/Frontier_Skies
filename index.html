@@ -98,9 +98,20 @@
       <label
         >World<select id="world">
           <option value="aether">Aether Rift · Floating island</option>
+          <option value="aether-v2">Aether Rift · V2</option>
           <option value="kestrel">Kestrel Basin</option>
         </select></label
       >
+      <form id="generator" hidden>
+        <label>Terrain<select id="terrain-type"></select></label>
+        <label for="world-seed">World seed</label>
+        <input id="world-seed" placeholder="71403" autocomplete="off" spellcheck="false" />
+        <div>
+          <button type="button" id="share-world">Copy link</button
+          ><button type="submit">Open terrain ↗</button>
+        </div>
+        <output aria-live="polite"></output>
+      </form>
       <label
         >Graphics<select id="quality">
           <option value="economy">Economy</option>

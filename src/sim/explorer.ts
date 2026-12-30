@@ -35,7 +35,7 @@ export class Explorer {
   get water() {
     return (
       !this.structures.mine?.keel ||
-      (this.y > -65 && lakeBasin(this.x, this.z) && ground(this.heights, this.x, this.z) < 0.1)
+      (this.y > -65 && lakeBasin(this.x, this.z, this.heights) && ground(this.heights, this.x, this.z) < 0.1)
     )
   }
   get swimming() {

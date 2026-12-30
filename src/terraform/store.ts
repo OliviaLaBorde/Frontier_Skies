@@ -1,11 +1,15 @@
+import { vaults, differential, compose } from '../world/vaults'
+import type { Formation } from '../world/formation'
 import { Landscape, type Snapshot as LandscapeData } from './landscape.ts'
 import { Mine, mines } from './mine.ts'
 import { Earth, type Snapshot } from './field.ts'
 
-export async function openEarth(heights: Float32Array, seed: number | string) {
+export async function openEarth(heights: Float32Array, seed: number | string, formation?: Formation) {
   const earth = new Earth(heights)
   const landscape = new Landscape()
   const mine = new Mine(heights)
+  const base = formation ? vaults(heights, formation.portals, formation.seeds.geology) : undefined
+  if (base) mine.load(structuredClone(base))
   mines.set(heights, mine)
   const key = 'kestrel:v1:' + seed
   const store = 'surfaces'
@@ -34,7 +38,16 @@ export async function openEarth(heights: Float32Array, seed: number | string) {
       req.onsuccess = () => resolve(req.result)
       req.onerror = () => reject(req.error)
     })
-    if (blocks !== undefined) mine.load(blocks)
+    if (blocks !== undefined) {
+      const data = base ? compose(base, blocks) : blocks
+      if (base) {
+        // Validate the overlay before replacing any of the live generated blocks.
+        const trial = new Mine(heights)
+        trial.load(data)
+        mine.blocks.clear()
+      }
+      mine.load(data)
+    }
     const surface = await new Promise<LandscapeData | undefined>((resolve, reject) => {
       const req = connection
         .transaction(store)
@@ -75,7 +88,8 @@ export async function openEarth(heights: Float32Array, seed: number | string) {
           tx.objectStore(store).put(landscape.snapshot(), name)
         else tx.objectStore(store).delete(name)
       } else if (volume) {
-        if (mine.blocks.size) tx.objectStore(store).put(mine.snapshot(), 'rock:v1:' + seed)
+        const changes = base ? differential(mine, base) : mine.snapshot()
+        if (changes.size) tx.objectStore(store).put(changes, 'rock:v1:' + seed)
         else tx.objectStore(store).delete('rock:v1:' + seed)
       } else if (earth.offsets.size) tx.objectStore(store).put(earth.snapshot(), key)
       else tx.objectStore(store).delete(key)

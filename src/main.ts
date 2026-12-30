@@ -1,4 +1,6 @@
-import { keels } from './world/island'
+import { resolveWorld, type Recipe } from './world/recipe'
+import { worldSettings } from './ui/worlds'
+import { keels, waters } from './world/island'
 import { Subsurface } from './living/subsurface'
 import { caveMeshes } from './terraform/patches'
 import './ui/style.css'
@@ -20,7 +22,7 @@ import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstr
 import { ResolutionBudget } from './render/response'
 import { graphics } from './render/engine'
 import { environment, presets, type Quality } from './render/environment'
-import { DEFAULT_SEED, type Region } from './world/field'
+import { type Region } from './world/field'
 import { clamp } from './world/noise'
 import { terrain } from './world/terrain'
 import { vegetation } from './world/vegetation'
@@ -32,7 +34,7 @@ import { flightBody } from './flight/body'
 import { Aircraft, PEREGRINE } from './flight/aircraft'
 import { flightView } from './flight/view'
 
-function regionData(seed: number, floating: boolean): Promise<Region> {
+function regionData(seed: number, floating: boolean, recipe?: Recipe): Promise<Region> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./world/worker.ts', import.meta.url), { type: 'module' })
     worker.onmessage = (e) => {
@@ -43,35 +45,29 @@ function regionData(seed: number, floating: boolean): Promise<Region> {
       worker.terminate()
       reject(new Error(e.message))
     }
-    worker.postMessage({ seed, floating })
+    worker.postMessage({ seed, floating, recipe })
   })
 }
 
 async function start() {
   const url = new URLSearchParams(location.search)
-  const seed = Number(url.get('seed') ?? DEFAULT_SEED) | 0
-  const floating = url.get('world') !== 'kestrel'
-  const saveKey = floating ? 'aether:' + seed : seed
-  const world = document.querySelector<HTMLSelectElement>('#world')!
-  world.value = floating ? 'aether' : 'kestrel'
-  world.onchange = () => {
-    const dest = new URL(location.href)
-    dest.searchParams.set('world', world.value)
-    location.assign(dest)
-  }
-  const name = floating ? 'Aether Rift' : 'Kestrel Basin'
+  const selected = resolveWorld(url)
+  const { seed, floating, recipe, saveKey } = selected
+  worldSettings(selected)
+  const name = recipe ? 'Aether Rift · ' + recipe.type : floating ? 'Aether Rift' : 'Kestrel Basin'
   document.title = 'Frontier Skies · ' + name
   element('#world-name').textContent = name
   element('#progress').textContent = 'Surveying ' + name
   element('#game').setAttribute('aria-label', 'Explore ' + name)
   const [engine, region, hk] = await Promise.all([
     graphics(element('#game'), url.get('renderer') === 'webgl'),
-    regionData(seed, floating),
+    regionData(seed, floating, recipe),
     Havok({ locateFile: () => wasmURL }),
   ])
   element('#progress').textContent = 'Growing the forest'
   if (region.keel) keels.set(region.heights, region.keel)
-  const store = await openEarth(region.heights, saveKey)
+  if (region.formation) waters.set(region.heights, region.formation.lakes)
+  const store = await openEarth(region.heights, saveKey, region.formation)
   if (store.earth.offsets.size) refreshRelief(region)
   const cavern = new Subsurface(store.mine)
   const scene = new Scene(engine)
@@ -103,7 +99,10 @@ async function start() {
   const plants = vegetation(scene, region, env, player.contacts, store.earth.original, store.landscape)
   let quality: Quality = 'balanced'
   const requested = Number(url.get('hour') ?? book.restHour ?? 15.75)
-  const climate = new Climate(seed, Number.isFinite(requested) ? clamp(requested, 0, 24) : 15.75)
+  const climate = new Climate(
+    region.formation?.seeds.climate ?? seed,
+    Number.isFinite(requested) ? clamp(requested, 0, 24) : 15.75,
+  )
   const weather = url.get('weather') as Weather
   if (skies.includes(weather)) climate.set(weather, true)
   const rate = url.get('day')
@@ -300,7 +299,7 @@ async function start() {
           Math.round(scene.getActiveIndices() / 3000) +
           'k',
         'Plants + rocks  ' + plants.count.toLocaleString(),
-        'Seed   ' + seed,
+        'Seed   ' + (recipe ? recipe.seed + ' · ' + recipe.type + ' v2' : seed),
         'Earth  ' + store.earth.offsets.size + ' samples · ' + store.status,
         'Rock   ' +
           store.mine.blocks.size +

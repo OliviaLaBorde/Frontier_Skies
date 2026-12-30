@@ -6,6 +6,7 @@ import { overlap } from '../build/parts'
 import type { Builder } from '../build/builder'
 import type { Structures } from '../build/structures'
 import type { Scene } from '@babylonjs/core/scene'
+import { ancientSites } from '../world/ancients'
 import { clearSites, locate, type Site } from './sites'
 
 const iron = 0x374352,
@@ -26,7 +27,7 @@ const iron = 0x374352,
 function scenery(site: Site, region: Region) {
   const g = new Geometry(),
     proxies = site.boxes
-  const rng = random(hash(site.x, site.z, region.seed))
+  const rng = random(hash(site.x, site.z, region.formation?.seeds.landmarks ?? region.seed))
   const terrain = (x: number, z: number) => ground(region.heights, x + site.x, z + site.z) - site.y
   function block(x: number, y: number, z: number, w: number, h: number, d: number) {
     proxies.push({ x: x + site.x, y: y + site.y, z: z + site.z, w, h, d })
@@ -412,6 +413,10 @@ function scenery(site: Site, region: Region) {
 }
 
 export function installSites(scene: Scene, region: Region, structures: Structures, build: Builder) {
+  if (region.formation)
+    for (const t of ancientSites(region.formation)) {
+      structures.features.set('ancient:' + t.x + ',' + t.z, t)
+    }
   const sites = locate(region)
   const meshes = new Map<Site, Geometry>()
   for (const s of sites) {

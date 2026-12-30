@@ -1,0 +1,141 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { types, recipe, resolveWorld, link, normalizeSeed, streams } from '../src/world/recipe.ts'
+import { groveSpecies, species } from '../src/world/botany.ts'
+import { generate } from '../src/world/generate.ts'
+import { ground } from '../src/world/field.ts'
+import { rimApron, rimStart, rimLevel, shelf, lakeBasin } from '../src/world/island.ts'
+import { tileData } from '../src/world/mesh.ts'
+import { habitatName, habitats } from '../src/world/habitats.ts'
+import { ancientSites } from '../src/world/ancients.ts'
+import { vaults, compose, differential } from '../src/world/vaults.ts'
+import { Mine } from '../src/terraform/mine.ts'
+import { locate } from '../src/living/sites.ts'
+
+const generateV2 = (r) => generate(streams(r).ecology, true, r)
+const url = (s) => resolveWorld(new URLSearchParams(s))
+test('versioned world links round trip without remapping old seed keys', () => {
+  assert.equal(url('').saveKey, 'aether:71403')
+  assert.equal(url('world=kestrel&seed=-300').saveKey, -300)
+  assert.equal(url('seed=111').saveKey, 'aether:111')
+  assert.equal(normalizeSeed(' +00023 '), '23')
+  assert.equal(normalizeSeed('  Élan   🌎 '), normalizeSeed('E\u0301lan 🌎'))
+  assert.throws(() => url('world=aether-v3&seed=w'))
+  assert.throws(() => url('world=aether-v2&type=fake'))
+  const ids = new Set()
+  for (const seed of ['71403', 'Ghost  Δ', 'a:/?=#', '-3827878123900323'])
+    for (const t of types) {
+      const r = recipe(t, seed)
+      const w = resolveWorld(link(new URL('https://example.org/Frontier_Skies/'), r).searchParams)
+      assert.deepEqual(w.recipe, r)
+      assert.ok(!ids.has(w.saveKey))
+      ids.add(w.saveKey)
+      assert.equal(new Set(Object.values(streams(r))).size, 5)
+    }
+})
+
+function signature(h) {
+  const sample = []
+  for (let i = 0; i < h.length; i += 863) sample.push(Math.round(h[i]))
+  return sample.join(',')
+}
+function check(r) {
+  const region = generateV2(r)
+  const { heights: h, keel: b, formation: p, trees, reefs, habitats: m } = region
+  const at = (s) => ground(h, s.x, s.z)
+  assert.equal(at(rimStart), rimLevel)
+  assert.equal(at(rimApron), rimLevel)
+  for (let z = -1512; z >= -2048; z -= 4)
+    for (let x = -630; x < -600; x += 4) assert.equal(ground(h, x, z), ground(b, x, z), 'flight corridor')
+  assert.ok(Math.abs(ground(b, shelf.x, shelf.z) - shelf.altitude) < 3)
+  assert.ok(reefs[0]?.pad >= 25)
+  const sites = locate(region)
+  assert.equal(sites.length, 6)
+  for (const s of sites) {
+    assert.ok(s.y >= 4 && at(s) === s.y && s.boxes)
+    for (let i = 0; i < trees.length; i += 5) assert.ok(Math.hypot(trees[i] - s.x, trees[i + 2] - s.z) >= 38)
+  }
+  for (const q of p.lakes) {
+    assert.ok(at(q) < -1 && lakeBasin(q.x, q.z, h))
+    for (let a = 0; a < 6.28; a += 0.09)
+      assert.ok(
+        ground(h, q.x + (q.radius + 61) * Math.cos(a), q.z + (q.radius + 61) * Math.sin(a)) > 1,
+        'sealed shore',
+      )
+  }
+  const choose = groveSpecies(region.seed, m)
+  const counts = species.map(() => 0)
+  for (let i = 0; i < trees.length; i += 5) counts[choose(trees[i], trees[i + 1], trees[i + 2])]++
+  assert.ok(
+    counts.every((n) => n > 0),
+    'all six tree species',
+  )
+  assert.ok(counts[p.dominant] > (trees.length / 5) * 0.24, 'regional tree preference')
+  assert.equal(m.sites.length, habitats.length)
+  for (const s of m.sites)
+    assert.equal(habitatName(m, s.x, s.altitude, s.z, at(s), ground(b, s.x, s.z)), s.label)
+  for (const q of p.landing) {
+    for (let dx = -30; dx <= 30; dx += 4)
+      for (let dz = -30; dz <= 30; dz += 4) assert.equal(ground(h, q.x + dx, q.z + dz), q.y)
+    for (let i = 0; i < trees.length; i += 5) assert.ok(Math.hypot(trees[i] - q.x, trees[i + 2] - q.z) > 46)
+  }
+  for (const t of ancientSites(p)) {
+    assert.ok(t.height >= 80 && t.height <= 150 && t.boxes.length > 50)
+    assert.ok(t.boxes.some((a) => Math.hypot(a.x - t.x, a.z - t.z) > 10))
+  }
+  for (let j = 0; j < h.length; j++)
+    if (!(h[j] >= b[j] && Number.isFinite(h[j]) && b[j] > -850)) throw Error('invalid shell')
+  const edge = (x, l) => {
+    const { positions: a } = tileData(h, x, -256, l)
+    const vs = []
+    for (let i = 0; i < a.length; i += 3) if (a[i] === 0) vs.push([a[i + 1], a[i + 2]])
+    return vs.sort((a, b) => a[1] - b[1] || a[0] - b[0])
+  }
+  const boundary = edge(-256, 0)
+  assert.ok(boundary.length >= 65)
+  assert.deepEqual(boundary, edge(0, 3))
+  const mine = new Mine(h),
+    base = vaults(h, p.portals, p.seeds.geology)
+  mine.load(structuredClone(base))
+  const [arch, cave] = p.portals
+  for (let z = -23; z <= 23; z++) assert.ok(mine.value(arch.x, arch.y + 3, arch.z + z) > 0, 'clear arch')
+  for (let z = -44; z <= 5; z++)
+    for (const dx of [-1, 0, 1])
+      for (const head of [1, 2, 3])
+        assert.ok(mine.value(cave.x + dx, cave.y + head, cave.z + z) > 0, 'open cave')
+  assert.ok(mine.value(arch.x, arch.y + 16, arch.z) < 0, 'rock arch roof')
+  assert.ok(mine.value(cave.x, cave.y + 14, cave.z) < 0)
+  assert.equal(differential(mine, base).size, 0)
+  mine.stamp({ ...cave, y: cave.y + 3 }, 3, true)
+  mine.finish()
+  const delta = differential(mine, base)
+  assert.ok(delta.size > 0 && delta.size < base.size)
+  assert.deepEqual(compose(base, delta), mine.snapshot())
+  const erase = new Mine(h)
+  const tombstones = differential(erase, base)
+  assert.equal(compose(base, tombstones).size, 0)
+  assert.throws(() => compose(base, []))
+  return signature(h)
+}
+const signatures = new Set()
+for (const seed of ['71403', ...(process.env.SURVEY_SEEDS ?? '').split(',').filter(Boolean)])
+  for (const type of types) {
+    test(
+      type + ' / ' + seed + ' has an apron, passages, mixed LOD seams, landmarks and isolated edits',
+      () => {
+        const key = check(recipe(type, seed))
+        assert.ok(!signatures.has(key))
+        signatures.add(key)
+      },
+    )
+  }
+test('identical V2 recipes regenerate the same geometry, features and forest', () => {
+  const r = recipe('Fractured', 'Rimward')
+  const a = generateV2(r),
+    b = generateV2(r)
+  assert.deepEqual(a.heights, b.heights)
+  assert.deepEqual(a.keel, b.keel)
+  assert.deepEqual(a.trees, b.trees)
+  assert.deepEqual(a.formation, b.formation)
+  assert.deepEqual(a.habitats, b.habitats)
+})

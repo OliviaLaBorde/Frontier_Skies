@@ -191,6 +191,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     textures: Record<string, BaseTexture>,
     defines: string[] = [],
   ) {
+    if (region.formation) defines = [...defines, 'SURVEY']
     if (region.keel) defines = [...defines, 'AETHER']
     const depth = fragment === depthFrag
     const cave = fragment === structureFrag || (vertexSource === landVert && fragment.endsWith(landFrag))
@@ -237,6 +238,9 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
           'beacon',
           'sweep',
           'tracks',
+          'worldTint',
+          'lakeZones',
+          'portalMouths',
           'clockTime',
           'skyState',
           'breeze',
@@ -284,6 +288,19 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
       },
     )
     for (const [key, val] of Object.entries(samplers)) mat.setTexture(key, val)
+    if (region.formation) {
+      const zones = Array<number>(16).fill(0)
+      region.formation.lakes.forEach(({ x, z, radius }, i) => {
+        zones[4 * i] = x
+        zones[4 * i + 1] = z
+        zones[4 * i + 2] = (radius + 62) ** 2
+      })
+      mat.setArray4(
+        'portalMouths',
+        region.formation.portals.flatMap((p) => [p.x, p.y, p.z, 0]),
+      )
+      mat.setArray4('lakeZones', zones).setFloat('worldTint', region.formation.tint)
+    }
     mat.backFaceCulling = false
     mat.setVector3('sun', sun).setVector3('eye', camera.position).setVector3('lightCenter', center)
     mat.setVector4('caveOrigin', caveMin).setVector4('caveEye', caveEye)

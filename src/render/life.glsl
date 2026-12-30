@@ -14,6 +14,9 @@ vec3 pigment(vec3 leaf,vec4 b,float id){
   vec3 amethyst=mix(vec3(.621,.42,1.13),vec3(1.57,.56,1.26),id);
   vec3 silver=mix(vec3(.96,1.41,1.32),vec3(1.32,1.23,1.59),id);
   vec3 leaf0=mix(leaf,vec3(.61,1.17,1.07)*l,.21);
+  #ifdef SURVEY
+  leaf0*=vec3(1.+.26*worldTint,1.-.14*worldTint,1.+.085*worldTint);
+  #endif
   return leaf0*(1.-dot(b.xyz,vec3(.88)))+l*.88*(warm*b.x+silver*b.y+amethyst*b.z);
 }
 float contactGlow(vec3 p){

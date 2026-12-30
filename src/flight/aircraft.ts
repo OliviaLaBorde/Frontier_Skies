@@ -217,7 +217,8 @@ export class Aircraft implements Motion {
     const { track, wheelbase, gear } = this.config
     const island = this.contacts.structures?.mine?.keel
     const water =
-      !island || (this.y > -65 && lakeBasin(this.x, this.z) && ground(this.heights, this.x, this.z) < 0.1)
+      !island ||
+      (this.y > -65 && lakeBasin(this.x, this.z, this.heights) && ground(this.heights, this.x, this.z) < 0.1)
     const sample = (a: number, b: number) => {
       const [x, z] = this.local(a, b)
       const support = this.contacts.structures?.surface(x, z, this.y + 0.6) ?? ground(this.heights, x, z)

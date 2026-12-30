@@ -42,7 +42,13 @@ import { arrange, coveredHatch, mat } from './furniture/fit.ts'
 import { facility, station, marking } from './infrastructure/kit.ts'
 import { sitePlan } from './infrastructure/layout.ts'
 import { furnished } from './furniture/rooms.ts'
-export type Aim = XYZ & { hit?: Part; box?: Block; distance: number; rockCeiling?: number }
+export type Aim = XYZ & {
+  hit?: Part
+  box?: Block
+  distance: number
+  rockCeiling?: number
+  wood?: { boxes: Block[]; axis: 'x' | 'z'; side: number }
+}
 export type Options = Style & {
   tool: Tool
   digit?: number
@@ -61,6 +67,7 @@ export function aim(
   ignoring?: ReadonlySet<string>,
 ): Aim {
   const dir = { x: Math.sin(yaw) * Math.cos(pitch), z: Math.cos(yaw) * Math.cos(pitch), y: -Math.sin(pitch) }
+  let wood: Aim['wood']
   let distance = 26,
     hit: Part | undefined,
     box: Block | undefined
@@ -80,6 +87,8 @@ export function aim(
       if (t < distance) {
         distance = t
         hit = undefined
+        const axis = Math.abs(dir.x) > Math.abs(dir.z) ? 'x' : 'z'
+        wood = e.ancient ? { boxes: e.boxes, axis, side: dir[axis] > 0 ? -1 : 1 } : undefined
       }
     }
   const at = (t: number) => ({ x: p.x + dir.x * t, y: p.y + dir.y * t, z: p.z + dir.z * t, distance: t })
@@ -99,7 +108,7 @@ export function aim(
     const y = Math.max(0, site.sample(a.x, a.z))
     if (a.y <= y) return { ...a, y }
   }
-  if (hit || distance < 26) return { ...at(distance), hit, box: hit ? box : undefined }
+  if (hit || distance < 26) return { ...at(distance), hit, box: hit ? box : undefined, wood }
   // A horizontal aim still gives a usable preview above falling terrain.
   const fallback = at(10)
   const support = site.sample(fallback.x, fallback.z, fallback.y)
@@ -414,6 +423,32 @@ export function proposal(
       z = next.z
       label = 'Top joint'
     }
+  } else if (snap === 'Join' && a.wood && (k === 'floor' || k === 'platform')) {
+    // Start a walkway directly on a trunk or limb. Use only the contiguous
+    // wood at the aimed face so a separate branch cannot pull the deck away.
+    const { axis, side, boxes } = a.wood
+    const cross = axis === 'x' ? 'z' : 'x'
+    const along = axis === 'x' ? 'w' : 'd',
+      across = axis === 'x' ? 'd' : 'w'
+    y = Math.round(a.y * 4) / 4
+    const height = y + offset
+    let face = side * a[axis] - 0.06
+    for (let i = 0; i < boxes.length; i++) {
+      const prior = face
+      for (const b of boxes) {
+        if (
+          Math.abs(b.y - height + 0.1) >= b.h * 0.5 + 0.1 ||
+          Math.abs(b[cross] - (cross === 'x' ? x : z)) >= b[across] * 0.5 + half
+        )
+          continue
+        const edge = side * b[axis] + b[along] * 0.5
+        if (edge >= face && edge - b[along] <= face + 0.35) face = edge
+      }
+      if (prior === face) break
+    }
+    if (axis === 'x') x = side * (face + half)
+    else z = side * (face + half)
+    label = 'Elder bough'
   } else if (snap === 'Join' && (slab(k) || cover(k) || incline(k) || edge(k))) {
     // Looking just outside a tile should still pick up its perimeter socket.
     let closest: Part | undefined,

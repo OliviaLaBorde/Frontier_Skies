@@ -402,3 +402,51 @@ body:not(.ready) #game {
     transform: none;
   }
 }
+
+#generator {
+  border-bottom: 1px solid #ffffff24;
+  padding-bottom: 14px;
+}
+#generator label {
+  margin: 10px 0 6px;
+}
+#world-seed {
+  padding: 8px 10px;
+  background: #06141c;
+  color: white;
+  font: inherit;
+  border-radius: 6px;
+  border: 1px solid #ffffff36;
+  cursor: text;
+  user-select: text;
+  pointer-events: auto;
+}
+#generator div {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+#generator button {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 0;
+  border: 1px solid #ffffff33;
+  border-radius: 6px;
+}
+#generator button[type='submit'] {
+  background: #f8c582;
+  color: #1b2931;
+}
+#generator button[type='submit']:hover {
+  background: #ffe2ae;
+}
+#generator output {
+  font-size: 12px;
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+#generator output:not(:empty) {
+  margin-top: 10px;
+}

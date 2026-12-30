@@ -92,6 +92,14 @@ export function vegetation(
   const detailed = variants.map((model, v) =>
     batch(alien ? species[v] : 'spruce ' + v, model, env.trees, true, true),
   )
+  if (region.formation) {
+    // One draw for all ancient landmarks. Their few permanent meshes
+    // bypass ordinary tree streaming, so the existing LOD budgets stay put.
+    const giants: number[] = []
+    for (const t of region.formation.ancients)
+      transform(giants, t.x, t.y, t.z, t.height, t.height, t.height, 0, 4)
+    batch('ancient ironwoods', variants[4], env.trees, true, true)(giants)
+  }
   const canopy = batch('far forest', cards(false), env.stands, true)
   const stones = batch('glacial erratics', boulder(), env.rocks, true, true)
   const mineralBatches = (distant: boolean) =>
@@ -109,7 +117,17 @@ export function vegetation(
   const nearbyMinerals = mineralBatches(false),
     distantMinerals = mineralBatches(true)
   const deposits =
-    region.keel && region.reefs ? outcrops(original, region.keel, region.reefs, region.seed) : []
+    region.keel && region.reefs
+      ? outcrops(
+          original,
+          region.keel,
+          [
+            ...region.reefs,
+            ...(region.formation?.gardens.map((p) => ({ ...p, height: p.y, radius: 62, pad: 9 })) ?? []),
+          ],
+          region.formation?.seeds.geology ?? region.seed,
+        )
+      : []
   const exposed: Feature[] = []
   const rosettes = alien
     ? batch('fan rosettes', Object.assign(new VertexData(), specimen(0, true)), env.herbs, false)
@@ -380,9 +398,14 @@ export function vegetation(
           if (batch[i + 7] === 4 && near < 9) continue
           batch[i + 5] *= smooth(6.5, 9, near)
         }
-        const meadow = Math.min(Math.hypot(x - 771, z + 162), Math.hypot(x + 646, z + 815))
+        const meadow = region.formation
+          ? Math.min(
+              Math.hypot(x - region.formation.landing[0].x, z - region.formation.landing[0].z),
+              Math.hypot(x - region.formation.landing[1].x, z - region.formation.landing[1].z),
+            )
+          : Math.min(Math.hypot(x - 771, z + 162), Math.hypot(x + 646, z + 815))
         if (batch === rock || batch[i + 7] === 4) {
-          let hidden = false
+          let hidden = !!region.formation?.portals.some((p) => Math.hypot(x - p.x, z - p.z) < 46)
           if (contacts.structures)
             for (const e of contacts.structures.scenery(x, z, 0)) {
               if (

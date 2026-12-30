@@ -1,0 +1,297 @@
+import assert from 'node:assert/strict'
+import { createServer } from 'vite'
+import { chromium } from 'playwright'
+import { mkdirSync } from 'node:fs'
+mkdirSync('tests/output', { recursive: true })
+const vite = await createServer({
+  cacheDir: 'tests/output/vite-layout',
+  server: { host: '127.0.0.1', port: 4398, hmr: false, watch: null },
+  plugins: [
+    {
+      name: 'formation-check',
+      enforce: 'pre',
+      transform(source, id) {
+        if (id.endsWith('/src/main.ts'))
+          return source.replace(
+            'engine.runRenderLoop(frame)',
+            'window.sim={player,store,patches,aircraft,plants,engine,climate,book,region,settings,camera,scene,build};engine.runRenderLoop(frame)',
+          )
+        if (id.endsWith('/src/build/builder.ts'))
+          return source.replace('const canvas =', 'window.project=project;const canvas =')
+      },
+    },
+  ],
+})
+await vite.listen()
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
+console.log('Chrome', browser.version())
+async function run(gl) {
+  const page = await browser.newPage({
+    viewport: { width: 1600, height: 900 },
+  })
+  await page.addInitScript(() => {
+    localStorage.setItem('frontier.resolution', 'native')
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (v) => (window.link = v) } })
+  })
+  const prefix = 'tests/output/v2-' + (gl ? 'gl' : 'gpu') + '-'
+  const errors = []
+  page.on('pageerror', (e) => {
+    console.log(e.message.slice(0, 240))
+    errors.push(e.message)
+  })
+  page.on('console', (m) => {
+    const msg = m.text()
+    if (m.type() === 'error' || /GPUValidationError|GL_INVALID|compilation failed/.test(msg)) {
+      if (errors.length < 4) console.log(msg.slice(0, 240))
+      errors.push(msg.slice(0, 190))
+    }
+    if (msg.startsWith('Frontier Skies')) console.log(msg)
+  })
+  const key = (k) => page.keyboard.press(k),
+    wait = (t) => page.waitForTimeout(t)
+  const photos = async (name) => {
+    await wait(350)
+    await page.screenshot({ path: prefix + name + '.jpg', quality: 97 })
+  }
+  const lock = () => page.waitForSelector('body.locked', { state: 'attached', timeout: 5000 })
+  const pose = async (x, y, z, yaw, pitch) => {
+    await page.evaluate(
+      (a) => {
+        const { player } = window.sim
+        player.stop()
+        Object.assign(player, a)
+      },
+      { x, y, z, yaw, pitch },
+    )
+    await frame()
+    await wait(300)
+  }
+  const save = () =>
+    page.waitForFunction(() => document.querySelector('#save').textContent.includes('·  Saved'))
+
+  const url =
+    vite.resolvedUrls.local[0] +
+    '?seed=71403&world=aether-v2&type=archipelago&day=0&weather=Clear' +
+    (gl ? '&renderer=webgl' : '')
+  async function enter(location = url) {
+    await page.goto(location)
+    await page.waitForSelector('body.ready', { state: 'attached', timeout: 60000 })
+    await page.click('#play')
+    await lock()
+    assert.equal(await page.evaluate(() => window.sim.engine.isWebGPU), !gl)
+  }
+
+  const frame = () =>
+    page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+
+  page.setDefaultTimeout(7000)
+  const hour = async (h) => {
+    await page.evaluate((v) => (window.sim.climate.hour = v), h)
+    await wait(850)
+  }
+  try {
+    const parts = () => page.evaluate(() => window.project.parts)
+    await enter(url.replace('aether-v2', 'aether'))
+    await key('h')
+    await page.selectOption('#world', 'aether-v2')
+    await page.selectOption('#terrain-type', 'Archipelago')
+    await page.fill('#world-seed', '   Ghost  Δ  ')
+    await page.click('#share-world')
+    const link = new URL(await page.evaluate(() => window.link))
+    assert.deepEqual(Object.fromEntries(link.searchParams), {
+      world: 'aether-v2',
+      type: 'archipelago',
+      seed: 'Ghost Δ',
+    })
+    await page.fill('#world-seed', '+071403')
+    await photos('settings')
+    await Promise.all([page.waitForURL(/aether-v2/), page.click('#generator button[type=submit]')])
+    await page.waitForSelector('body.ready', { state: 'attached', timeout: 60000 })
+    await page.click('#play')
+    await lock()
+    const plan = await page.evaluate(() => window.sim.region.formation)
+    assert.equal(plan.recipe.seed, '71403')
+    assert.equal(plan.recipe.type, 'Archipelago')
+    assert.equal(await page.evaluate(() => window.sim.engine.isWebGPU), !gl)
+    await key('u')
+    await photos('atlas')
+    await page.click('[data-survey="4"]')
+    await page.click('#clear-pin')
+    await key('u')
+    await lock()
+    await key('f')
+    const show = async (name, ...args) => {
+      await pose(...args)
+      await photos(name)
+    }
+    const pacing = async (name, move = 0) => {
+      const m = await page.evaluate(async (move) => {
+        const { player: p, engine } = window.sim
+        const frame = () => new Promise(requestAnimationFrame)
+        await frame()
+        let t = performance.now()
+        const intervals = []
+        for (let i = 0; i < 120; i++) {
+          p.x += move
+          await frame()
+          const next = performance.now()
+          intervals.push(next - t)
+          t = next
+        }
+        return {
+          fps: +(120000 / intervals.reduce((a, b) => a + b)).toFixed(1),
+          p95: +intervals.sort((a, b) => a - b)[113].toFixed(2),
+          worst: +intervals[119].toFixed(2),
+          width: engine.getRenderWidth(),
+          load: document
+            .querySelector('#diagnostics')
+            .textContent.split('\n')
+            .find((s) => s.includes('Draws')),
+        }
+      }, move)
+      console.log(name, m)
+    }
+
+    await hour(9.7)
+    await show('overview', -688, 889, -1960, 0.29, 0.5)
+    await pacing('overflight', 0.3)
+    await pacing('return', -0.3)
+    const arch = plan.portals[0],
+      cave = plan.portals[1]
+    await show('arch', arch.x - 7, arch.y + 6, arch.z - 47, 0.18, -0.04)
+    await show('cave', cave.x, cave.y + 2, cave.z - 44, 0, 0.015)
+    const t = plan.ancients[1]
+    await show('elder', t.x + 47, t.y + 46, t.z - 121, -0.36, -0.145)
+    await pacing('ancient')
+    await show('limbs', t.x + 16, t.y + 4, t.z - 18, -0.7, -1.04)
+    await pose(t.x, t.y + 31, t.z - 18, 0, 0.04)
+    await key('b')
+    await key('3')
+    await wait(500)
+    await photos('joint')
+    console.log('bough', await page.locator('#fit').textContent())
+    assert.match(await page.locator('#fit').textContent(), /Elder bough.*Ready/)
+    await key('Enter')
+    await page.waitForFunction(() => window.project.parts.some((p) => p.kind === 'platform'))
+    await save()
+    await key('b')
+    await show('platform', t.x + 9, t.y + 38, t.z - 15, -0.66, 0.56)
+    const { x, y, z } = plan.landing[0]
+    await pose(x, y + 6, z, 0, 1.48)
+    await key('b')
+    await key('1')
+    await wait(450)
+    assert.match(await page.locator('#fit').textContent(), /Ready/)
+    await key('Enter')
+    await page.waitForFunction(() => window.project.parts.length === 2)
+    assert.deepEqual(
+      (await parts()).map((p) => p.kind),
+      ['platform', 'foundation'],
+    )
+    await save()
+    await key('b')
+    // Fill a piece of the natural tunnel and preserve the rest of the void.
+    const inside = () => page.evaluate(({ x, y, z }) => window.sim.store.mine.value(x, y + 3, z), cave)
+    assert.ok((await inside()) > 0)
+    await page.evaluate((p) => {
+      const { store } = window.sim
+      store.mine.stamp({ ...p, y: p.y + 3 }, 3, true)
+      store.mine.finish()
+      store.save(true)
+    }, cave)
+    await page.waitForFunction(() => window.sim.store.status === 'Saved locally')
+    assert.ok((await inside()) < 0)
+    await enter()
+    assert.deepEqual(
+      (await parts()).map((p) => p.kind),
+      ['platform', 'foundation'],
+    )
+    assert.ok((await inside()) < 0)
+    assert.deepEqual(await page.evaluate(() => window.sim.region.formation), plan)
+    assert.ok(await page.evaluate(({ x, y, z }) => window.sim.store.mine.value(x, y + 3, z) > 0, arch))
+    await enter(url.replace('71403', 'Ghost%20%CE%94'))
+    assert.equal((await parts()).length, 0)
+    const other = await page.evaluate(() => window.sim.region.formation)
+    assert.equal(other.recipe.seed, 'Ghost Δ')
+    assert.notDeepEqual(other.lakes, plan.lakes)
+    await key('u')
+    await photos('other')
+    await key('u')
+    await lock()
+    await key('e')
+    await page.waitForFunction(() => window.sim.aircraft.occupied)
+    await page.keyboard.down('Space')
+    await page.waitForFunction(() => window.sim.aircraft.agl > 5)
+    await page.keyboard.up('Space')
+    await page.keyboard.down('w')
+    await page.waitForFunction(() => window.sim.aircraft.z < -1510, undefined, { timeout: 16000 })
+    await page.keyboard.up('w')
+    await photos('departure')
+    // Reposition only for the final approach, with normal contact and landing logic.
+    await page.evaluate(({ x, y, z }) => {
+      const a = window.sim.aircraft
+      Object.assign(a, { x, y: y + 4, z, holdY: y + 4, vx: 0, vy: 0, vz: 0, grounded: false })
+      a.terrain()
+    }, other.landing[1])
+    await wait(500)
+    await key('g')
+    await page.waitForFunction(() => window.sim.aircraft.grounded, undefined, { timeout: 10000 })
+    await key('e')
+    await wait(400)
+    assert.ok(
+      await page.evaluate(
+        (y) => !window.sim.aircraft.occupied && Math.abs(window.sim.player.y - y - 1.73) < 0.15,
+        other.landing[1].y,
+      ),
+    )
+    await photos('landed')
+    if (!gl)
+      for (const type of ['continental', 'fractured', 'caldera', 'highlands', 'verdant', 'mineral']) {
+        await enter(url.replace('archipelago', type))
+        const survey = await page.evaluate(() => window.sim.region.formation)
+        assert.equal(survey.recipe.type.toLowerCase(), type)
+        assert.equal((await parts()).length, 0)
+        await key('u')
+        await photos(type + '-atlas')
+        await key('u')
+        await lock()
+        await key('f')
+        await hour(10)
+        if (type === 'caldera') await show(type, 170, 1120, -1170, -0.25, 0.72)
+        else await show(type, -688, 889, -1960, 0.29, 0.5)
+        if (type === 'mineral') {
+          const q = survey.gardens[0]
+          await show('garden', q.x + 9, q.y + 19, q.z - 47, -0.16, 0.31)
+        }
+      }
+    await key('h')
+    await Promise.all([page.waitForURL(/world=kestrel/), page.selectOption('#world', 'kestrel')])
+    await page.waitForSelector('body.ready', { state: 'attached', timeout: 60000 })
+    assert.equal(await page.evaluate(() => window.sim.region.keel), undefined)
+    assert.equal(await page.evaluate(() => window.sim.region.seed), 71403)
+    assert.equal((await parts()).length, 0)
+    assert.deepEqual(errors, [])
+    console.log('passed')
+  } catch (e) {
+    console.log(
+      await page
+        .locator('#operate')
+        .textContent()
+        .catch(() => ''),
+      errors.slice(0, 2),
+    )
+    await photos('failure').catch(() => {})
+    throw e
+  } finally {
+    await page.close()
+  }
+}
+try {
+  for (const gl of [false, true]) {
+    if (process.argv.includes(gl ? 'gpu' : 'gl')) continue
+    await run(gl)
+  }
+} finally {
+  await browser.close()
+  await vite.close()
+}

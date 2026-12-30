@@ -59,12 +59,13 @@ void main(){
     float breadth=mix(.82,1.14,seed);
     #ifdef TREE
       // Taper the deformation to zero at the collidable trunk.
-      float lift=smoothstep(.10,.84,p.y);
+      // Landmark trunks and limbs stay registered to their collision profiles.
+      float lift=h>70.?0.:smoothstep(.10,.84,p.y);
       float turn=(seed-.5)*lift*1.18;
       mat2 twist=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
       p.xz=twist*p.xz*mix(1.,breadth,lift);
       p.xz+=vec2(.091*(seed-.5),.037*sin(17.*seed))*lift;
-      p.y+=p.x*.27*(seed-.5);
+      if(h<=70.)p.y+=p.x*.27*(seed-.5);
     #endif
   #endif
   #if defined(AETHER) && defined(STONE)
@@ -149,7 +150,7 @@ void main(){
   #endif
   #if defined(TREE) || defined(STAND)
     float flex=position.y*position.y*(.74+.26*sin(1.67*clockTime+seed*6.28+root.x*.098));
-    pos.xz+=breeze.xy*flex*h*.0036;
+    pos.xz+=breeze.xy*flex*h*.0036*(h>70.?step(0.,uv.y)*.38:1.);
   #endif
   gl_Position=viewProjection*vec4(pos,1.);
 }

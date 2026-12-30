@@ -1,4 +1,40 @@
-# Stage 4.9C · Biomes and bioluminescence
+# Stage 4.9D · Procedural generation overhaul
+
+**Ready for review** on the local 4.9C commit `2bacdcc`. [Fly Archipelago at 09:42](http://127.0.0.1:5173/?world=aether-v2&type=archipelago&seed=71403&hour=9.7&day=0&weather=Clear) · [Try Caldera](http://127.0.0.1:5173/?world=aether-v2&type=caldera&seed=71403) · [Generator guide](README.md#generate-an-aether-rift-world). V2 is opt-in. Existing Aether and Kestrel URLs retain their original worlds. No deployment or work on 4.9E.
+
+## Review route
+
+- Press **U**. Compare Archipelago on [71403](screenshots/stage49d/atlas.jpg) and [Ghost Δ](screenshots/stage49d/other.jpg). **H → World → Aether Rift · V2** opens the [picker](screenshots/stage49d/settings.jpg). The type, seed and generator version identify each local world. Copy link shares the starting landscape only.
+- Follow the survey pins for **Landing A/B**, [Wind Arch](screenshots/stage49d/arch.jpg) and **Hollow Vault**. Enter the cave from the south. Both tunnels are editable rock. Try a backfill, reload and excavate it again. **Mineral** adds [two crystal gardens](screenshots/stage49d/garden.jpg).
+- Visit **Second Elder** on Archipelago. In free camera, aim **B → Platform** in Join mode at a broad section of trunk. Look for **Elder bough · Ready** and place an [observation deck](screenshots/stage49d/platform.jpg). It can be extended and removed like any other deck. The three to five Elders per world share one persistent instanced batch. Ordinary trees still switch detail at 71, 99 or 134 m depending on quality.
+- The apron, path south to the underside, hangar shelf and Prism Reach stay in familiar positions. Coastlines, spines, lakes, faults, smaller reefs, climate, dominant trees and discovery sites vary. Compare [Caldera](screenshots/stage49d/caldera.jpg) and [Verdant](screenshots/stage49d/verdant.jpg).
+
+## Verification
+
+- All 208 tests passed with `SURVEY_SEEDS` set for `npm.cmd test`. This covered 77 V2 worlds from 11 inputs × seven types. Inputs were `71403`, `Nova`, `1`, `Dawn`, `Rimward`, `0`, `-314`, `Wyvern`, `1337`, `Eclipse` and `🌒`. Checks include distinct sampled height signatures, exact regeneration of a repeated recipe, both skins across a mixed detail edge, lake containment, takeoff clearance, landing flats, six facilities, habitat waypoints, tree diversity, tunnel clearance and mine overlays.
+- `npm.cmd run build`, `npm.cmd run build:pages` and `npm.cmd run smoke:pages` passed. The Pages test served the build locally at `/Frontier_Skies/` and checked the original island, catalogue, free camera and reset on both renderers.
+- `npm.cmd run smoke:generation` uses clean Chrome profiles. It checks the V2 form, mocked clipboard link, atlas pin, Elder platform, foundation and backfilled cave reload, seed isolation and return to Kestrel. It uses real controls for takeoff through the south gap. The aircraft is repositioned for the final approach to Landing B, then lands and disembarks using ordinary controls. All seven types were captured on WebGPU. The core Archipelago route also ran on WebGL 2. No personal browser saves were used.
+
+## Performance and remaining checks
+
+Headless Chrome 159.0.8154.113 on Windows, GeForce GTX 1660 Ti, native 1600 × 900, Balanced. WebGPU reported NVIDIA Turing and WebGL 2 used ANGLE D3D11. Each sample measures 120 browser frame intervals on Archipelago seed 71403. The overflight moves the free camera 36 m at 889 m elevation.
+
+| Camera | WebGPU FPS / p95 | WebGL 2 FPS / p95 |
+| --- | --- | --- |
+| Outbound | 60 / 17.9 ms | 60 / 17.3 ms |
+| Return | 60 / 17.7 ms | 60 / 17.3 ms |
+| Second Elder | 60 / 17.8 ms | 60 / 17.2 ms |
+
+The final outbound views reported approximately 470 draws and 1.24 M triangles. The Elder view reported 55 draws and 271 k triangles on WebGPU and 104 draws and 528 k on WebGL 2. The displayed workload can include a reflection pass.
+
+The GPU was shared with other applications. One earlier WebGPU pass fell to 7.3 FPS with a 489 ms p95. Separate repeats measured 60.4 and 59.9 FPS. The outlier remains unexplained. These short runs do not establish sustained 60 FPS or performance around dense player builds. Leave the ordinary forest detail radius review for Stage 5.
+
+Elder contact is approximated by segmented boxes. Some joins can have small gaps along curved bark. Cave mouths can show the half-metre sampling grid. There is one arch and one south-facing cave per V2 world. Save IDs use the full normalized string, while procedural choices use 32-bit streams. The sweep covers a sample of possible seeds. Review V2 before changing its generation order or moving saved builds. **4.9E · World management** awaits approval.
+
+<details>
+<summary>Stage 4.9C · Biomes and bioluminescence</summary>
+
+## Stage 4.9C · Biomes and bioluminescence
 
 **Ready for review.** The approved geology baseline is `01a5d78`. [Play at night](http://127.0.0.1:5173/?world=aether&seed=71403&day=0&hour=22&weather=Clear) · [Tour and controls](README.md#tour-the-seven-habitats) · [Field atlas](screenshots/stage49c/atlas.jpg). This checkpoint is local. No push, deployment or work on 4.9D.
 
@@ -40,6 +76,8 @@ Frame times in the moving view peaked at 28.4 ms on WebGPU and 25.7 ms on WebGL 
 The habitat map follows the original topography, so sculpting a hill changes plant support and local material exposure but does not move an entire habitat. The atlas samples dominant habitat weights. Survey points can be on uneven ground. Glows do not cast physical light onto other objects. Transparent sedges share one batch, so overlapping leaves approximate the order of transmission. Branches and decorative roots can pass through builds. Check an existing outpost for canopy overlap before the next stage.
 
 The next proposed checkpoint is **4.9D · Procedural generation overhaul**, pending approval. Keep larger landmark organisms and new world layouts behind that checkpoint.
+
+</details>
 
 <details>
 <summary>Stage 4.9B · Alien geology</summary>

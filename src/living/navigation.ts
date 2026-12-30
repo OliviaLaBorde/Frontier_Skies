@@ -36,7 +36,7 @@ export function navigation(
      <div id="cursor">Drag to pan　·　Scroll to zoom</div>
     </div>
     <div id="log">
-     <div id="map-title"><div><small>FRONTIER　/　FIELD ATLAS</small><h1>${region.keel ? 'Aether Rift' : 'Kestrel Basin'}</h1></div><button id="map-close" title="Resume exploration">×</button></div>
+     <div id="map-title"><div><small>FRONTIER　/　FIELD ATLAS</small><h1>${region.formation?.recipe.type ?? (region.keel ? 'Aether Rift' : 'Kestrel Basin')}</h1></div><button id="map-close" title="Resume exploration">×</button></div>
      <div id="meteo"></div>
      <div id="destination"><div><small id="pin-name"></small><button id="clear-pin">Clear</button></div><div id="distance"></div></div>
      <div id="journal-title"><b>Field notes</b><span id="count"></span></div>
@@ -107,6 +107,39 @@ export function navigation(
             refresh()
           }
           guide.append(button)
+        }
+        const plan = region.formation
+        if (plan) {
+          const heading = document.createElement('small')
+          heading.textContent = 'SURVEY　/　' + plan.recipe.seed
+          guide.append(heading)
+          const targets = [...plan.landing, ...plan.portals, ...plan.ancients, ...plan.gardens]
+          const names = [
+            'Landing A',
+            'Landing B',
+            'Wind Arch',
+            'Hollow Vault',
+            'First Elder',
+            'Second Elder',
+            'Third Elder',
+            'Fourth Elder',
+            'Fifth Elder',
+          ]
+          for (const [i, p] of targets.entries()) {
+            const button = document.createElement('button')
+            const label =
+              i < 4 + plan.ancients.length ? names[i] : 'Prism garden ' + (i - plan.ancients.length - 3)
+            button.dataset.survey = String(i)
+            button.style.setProperty('--tint', i < 2 ? '#ffd089' : i < 4 ? '#91c2f3' : '#77d8b8')
+            button.textContent = label
+            button.ariaPressed = String(book.pin?.label === label)
+            button.onclick = () => {
+              book.mark({ x: p.x, z: p.z, altitude: p.y, label })
+              map.locate(p.x, p.z)
+              refresh()
+            }
+            guide.append(button)
+          }
         }
         list.prepend(guide)
       }

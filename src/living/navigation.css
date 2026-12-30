@@ -352,8 +352,12 @@ body:not(.mapping).clean #survey-ui,
   border-bottom: 1px solid #dceef127;
 }
 #habitat-guide small {
+  overflow-wrap: anywhere;
   grid-column: 1/-1;
   padding-bottom: 5px;
+}
+#habitat-guide button + small {
+  margin-top: 10px;
 }
 #habitat-guide button {
   text-align: left;

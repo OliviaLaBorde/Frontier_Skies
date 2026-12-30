@@ -22,7 +22,7 @@
 | 4.9A · Alien ecology | Default island, tree families, shrubs, grasses, ground cover and foliage materials | Approved · `c447e87` |
 | 4.9B · Alien geology | Formations, mineral surfaces and suspended debris | Approved · `01a5d78` |
 | 4.9C · Biomes and bioluminescence | Habitat transitions and nocturnal ecology | Approved |
-| 4.9D · Procedural generation overhaul | Seed-driven geography and climate, versioned worlds | Awaiting authorization |
+| 4.9D · Procedural generation overhaul | Seven V2 terrain types, versioned seed links, natural tunnels and buildable Elders | Ready for review |
 | 4.9E · World management | Selection, creation, map preview and portable saves | Awaiting authorization |
 | 4.9F · Environmental immersion | Soundscapes, atmospheric detail, wind and downwash | Awaiting authorization |
 | 5 · Optimization and polish | Profiling, streaming, controls, saves, usability and final visual polish | Awaiting authorization |
@@ -135,6 +135,8 @@ Implemented for Aether Rift. The field atlas plots seven courses. The habitat fi
 - Let the night reveal illuminated veins, opening blooms, luminous moss, mineral pulses, spores and rippling shallows. Test brief trails through grass and wakes from low flight. Prefer material emission with limited real lights. Keep dark areas for torch exploration and measure dense illuminated scenes.
 
 ### 4.9D · Procedural generation overhaul
+
+Implemented locally on the approved 4.9C baseline `2bacdcc`. [Tour the seven terrain types](README.md#generate-an-aether-rift-world) and compare the [numeric seed](screenshots/stage49d/atlas.jpg) with a [text seed](screenshots/stage49d/other.jpg). V2 is selectable in Field settings. Existing links and save keys keep their original worlds. The apron, south exit, Prism Reach and hangar shelf stay familiar. Navigation, construction and fully editable rock volumes use the generated survey. Regular tree LOD changes remain deferred to Stage 5.
 
 - Keep the existing island and basin generator versions available for their saves. Derive independent deterministic streams for geography, geology, ecology, climate and landmarks. Support text and numeric seeds with documented normalization, stable identifiers and shareable versioned settings.
 - Vary island count, shape, orientation, fragmentation, lake number and placement, mountain spines, connected valleys and canyons, natural arches, cave entrances, floating debris, deposits, atmosphere, water tint, vegetation palette and dominant species. Include ancient trees visible kilometres away with room to build observation platforms.

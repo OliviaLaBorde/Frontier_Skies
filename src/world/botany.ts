@@ -32,6 +32,14 @@ export function groveSpecies(seed: number, map?: HabitatMap) {
       const iron = map.data[k + 2] / 255
       const sail = (map.data[k] + map.data[k + 1]) / 255
       const chance = hash(Math.floor(32 * x), Math.floor(32 * z), seed + 15733) / 4294967296
+      // Keep the habitat roll independent. Reusing its lower 41% would
+      // remove almost all ordinary Ironwoods from most world types.
+      if (
+        map.dominant !== undefined &&
+        map.data[k + 3] < 180 &&
+        hash(Math.floor(32 * x), Math.floor(32 * z), seed + 46291) / 4294967296 < 0.41
+      )
+        return map.dominant
       if (chance < iron * 0.28 + (1 - sail) * (1 - map.data[k + 3] / 255) * 0.095 * smooth(-0.17, 0.42, wet))
         return 4
       if (chance > 1 - sail * 0.58 - 0.09 * iron) return 5

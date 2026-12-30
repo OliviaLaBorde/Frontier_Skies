@@ -1,6 +1,9 @@
 varying vec3 pos;
 varying vec3 N;
 varying float excavation;
+#ifdef SURVEY
+uniform vec4 portalMouths[2];
+#endif
 
 uniform sampler2D reliefTex;
 uniform sampler2D paintIndex;
@@ -169,6 +172,15 @@ void main(){
   granite=bedrock;
   #endif
   vec4 sky=daylight(pos,n,depth);
+  #ifdef SURVEY
+  // Diffuse sky bounce from the two arch openings and cave entrance
+  // beyond the range of the local voxel light field.
+  vec3 passage=pos-portalMouths[0].xyz;
+  vec3 mouth=pos-portalMouths[1].xyz;
+  float portal=(1.-smoothstep(9.,18.,abs(passage.x)))*(1.-smoothstep(6.,16.,abs(passage.y-5.)))*(1.-smoothstep(21.,34.,abs(passage.z)));
+  float recess=(1.-smoothstep(6.,14.,abs(mouth.x)))*(1.-smoothstep(6.,13.,abs(mouth.y-1.)))*(1.-smoothstep(4.,22.,abs(mouth.z+31.)));
+  sky.r=max(sky.r,max(portal*(.24+.43*smoothstep(0.,19.,abs(passage.z))),.57*recess));
+  #endif
   float enclosed=depth*(1.-sky.g);
   float seep=0.;
   if(caveOrigin.w>.5){

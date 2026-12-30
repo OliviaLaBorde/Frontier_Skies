@@ -63,6 +63,9 @@ void main(){
   offset*=smoothstep(vec2(0.),vec2(.038,.085),margin);
   vec3 refl=texture2D(reflection,clamp(screen+offset,.002,.998)).rgb;
   vec3 deep=mix(vec3(.112,.464,.425),vec3(.034,.247,.308),smoothstep(.55,8.,depth));
+  #ifdef SURVEY
+  deep=mix(deep,mix(vec3(.015,.41,.35),vec3(.155,.17,.42),.5+.5*worldTint),.64);
+  #endif
   // Shallow bed refraction uses the same sand projection as the beach.
   vec3 bed=texture2D(sandTex,p*.265+wave*.039*min(depth,1.)).rgb;
   float caustic=noise2(p*2.4+wave*.9+t*.29);

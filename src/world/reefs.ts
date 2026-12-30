@@ -6,7 +6,13 @@ export const crownLanding = { x: -1120, z: -1792, height: 156, radius: 92, pad: 
 
 // The outer breakaway belt uses its own stream. Complete the original
 // land and forest first so loading an existing world never re-rolls roots.
-export function growReefs(h: Float32Array, keel: Float32Array, cover: Uint8Array, seed: number) {
+export function growReefs(
+  h: Float32Array,
+  keel: Float32Array,
+  cover: Uint8Array,
+  seed: number,
+  type?: string,
+) {
   const reefs: Reef[] = []
   const ridge = noise(seed + 9304)
   function add(site: Reef) {
@@ -76,26 +82,39 @@ export function growReefs(h: Float32Array, keel: Float32Array, cover: Uint8Array
   }
   add(crownLanding)
   // Frame the release corridor. Keep a clear route south along X -616.
-  for (const [x, z, radius, height] of [
-    [-752, -1516, 48, 226],
-    [-872, -1488, 44, 185],
-    [-520, -1664, 32, 265],
-    [-972, -1876, 48, 116],
-    [-1304, -1704, 64, 225],
-    [-1560, -1620, 84, 103],
-    [612, -1792, 64, 204],
-    [1008, -1816, 92, 92],
-    [1704, -1312, 80, 149],
-    [1792, 256, 68, 225],
-    [1328, 1536, 84, 176],
-    [-1840, 192, 64, 108],
-    [-1480, 1328, 80, 156],
-    [-976, 1728, 80, 249],
-  ])
-    add({ x, z, radius, height, pad: radius > 47 ? 16 : 6 })
+  if (type) {
+    const scatter = random(seed + 925)
+    const count = type === 'Fractured' ? 28 : type === 'Archipelago' ? 19 : type === 'Mineral' ? 25 : 12
+    for (let i = 0; i < 150 && reefs.length < count; i++) {
+      const a = scatter() * 6.283,
+        d = 1100 + scatter() * 1130
+      const x = 4 * Math.round((d * Math.cos(a)) / 4),
+        z = 4 * Math.round((d * Math.sin(a)) / 4)
+      const radius = 32 + 4 * Math.floor(15 * scatter())
+      if (Math.abs(x + 616) < radius + 98 || Math.hypot(x + 236, z + 1350) < 260) continue
+      add({ x, z, height: 28 + Math.round(scatter() * 302), radius, pad: radius >= 52 ? 16 : 5 })
+    }
+  } else
+    for (const [x, z, radius, height] of [
+      [-752, -1516, 48, 226],
+      [-872, -1488, 44, 185],
+      [-520, -1664, 32, 265],
+      [-972, -1876, 48, 116],
+      [-1304, -1704, 64, 225],
+      [-1560, -1620, 84, 103],
+      [612, -1792, 64, 204],
+      [1008, -1816, 92, 92],
+      [1704, -1312, 80, 149],
+      [1792, 256, 68, 225],
+      [1328, 1536, 84, 176],
+      [-1840, 192, 64, 108],
+      [-1480, 1328, 80, 156],
+      [-976, 1728, 80, 249],
+    ])
+      add({ x, z, radius, height, pad: radius > 47 ? 16 : 6 })
   const rng = random(seed + 77193)
   for (const site of [...reefs]) {
-    for (let j = 0; j < 32; j++) {
+    for (let j = 0; j < (type ? 18 : 32); j++) {
       const theta = rng() * 6.283,
         distance = site.radius + 36 + rng() * 135
       const x = 4 * Math.round((site.x + distance * Math.cos(theta)) / 4)

@@ -18,7 +18,10 @@ export type Entry = { part: Part; boxes: Block[] }
 const key = (x: number, z: number) => x + z * 1024
 export class Structures {
   // Immutable world features are indexed separately from player edits.
-  readonly features = new Map<string, { x: number; z: number; boxes: Block[]; sample?: XYZ }>();
+  readonly features = new Map<
+    string,
+    { x: number; z: number; boxes: Block[]; sample?: XYZ; ancient?: boolean }
+  >();
   *scenery(x: number, z: number, r: number) {
     for (const entry of this.features.values())
       if (Math.abs(x - entry.x) < r + 48 && Math.abs(z - entry.z) < r + 48) yield entry

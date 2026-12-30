@@ -114,5 +114,8 @@ void main(){
   #ifdef AETHER
   if(d.y<0.)sky=mix(sky,cloudSea(d),smoothstep(0.,.19,-d.y));
   #endif
+  #ifdef SURVEY
+  sky*=vec3(1.+.23*worldTint,1.-.07*worldTint,1.-.055*worldTint);
+  #endif
   gl_FragColor=vec4(sky+shaft(d,2500.),1.);
 }

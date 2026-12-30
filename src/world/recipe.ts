@@ -1,0 +1,63 @@
+import { DEFAULT_SEED } from './field.ts'
+import { hash } from './noise.ts'
+
+export const types = [
+  'Continental',
+  'Archipelago',
+  'Fractured',
+  'Caldera',
+  'Highlands',
+  'Verdant',
+  'Mineral',
+] as const
+export type WorldType = (typeof types)[number]
+export type Recipe = { version: 2; type: WorldType; seed: string }
+export type WorldLink = { seed: number; floating: boolean; recipe?: Recipe; saveKey: number | string }
+
+// The full canonical string identifies a save. The 32-bit hash is only
+// used for procedural choices, so a hash collision cannot merge two saves.
+export const seedLimit = 64
+export const seedCharacters = (source: string) =>
+  Array.from(source.normalize('NFC').trim().replace(/\s+/gu, ' '))
+export function normalizeSeed(source: string) {
+  const s = seedCharacters(source).slice(0, seedLimit).join('').trim()
+  if (!s) return String(DEFAULT_SEED)
+  return /^[+-]?\d+$/.test(s) ? BigInt(s).toString() : s
+}
+export function recipe(type: string, seed: string): Recipe {
+  const chosen = types.find((t) => t.toLowerCase() === type.toLowerCase())
+  if (!chosen) throw Error('Unknown Aether terrain type')
+  return { version: 2, type: chosen, seed: normalizeSeed(seed) }
+}
+export function identity(r: Recipe) {
+  return 'aether:v' + r.version + ':' + r.type + ':' + r.seed
+}
+export function streams(r: Recipe) {
+  let id = 2166136261
+  for (const c of identity(r)) id = Math.imul(id ^ c.codePointAt(0)!, 16777619)
+  return {
+    geography: hash(1, 0, id),
+    geology: hash(2, 0, id),
+    ecology: hash(3, 0, id),
+    climate: hash(4, 0, id),
+    landmarks: hash(5, 0, id),
+  }
+}
+export function resolveWorld(p: URLSearchParams): WorldLink {
+  const world = p.get('world')
+  if (world === 'aether-v2') {
+    const choice = recipe(p.get('type') ?? types[0], p.get('seed') ?? '')
+    return { recipe: choice, floating: true, seed: streams(choice).ecology, saveKey: identity(choice) }
+  }
+  if (world?.startsWith('aether-v')) throw Error('Unsupported Aether generator version')
+  const seed = Number(p.get('seed') ?? DEFAULT_SEED) | 0
+  const floating = world !== 'kestrel'
+  return { seed, floating, saveKey: floating ? 'aether:' + seed : seed }
+}
+export function link(url: URL, r: Recipe) {
+  const params = url.searchParams
+  params.set('world', 'aether-v2')
+  params.set('type', r.type.toLowerCase())
+  params.set('seed', r.seed)
+  return url
+}

@@ -77,46 +77,49 @@ export type Site = XYZ & {
   radius: number
 }
 export function locate(region: Region): Site[] {
-  const { seed, heights } = region
+  const { heights } = region
+  const seed = region.formation?.seeds.landmarks ?? region.seed
   const sites: Site[] = []
-  for (const [id, name, type, cx, cz, stone, color, note] of locations) {
+  for (const [index, [id, name, type, cx, cz, stone, color, note]] of locations.entries()) {
     const high = id === 'spire',
       shore = id === 'arches' || id === 'light'
     const bridge = id === 'gate'
     const scan = bridge ? [-24, -16, -8, 0, 8, 16, 24] : [-14, 0, 14]
     const radius = id === 'arches' ? 34 : high || id === 'gate' ? 27 : 22
     let best = Infinity,
-      found: XYZ | undefined
+      found: XYZ | undefined = region.formation?.sites[index]
     // Favour a dry, accessible bench near the authored biome anchor. Use a fixed search order for deterministic ties.
-    for (let i = -26; i <= 26; i++)
-      for (let j = -26; j <= 26; j++) {
-        const x = cx + i * 6,
-          z = cz + j * 6,
-          y = ground(heights, x, z)
-        if (
-          y < 4 ||
-          Math.hypot(x + 236, z + 628) < 142 ||
-          Math.hypot(x - 771, z + 162) < 64 ||
-          Math.hypot(x + 646, z + 815) < 64
-        )
-          continue
-        const grade = slope(heights, x, z)
-        let score = 0.39 * Math.hypot(i, j) + grade * (high ? 7 : 29) + (hash(x, z, seed) / 4294967296) * 1.9
-        if (bridge) score = Math.hypot(i, j) * 0.2 + Math.abs(y - 148) * 0.06 + grade * 8
-        if (high) score -= y * 0.021
-        if (shore) score += Math.abs(y - 9) * 0.29
-        if (score >= best) continue
-        let uneven = 0
-        for (const dx of scan)
-          for (const dz of bridge ? scan : [-12, 0, 12]) {
-            const h = ground(heights, x + dx, z + dz)
-            uneven = Math.max(uneven, Math.abs(h - y) + (h < 1 ? 35 : 0))
-          }
-        score += uneven * (high ? 0.05 : bridge ? 1 : 0.29)
-        if (score >= best) continue
-        best = score
-        found = { x, y, z }
-      }
+    if (!region.formation)
+      for (let i = -26; i <= 26; i++)
+        for (let j = -26; j <= 26; j++) {
+          const x = cx + i * 6,
+            z = cz + j * 6,
+            y = ground(heights, x, z)
+          if (
+            y < 4 ||
+            Math.hypot(x + 236, z + 628) < 142 ||
+            Math.hypot(x - 771, z + 162) < 64 ||
+            Math.hypot(x + 646, z + 815) < 64
+          )
+            continue
+          const grade = slope(heights, x, z)
+          let score =
+            0.39 * Math.hypot(i, j) + grade * (high ? 7 : 29) + (hash(x, z, seed) / 4294967296) * 1.9
+          if (bridge) score = Math.hypot(i, j) * 0.2 + Math.abs(y - 148) * 0.06 + grade * 8
+          if (high) score -= y * 0.021
+          if (shore) score += Math.abs(y - 9) * 0.29
+          if (score >= best) continue
+          let uneven = 0
+          for (const dx of scan)
+            for (const dz of bridge ? scan : [-12, 0, 12]) {
+              const h = ground(heights, x + dx, z + dz)
+              uneven = Math.max(uneven, Math.abs(h - y) + (h < 1 ? 35 : 0))
+            }
+          score += uneven * (high ? 0.05 : bridge ? 1 : 0.29)
+          if (score >= best) continue
+          best = score
+          found = { x, y, z }
+        }
     if (!found) continue
     const { x, z } = found
     let sample = { x, y: 0, z: z - 15 },

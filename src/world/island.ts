@@ -10,8 +10,13 @@ export const shelf = { x: -236, z: -1350, altitude: -223, label: 'Hangar shelf' 
 export const seam = -78
 export const abyss = -850
 export const keels = new WeakMap<Float32Array, Float32Array>()
-export const lakeBasin = (x: number, z: number) =>
-  Math.hypot(x, z) < 940 || Math.hypot(x - 1120, z + 693) < 260
+export const waters = new WeakMap<Float32Array, import('./formation.ts').Lake[]>()
+export const lakeBasin = (x: number, z: number, h?: Float32Array) => {
+  const lakes = h && waters.get(h)
+  return lakes
+    ? lakes.some((l) => Math.hypot(x - l.x, z - l.z) < l.radius + 62)
+    : Math.hypot(x, z) < 940 || Math.hypot(x - 1120, z + 693) < 260
+}
 export const bottomAt = (keel: Float32Array, x: number, z: number) => coarse(keel, x, z)
 
 export function suspend(h: Float32Array, seed: number) {

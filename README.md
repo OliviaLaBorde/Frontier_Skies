@@ -23,6 +23,29 @@ Open [Frontier Skies](http://127.0.0.1:5173/) on the same machine. Click **Click
 - [Try a different seed at sunrise](http://127.0.0.1:5173/?seed=1618&hour=7). The default seed is `71403`. Hours use decimal local scene time from 0 to 24. [Start at night](http://127.0.0.1:5173/?hour=22.5) or press **N** in the game.
 - `npm.cmd run build` checks types and builds `dist/`. Run `npm.cmd run preview` for a local production preview. Serve from the site root over localhost or HTTPS. Opening the HTML file directly does not support the worker and module loading.
 
+## Generate an Aether Rift world
+
+**H → World → Aether Rift · V2** opens the terrain picker. Choose a type and seed and press **Open terrain**. Wait for any edits to finish saving before you switch. **Copy link** shares the generator version, terrain type and seed. Your buildings, edits and survey journal stay local to the browser and origin. A loopback link only works where the development server is running.
+
+Try these variations of seed `71403`. The launch site and southbound exit stay familiar. Press **U** to see the new geography immediately.
+
+| Local world | What to look for |
+| --- | --- |
+| [Archipelago](http://127.0.0.1:5173/?world=aether-v2&type=archipelago&seed=71403&hour=9.7&day=0&weather=Clear) | Small islands around several lakes, open flights between them |
+| [Continental](http://127.0.0.1:5173/?world=aether-v2&type=continental&seed=71403) | Broad connected land, winding valleys and outlying shelves |
+| [Fractured](http://127.0.0.1:5173/?world=aether-v2&type=fractured&seed=71403) | Split plateaus with channels to the underside |
+| [Caldera](http://127.0.0.1:5173/?world=aether-v2&type=caldera&seed=71403) | A large lake enclosed by a broken volcanic ridge |
+| [Highlands](http://127.0.0.1:5173/?world=aether-v2&type=highlands&seed=71403) | High spines and snowy passes |
+| [Verdant](http://127.0.0.1:5173/?world=aether-v2&type=verdant&seed=71403) | Lake country with extensive forests and five Elders |
+| [Mineral](http://127.0.0.1:5173/?world=aether-v2&type=mineral&seed=71403) | Terraced rock, sparse trees and two crystal gardens |
+
+- **U → Survey** sets a course. **Landing A** and **Landing B** have level ground. **Wind Arch** has a through passage. Approach **Hollow Vault** from the south with **L** for light. You can dig or backfill both formations.
+- To build a lookout, select an **Elder** in the atlas, use **F** to fly up the trunk and press **B**. In **Join** mode aim **Platform** or **Floor** at the trunk or a broad limb. When **Elder bough · Ready** appears, press **Enter** or click. Extend the deck from its edges as usual. Elder wood is protected.
+- Text seeds are case-sensitive. V2 applies Unicode NFC, trims and collapses whitespace, keeps the first 64 Unicode code points and trims again. Blank means `71403`. Whole decimal numbers with optional sign lose redundant zeros and plus signs, so `+071403` opens the same world as `71403`. **F3** shows the active recipe.
+- Bookmark the exact link to return. The root, `?seed=71403`, `?world=aether` and `?world=kestrel` keep their previous generators and saves. From V2, choosing either older generator in **H** returns to its default seed. Use your previous link for a custom legacy seed.
+
+![Archipelago from above](screenshots/stage49d/overview.jpg)
+
 ## Fly to Prism Reach
 
 On [Aether Rift](http://127.0.0.1:5173/), press **U** and choose **Prism Reach** in the field notes. The blue-grey islands on the chart are mineral shelves. The route below uses seed `71403`.
@@ -441,6 +464,7 @@ npm.cmd run smoke:creative
 npm.cmd run smoke:facilities
 npm.cmd run smoke:island
 npm.cmd run smoke:geology
+npm.cmd run smoke:generation
 npm.cmd run smoke:habitats
 npm.cmd run bench:dense
 ```
@@ -459,7 +483,10 @@ The geology check visits the southern belt, captures three lighting conditions, 
 
 The botany check starts on the default island, compares streamed vegetation, tests terrain edits and verifies tree identification, felling, undo, redo and a saved removal after reload. It captures ground and aerial views on both renderers. Use `npm.cmd run smoke:botany -- gpu` or `-- gl` to limit the run.
 
-The habitat check visits all seven regions on Aether Rift, exercises the atlas, clears and reloads a hanging grove, switches lighting quality, checks water and grass trails and times four 120-frame views. Run `npm.cmd run smoke:habitats -- gpu` or `-- gl` for a single renderer. Browser tests use isolated profiles.
+The generation check uses isolated Chrome profiles to open V2 from the settings panel, copy a link to a simulated clipboard, navigate the atlas, build on an Elder and a landing site, reload a cave edit, switch seeds, take off and land. It captures each terrain type on WebGPU and repeats the core route on WebGL 2. Use `$env:SURVEY_SEEDS="Nova,1,Dawn,Rimward,0,-314"` before `npm.cmd test` in PowerShell to extend the seed sweep.
+
+The habitat check visits all seven regions on Aether Rift, exercises the atlas, clears and reloads a hanging grove, switches lighting quality, checks water and grass trails and times four 120-frame views. Run `npm.cmd run smoke:generation
+npm.cmd run smoke:habitats -- gpu` or `-- gl` for a single renderer. Browser tests use isolated profiles.
 
 The Kestrel ecology check visits seven fixed camera positions, measures a stationary view and a moving traverse, checks placement angles, streams objects at different detail levels and checks collision and selection after sculpting and undo. Use `npm.cmd run smoke:ecology -- gpu` or `-- gl` for one renderer.
 

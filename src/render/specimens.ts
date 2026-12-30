@@ -18,7 +18,7 @@ const radial = (angle: number, len = 1, rise = 0): V => [len * Math.cos(angle), 
 const move = (p: V, a: number, d: number, h: number) => add(p, radial(a, d, h))
 
 export type Specimen = ReturnType<typeof specimen>
-export function specimen(kind: number, shrub = false) {
+export function specimen(kind: number, shrub = false, wood?: (path: V[], radii: number[]) => void) {
   const rng = random(17892 + kind)
   const positions: number[] = [],
     normals: number[] = [],
@@ -34,6 +34,7 @@ export function specimen(kind: number, shrub = false) {
     indices.push(i - width - 1, i - width, i, i - width - 1, i, i - 1)
   }
   function sweep(path: V[], radii: number[], sides = 6, fruit = false) {
+    if (!fruit) wood?.(path, radii)
     let axis: V = [1, 0, 0]
     let length = 0
     for (let j = 0; j < path.length; j++) {
