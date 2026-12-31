@@ -1,4 +1,4 @@
-import { link, recipe, types, seedLimit, seedCharacters, type WorldLink } from '../world/recipe'
+import { district, link, recipe, types, seedLimit, seedCharacters, type WorldLink } from '../world/recipe'
 import { DEFAULT_SEED } from '../world/field'
 
 export function worldSettings(current: WorldLink) {
@@ -10,13 +10,28 @@ export function worldSettings(current: WorldLink) {
   const feedback = panel.querySelector('output')!
   const named = String(current.saveKey).startsWith('slot:')
   if (named) world.add(new Option('Current save', 'slot'), 0)
-  const active = named ? 'slot' : current.recipe ? 'aether-v2' : current.floating ? 'aether' : 'kestrel'
+  const active = named
+    ? 'slot'
+    : current.recipe
+      ? 'aether-v' + current.recipe.version
+      : current.floating
+        ? 'aether'
+        : 'kestrel'
   world.value = active
   panel.hidden = named || !current.recipe
-  for (const t of types) type.add(new Option(t, t))
-  type.value = current.recipe?.type ?? types[0]
+  function terrainTypes() {
+    const v3 = world.value === 'aether-v3'
+    type.replaceChildren()
+    for (const t of v3 ? [district] : types) type.add(new Option(t, t))
+    if (current.recipe?.version === (v3 ? 3 : 2)) type.value = current.recipe.type
+  }
+  terrainTypes()
   seed.value = current.recipe?.seed ?? String(current.seed)
-  const address = () => link(new URL(location.href), recipe(type.value, seed.value, current.recipe?.tuning))
+  const address = () =>
+    link(
+      new URL(location.href),
+      recipe(type.value, seed.value, world.value === active ? current.recipe?.tuning : undefined),
+    )
   panel.onkeydown = (e) => {
     if (e.key !== 'Escape') e.stopPropagation()
   }
@@ -27,8 +42,9 @@ export function worldSettings(current: WorldLink) {
         : ''
   }
   world.onchange = () => {
-    panel.hidden = world.value !== 'aether-v2'
+    panel.hidden = world.value !== 'aether-v2' && world.value !== 'aether-v3'
     if (!panel.hidden) {
+      terrainTypes()
       seed.focus()
       seed.select()
       return
@@ -51,7 +67,7 @@ export function worldSettings(current: WorldLink) {
   copy.onclick = async () => {
     const url = address()
     url.search = new URLSearchParams({
-      world: 'aether-v2',
+      world: world.value,
       type: url.searchParams.get('type')!,
       seed: url.searchParams.get('seed')!,
       ...(url.searchParams.has('tune') ? { tune: url.searchParams.get('tune')! } : {}),

@@ -451,7 +451,15 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     for (const m of [terrain, lake, herbs, glassLeaves]) m?.setArray4('tracks', memory)
   }
   function structureMaterials(labels: BaseTexture) {
-    const solid = shader('field alloy', vehicleVert, structureFrag, { labels, cliffTex, lensMap })
+    const workshopMap = new Texture(import.meta.env.BASE_URL + 'textures/workshop.webp', scene, false, false)
+    workshopMap.gammaSpace = false
+    const solid = shader(
+      'field alloy',
+      vehicleVert,
+      structureFrag,
+      { labels, cliffTex, lensMap, workshopMap },
+      ['WORKSHOP'],
+    )
     receivers.push(solid)
     const glass = shader('solar glazing', vehicleVert, structureFrag, { labels, cliffTex, lensMap }, [
       'GLASS',

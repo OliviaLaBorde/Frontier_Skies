@@ -1,5 +1,9 @@
 # Assets and licensing
 
+## Workshop materials · Pass A.1
+
+`public/textures/workshop.webp` is an original 1024 × 1024 material atlas. Run `node tools/workshop-atlas.mjs` with the project's Playwright and local Chrome to bake the seeded grain, wear, tool contact shading and metal finishes. Red and blue store normal slopes, green stores the tone multiplier and alpha stores roughness. The labels and stamped tool markings come from `src/build/furniture/workshopPrints.ts`. No external artwork or new dependencies.
+
 ## Stage 5H
 
 The [creative tools captures](screenshots/stage5h/) are original in-engine images from isolated test worlds. Moonlit reef layers existing procedural pigments. This pass adds no external textures, models, sounds, fonts or dependencies.

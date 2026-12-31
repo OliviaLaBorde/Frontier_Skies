@@ -87,7 +87,7 @@ Click **My Worlds** on the launch screen or use **H → My Worlds** during play.
 
 1. Choose **New world**, enter a name, select a terrain type and type a seed or roll a random one. Adjust fragmentation, ruggedness, vegetation, biome diversity and water coverage. Each slider starts at 50, which keeps the original 4.9D settings.
 2. The north-up preview uses the generated terrain and vegetation. The gold marker is the launch site. Previewing creates no save. Choose **Create & explore** to start. Worlds with matching settings get identical starting terrain and independent saves.
-3. Select any saved V2 world and choose **Use terrain** to start with its settings and no player edits. **Save as…** instead copies the existing buildings, journal, terrain work and clearing history, including from a classic world. **Rename** only changes the displayed name.
+3. Select any saved V2 or V3 world and choose **Use terrain** to start with its settings and no player edits. **Save as…** instead copies the existing buildings, journal, terrain work and clearing history, including from a classic world. **Rename** only changes the displayed name.
 4. The library estimates outposts by grouping adjacent 32 m map cells containing building pieces. Nearby sites may count as one. The preview shows original geography. Use **U** in the game to see your work.
 
 ![Terrain controls and shaded relief preview](screenshots/stage49e/create.jpg)
@@ -111,6 +111,14 @@ Wait until saving finishes. **Back up** creates a local snapshot. In **Backups**
 **Copy link** shares just the starting terrain. A named world's address contains a local slot ID and only works in its browser profile and origin. Both regular saves and local backups can disappear if site data is cleared. Keep an exported file outside the browser for recovery.
 
 ## Generate an Aether Rift world
+
+### Veyra · Stage 6A
+
+Open **H → World → Aether Rift · V3 · Veyra**, enter a seed and choose **Open terrain**. For an adjustable preview choose **My Worlds → New world → Terrain → Veyra · V3**. [Try seed 71403 locally](http://127.0.0.1:5173/?world=aether-v3&type=veyra&seed=71403&hour=9.7&weather=Clear). Older worlds keep their terrain and edits.
+
+On this seed, turn north from launch and follow the low pass to the lake. Look northeast for a broken strip of countryside across the gap. Explore the valley floor on foot to find building ground. Fragmentation changes the cuts, Ruggedness changes relief and Water coverage changes the lakes. The [Meridian sites and archaeology tools](ROADMAP.md#6--the-meridian-archives) are planned for later stages.
+
+### V2 terrain types
 
 **H → World → Aether Rift · V2** opens the terrain picker. Choose a type and seed and press **Open terrain**. Wait for any edits to finish saving before you switch. **Copy link** shares the generator version, terrain type and seed. Your buildings, edits and survey journal stay local to the browser and origin. A loopback link only works where the development server is running.
 

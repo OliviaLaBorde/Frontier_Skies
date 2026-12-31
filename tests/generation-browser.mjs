@@ -33,7 +33,10 @@ async function run(gl) {
     localStorage.setItem('frontier.resolution', 'native')
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (v) => (window.link = v) } })
   })
-  const prefix = 'tests/output/v2-' + (gl ? 'gl' : 'gpu') + '-'
+  const veyra = process.argv.includes('--veyra')
+  const world = veyra ? 'aether-v3' : 'aether-v2'
+  const terrain = veyra ? 'Veyra' : 'Archipelago'
+  const prefix = 'tests/output/' + (veyra ? 'v3-' : 'v2-') + (gl ? 'gl' : 'gpu') + '-'
   const errors = []
   page.on('pageerror', (e) => {
     console.log(e.message.slice(0, 240))
@@ -71,7 +74,7 @@ async function run(gl) {
 
   const url =
     vite.resolvedUrls.local[0] +
-    '?seed=71403&world=aether-v2&type=archipelago&day=0&weather=Clear' +
+    `?seed=71403&world=${world}&type=${terrain.toLowerCase()}&day=0&weather=Clear` +
     (gl ? '&renderer=webgl' : '')
   async function enter(location = url) {
     await page.goto(location)
@@ -85,33 +88,37 @@ async function run(gl) {
     page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
 
   page.setDefaultTimeout(7000)
+  page.setDefaultNavigationTimeout(60000)
   const hour = async (h) => {
     await page.evaluate((v) => (window.sim.climate.hour = v), h)
     await wait(850)
   }
   try {
     const parts = () => page.evaluate(() => window.project.parts)
-    await enter(url.replace('aether-v2', 'aether'))
+    await enter(url.replace(world, 'aether'))
     await key('h')
-    await page.selectOption('#world', 'aether-v2')
-    await page.selectOption('#terrain-type', 'Archipelago')
+    await page.selectOption('#world', world)
+    await page.selectOption('#terrain-type', terrain)
     await page.fill('#world-seed', '   Ghost  Δ  ')
     await page.click('#share-world')
     const link = new URL(await page.evaluate(() => window.link))
     assert.deepEqual(Object.fromEntries(link.searchParams), {
-      world: 'aether-v2',
-      type: 'archipelago',
+      world,
+      type: terrain.toLowerCase(),
       seed: 'Ghost Δ',
     })
     await page.fill('#world-seed', '+071403')
     await photos('settings')
-    await Promise.all([page.waitForURL(/aether-v2/), page.click('#generator button[type=submit]')])
+    await Promise.all([
+      page.waitForURL((u) => u.searchParams.get('world') === world),
+      page.click('#generator button[type=submit]'),
+    ])
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 60000 })
     await page.click('#play')
     await lock()
     const plan = await page.evaluate(() => window.sim.region.formation)
     assert.equal(plan.recipe.seed, '71403')
-    assert.equal(plan.recipe.type, 'Archipelago')
+    assert.equal(plan.recipe.type, terrain)
     assert.equal(await page.evaluate(() => window.sim.engine.isWebGPU), !gl)
     await key('u')
     await photos('atlas')
@@ -156,6 +163,11 @@ async function run(gl) {
     await show('overview', -688, 889, -1960, 0.29, 0.5)
     await pacing('overflight', 0.3)
     await pacing('return', -0.3)
+    if (veyra) {
+      await show('valley', -460, 290, -1030, 0.42, 0.25)
+      await show('meadow', 65, 156, 601, 0.87, 0.22)
+      await show('fracture', 1360, 456, 432, -0.66, 0.49)
+    }
     const arch = plan.portals[0],
       cave = plan.portals[1]
     await show('arch', arch.x - 7, arch.y + 6, arch.z - 47, 0.18, -0.04)
@@ -245,7 +257,7 @@ async function run(gl) {
       ),
     )
     await photos('landed')
-    if (!gl)
+    if (!gl && !veyra)
       for (const type of ['continental', 'fractured', 'caldera', 'highlands', 'verdant', 'mineral']) {
         await enter(url.replace('archipelago', type))
         const survey = await page.evaluate(() => window.sim.region.formation)

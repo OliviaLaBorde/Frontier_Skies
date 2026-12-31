@@ -98,7 +98,7 @@ export function validate(archive: Archive) {
   if (rocks !== undefined) {
     check(rocks instanceof Map && rocks.size <= 10000)
     const heights = new Float32Array()
-    if (t.version === 2 || t.world === 'aether') keels.set(heights, heights)
+    if (t.version !== 1 || t.world === 'aether') keels.set(heights, heights)
     new Mine(heights).load(rocks)
   }
   if (paint !== undefined) {

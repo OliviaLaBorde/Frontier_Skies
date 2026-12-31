@@ -20,7 +20,11 @@ export const controls = [
 ] as const
 export type Tuning = [number, number, number, number, number]
 export const defaults: Tuning = [50, 50, 50, 50, 50]
-export type Recipe = { version: 2; type: WorldType; seed: string; tuning?: Tuning }
+export const district = 'Veyra'
+export type Recipe = ({ version: 2; type: WorldType } | { version: 3; type: typeof district }) & {
+  seed: string
+  tuning?: Tuning
+}
 export function readTuning(value: unknown): Tuning | undefined {
   if (value === undefined) return
   if (
@@ -49,10 +53,12 @@ export function normalizeSeed(source: string) {
   return /^[+-]?\d+$/.test(s) ? BigInt(s).toString() : s
 }
 export function recipe(type: string, seed: string, values?: unknown): Recipe {
+  const tuning = readTuning(values)
+  const options = { seed: normalizeSeed(seed), ...(tuning ? { tuning } : {}) }
+  if (type.toLowerCase() === district.toLowerCase()) return { version: 3, type: district, ...options }
   const chosen = types.find((t) => t.toLowerCase() === type.toLowerCase())
   if (!chosen) throw Error('Unknown Aether terrain type')
-  const tuning = readTuning(values)
-  return { version: 2, type: chosen, seed: normalizeSeed(seed), ...(tuning ? { tuning } : {}) }
+  return { version: 2, type: chosen, ...options }
 }
 export function identity(r: Recipe) {
   return 'aether:v' + r.version + (r.tuning ? 't:' + r.tuning.join(',') : '') + ':' + r.type + ':' + r.seed
@@ -71,8 +77,10 @@ export function streams(r: Recipe) {
 }
 export function resolveWorld(p: URLSearchParams): WorldLink {
   const world = p.get('world')
-  if (world === 'aether-v2') {
-    const choice = recipe(p.get('type') ?? types[0], p.get('seed') ?? '', parseTuning(p.get('tune')))
+  if (world === 'aether-v2' || world === 'aether-v3') {
+    const fallback = world === 'aether-v3' ? district : types[0]
+    const choice = recipe(p.get('type') ?? fallback, p.get('seed') ?? '', parseTuning(p.get('tune')))
+    if (world !== 'aether-v' + choice.version) throw Error('Terrain type does not match generator version')
     return { recipe: choice, floating: true, seed: streams(choice).ecology, saveKey: identity(choice) }
   }
   if (world?.startsWith('aether-v')) throw Error('Unsupported Aether generator version')
@@ -85,7 +93,7 @@ export function link(url: URL, r: Recipe) {
   params.delete('slot')
   if (r.tuning) params.set('tune', r.tuning.join(','))
   else params.delete('tune')
-  params.set('world', 'aether-v2')
+  params.set('world', 'aether-v' + r.version)
   params.set('type', r.type.toLowerCase())
   params.set('seed', r.seed)
   return url

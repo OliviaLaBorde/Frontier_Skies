@@ -2,6 +2,7 @@ import { HALF, SIZE, STEP, ground, slope } from './field.ts'
 import { keels, rimApron, rimLevel, shelf, waters } from './island.ts'
 import { clamp, mix, noise, random, smooth } from './noise.ts'
 import { streams, type Recipe } from './recipe.ts'
+import { veyra } from './veyra.ts'
 
 export type Spot = { x: number; z: number }
 export type Lake = Spot & { radius: number }
@@ -108,6 +109,13 @@ function profile(r: Recipe) {
 // Both skins meet at each dry rim. Lakes are carved only inside solid
 // catchments. Their padded footprints are shared with physics and the GPU.
 export function formWorld(h: Float32Array, r: Recipe) {
+  if (r.version === 3) {
+    const { keel, plan } = veyra(h, r)
+    keels.set(h, keel)
+    waters.set(h, plan.lakes)
+    survey(h, keel, plan)
+    return { keel, plan }
+  }
   const { plan, chain, broken, caldera, green, high, ore, axis, masses, spines } = profile(r)
   const b = new Float32Array(h.length)
   const n = noise(plan.seeds.geography),

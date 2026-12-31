@@ -88,7 +88,7 @@ async function run(gl, room) {
   const aimTop = (x, y, z) => pose(x, y, z, 0, Math.PI / 2)
   try {
     await enter()
-    if (room === 'retreat') {
+    if (room === 'retreat' || room === 'workshop') {
       const models = await page.evaluate(async () => {
         const { stock } = await import('/src/build/furniture/inventory.ts')
         const { part } = await import('/src/build/parts.ts')
@@ -124,7 +124,26 @@ async function run(gl, room) {
             Math.max(...y) - h,
             Math.max(...z) - d / 2,
           ]
-          if (Math.max(...extents) > 0.05) over.push([kind, ...extents.map((n) => n.toFixed(3))])
+          const workshop = ['workbench', 'pegboard', 'vise'].includes(kind)
+          if (workshop) {
+            const rotated = new Geometry(),
+              custom = new Geometry()
+            const p = part(kind, 181, 4, 790)
+            model(rotated, new Geometry(), { ...p, angle: 37 }, () => 0)
+            model(custom, new Geometry(), { ...p, outer: 'aluminium', tint: 3 }, () => 0)
+            if (g.uvs.length !== rotated.uvs.length || g.uvs.some((v, i) => rotated.uvs[i] !== v))
+              throw Error('Workshop mapping moved on rotation for ' + kind)
+            const factory = { workbench: -1, pegboard: -2, vise: -4 }[kind]
+            const has = (mesh, id) => mesh.colors.some((v, i) => i % 4 === 3 && v === id)
+            if (!has(g, factory) || has(custom, factory) || !has(custom, 3))
+              throw Error('Workshop finish override failed for ' + kind)
+            if (custom.indices.length !== g.indices.length || custom.positions.length !== g.positions.length)
+              throw Error('Workshop finish changed geometry for ' + kind)
+          }
+          if (Math.max(...extents) > (workshop ? 1e-6 : 0.05))
+            over.push([kind, ...extents.map((n) => n.toFixed(3))])
+          if (kind === 'workbench' && Math.abs(Math.max(...y) - stock.workbench.levels[0]) > 1e-6)
+            throw Error('Worktop does not meet its support plane')
         }
         return { vertices, count: Object.keys(stock).length, over }
       })

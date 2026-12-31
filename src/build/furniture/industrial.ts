@@ -12,6 +12,7 @@ import {
   sides,
   type Studio,
 } from './studio'
+import { workshop } from './workshop'
 export function industrial(s: Studio) {
   const {
     k,
@@ -26,7 +27,6 @@ export function industrial(s: Studio) {
     soft,
     legs,
     frame,
-    timber,
     shell,
     drawer,
     vents,
@@ -43,42 +43,8 @@ export function industrial(s: Studio) {
     box(x, y + H * 0.217, front - 0.002, 0.11, 0.045, 0.012, white)
     box(x, y - H * 0.401, front, W - 0.02, 0.039, 0.015, a)
   }
-  if (k === 'workbench') {
-    legs(w / 2 - 0.082, 0.328, 0.834, frame)
-    box(0, 0.866, 0, w, 0.108, d, timber)
-    box(0, 0.192, 0, w - 0.212, 0.048, d - 0.088, frame)
-    box(0, 0.699, 0, w - 0.218, 0.204, d - 0.048, charcoal)
-    for (const i of [-1, 0, 1]) drawer(0.596 * i, 0.698, front + 0.026, 0.591, 0.199, i === 0 ? a : metal)
-    for (const i of sides) box(i * (w / 2 - 0.043), 0.865, 0, 0.087, 0.11, d + 0.007, black)
-  } else if (k === 'pegboard') {
-    box(0, h / 2, 0.039, w, h, 0.052, frame)
-    for (let i = 0; i < 19; i++) box((i - 9) * 0.097, h / 2, 0.006, 0.009, h - 0.069, 0.012, charcoal)
-    for (const y of [0.067, 0.6, 1.011]) box(0, y, -0.008, w, 0.041, 0.03, black)
-    for (let j = 0; j < 9; j++) {
-      const x = -0.832 + j * 0.136,
-        H = 0.363 - j * 0.021
-      box(x, 0.849 - H / 2, -0.043, 0.03, H, 0.021, silver, 0.32)
-      for (const y of [0.849, 0.849 - H]) dial(x, y, -0.029, 0.042 - j * 0.0019)
-    }
-    for (let j = 0; j < 7; j++) {
-      const x = -0.785 + j * 0.122
-      can(x, 0.218, -0.04, 0.024, 0.174, j % 3 ? a : charcoal)
-      can(x, 0.381, -0.04, 0.009, 0.173, silver)
-    }
-    for (const i of sides) {
-      box(0.36 + i * 0.164, 0.276, -0.044, 0.054, 0.309, 0.049, black)
-      box(0.36 + i * 0.164, 0.441, -0.043, 0.22, 0.062, 0.058, silver)
-    }
-    panel(0.656, 0.792, -0.024, 0.467, 0.248, 7, false)
-  } else if (k === 'vise') {
-    can(0, 0.038, 0, 0.136, 0.076, black)
-    box(0, 0.118, 0, 0.34, 0.111, 0.128, frame)
-    for (const i of sides) {
-      box(i * 0.094, 0.19, 0, 0.089, 0.142, 0.202, frame)
-      box(i * 0.066, 0.248, 0, 0.039, 0.044, 0.231, silver)
-    }
-    rod([0.167, 0.054, -0.118], [0.167, 0.16, 0.111], 0.012, silver)
-  } else if (k === 'drillPress') {
+  if (k === 'workbench' || k === 'pegboard' || k === 'vise') workshop(s)
+  else if (k === 'drillPress') {
     soft(0, 0.081, 0, w, 0.161, d, charcoal)
     can(0, 0.935, 0.266, 0.079, 1.582, silver)
     soft(0, 1.666, 0, 0.469, 0.368, d, frame)

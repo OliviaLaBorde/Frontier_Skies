@@ -6,6 +6,9 @@ varying vec2 atlasUV;
 uniform sampler2D labels;
 uniform sampler2D lensMap;
 uniform sampler2D cliffTex;
+#ifdef WORKSHOP
+uniform sampler2D workshopMap;
+#endif
 uniform vec3 guide;
 uniform vec3 ship;
 uniform vec3 rotorState;
@@ -138,8 +141,9 @@ void main(){
       emitter=rectangle(vec2(abs(atlasUV.x)-5.09,mod(atlasUV.y+.875,1.75)-.875),vec2(.055,.405),pixel);
     }
     metalness=metalness>1.025&&metalness<1.035?.32:.16;
-  }else if(metalness>.95)base=mark;
-  else if(metalness>.54&&metalness<.6){
+  }else if(metalness>.95){
+    base=mark;
+  }else if(metalness>.54&&metalness<.6){
     float thread=1.-smoothstep(.001,.009,footprint);
     base*=.91+.13*weather+.13*detail+.055*thread*(sin(uv.x*847.)+cos(uv.y*767.));
   }else if(metalness>.45&&metalness<.54){
@@ -148,7 +152,7 @@ void main(){
     vec2 d=abs(fract(uv*23.)-.5);
     base*=1.-.18*(1.-smoothstep(.065,.14,length(d)))*(1.-smoothstep(2.,8.,length(eye-pos)));
   }
-  base*=.907+.087*weather+.108*detail;
+  if(metalness>=0.)base*=.907+.087*weather+.108*detail;
   float flake=noise2(uv*vec2(.71,3.55)+5.3);
   vec3 crag=texture2D(cliffTex,uv*.098).rgb;
   vec3 strata=texture2D(cliffTex,uv*vec2(.036,.052)).rgb;
@@ -234,20 +238,79 @@ void main(){
       base=mix(stone*(.47+coating.rgb)*(.48+strata*1.27),vec3(.94,.96,1.),snow);
     }
   }
+  float sheen=metalness>.27&&metalness<.4?.94:.36;
+  #ifdef WORKSHOP
+  // -1 timber, -2 punched sheet, -3 drawer, -4 casting, -5 brushed
+  // hardware, -6 powder coat, -7 grip, -8 jaw. Keep gradients uniform across
+  // neighbouring fragments. Only workshop solids fetch the extra map.
+  bool workshop=metalness<-.5;
+  vec2 du=dFdx(atlasUV),dv=dFdy(atlasUV);
+  vec3 dp=dFdx(pos),dq=dFdy(pos);
+  float polish=0.;
+  if(workshop){
+    bool wood=metalness>-1.5;
+    bool machined=abs(metalness+5.)<.5||metalness<-7.5;
+    bool casting=abs(metalness+4.)<.5;
+    bool rubber=abs(metalness+7.)<.5;
+    vec2 coord=atlasUV,scale=vec2(1024.);
+    if(metalness< -3.5&&metalness>-7.5){
+      vec2 origin=casting?vec2(648.,520.):machined?vec2(648.,904.):vec2(352.,872.);
+      vec2 span=casting?vec2(368.):machined?vec2(368.,112.):vec2(280.,144.);
+      scale=machined?vec2(714.,1230.):vec2(casting?1380.:864.);
+      coord=(origin+span*fract(atlasUV*scale/span))/1024.;
+    }
+    vec2 dx=du*scale,dy=dv*scale;
+    float size2=max(dot(dx,dx),dot(dy,dy));
+    // Eight texels of gutter. Fade to the average before coarser mips
+    // could pull colours or normals from an adjacent swatch.
+    float fade=1.-smoothstep(64.,400.,size2);
+    float level=clamp(.5*log2(max(1.,size2))-(wood?.38:0.),0.,3.);
+    vec4 surface=mix(vec4(.5,.7,.5,.6),textureLod(workshopMap,coord,level),fade);
+    float value=surface.g;
+    if(wood)base*=value*(1.+vec3(-.23,.08,.56)*(value-.7));
+    else if(machined)base*=value*vec3(.67,.76,.87);
+    else base*=value*(metalness>-2.5?.92:1.26);
+    // Reconstruct the tangent frame from screen derivatives. This works
+    // after a cell bake or instance rotation, including mirrored UV islands.
+    vec3 across=cross(dq,n),along=cross(n,dp);
+    vec3 tangent=across*du.x+along*dv.x,bitangent=across*du.y+along*dv.y;
+    float inv=inversesqrt(max(max(dot(tangent,tangent),dot(bitangent,bitangent)),1.e-20));
+    vec2 slope=(surface.rb-.5)*(wood?.84:machined?.77:casting?.96:1.33);
+    n=normalize(n+inv*(slope.x*tangent+slope.y*bitangent));
+    facing=sat(dot(v,n));
+    rim=pow(1.-facing,4.);
+    shine=sat(dot(normalize(sun+v),n));
+    rough=rubber?.9:surface.a;
+    polish=(1.-rough)*(machined?.88:wood?.26:casting?.42:.34);
+    sheen=(rubber?.05:.15)+polish*1.19;
+  }
+  #endif
   float shadowing=shadow(pos+n*.14,land(pos));
   float visibility=(1.-shadowing*.78)*sky.a;
   vec3 ambient=mix(vec3(.225,.268,.298),vec3(.54,.593,.65),n.y*.5+.5);
   vec3 paint=base*(ambient+solar()*visibility*sat(dot(n,sun))*.71);
-  float sheen=metalness>.27&&metalness<.4?.94:.36;
   if(metalness>2.)sheen=spec;
   if(metalness>.54&&metalness<.6)sheen=.055;
-  paint+=sheen*visibility*solar()*(.135*pow(shine,14.)+.43*pow(shine,metalness>2.?mix(186.,12.,rough):94.));
+  paint+=sheen*visibility*solar()*(.135*pow(shine,14.)+.43*pow(shine,metalness>2.||metalness<0.?mix(186.,12.,rough):94.));
   paint=mix(paint,reflected,sheen*(.064+.46*rim));
   paint=mix(paint,paint*.65+reflected*rim*.41,skyState.w*sat(n.y)*.8*sky.g);
   // Self-lit faces, labels and mineral inlays replace this paint below.
   bool replace=(metalness>.61&&metalness<.66)||(metalness>.78&&metalness<.9)||(metalness>.9&&metalness<.94);
   vec3 illumination=replace?vec3(0.):siteLight(pos,n,sheen*.64+skyState.w*.85);
   paint=paint*exposureTint()*exposure+base*(beam(pos,n)+illumination);
+  #ifdef WORKSHOP
+  if(workshop){
+    // Broad indirect highlight from the lit upper hemisphere. Its energy
+    // follows local fixtures and sky so unlit interiors stay dark.
+    vec3 bounce=reflect(-v,n);
+    float band=smoothstep(-.24,.54,bounce.y);
+    float edge=smoothstep(.0,.65,rim);
+    vec3 light=illumination+ambient*exposure*exposureTint();
+    vec3 neutral=mix(light,vec3(dot(light,vec3(.3,.56,.14))),.68);
+    float strength=polish*(.08+.32*edge+.31*band);
+    paint+=neutral*strength*vec3(.72,.87,1.)*min(1.,base.g*6.);
+  }
+  #endif
   // Compress only bright local highlights and preserve colour ratios.
   float peak=max(paint.r,max(paint.g,paint.b));
   if(peak>.65){

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { types, recipe, resolveWorld, link, normalizeSeed, streams } from '../src/world/recipe.ts'
 import { groveSpecies, species } from '../src/world/botany.ts'
 import { generate } from '../src/world/generate.ts'
-import { ground } from '../src/world/field.ts'
+import { ground, SIZE, STEP } from '../src/world/field.ts'
 import { rimApron, rimStart, rimLevel, shelf, lakeBasin } from '../src/world/island.ts'
 import { tileData } from '../src/world/mesh.ts'
 import { habitatName, habitats } from '../src/world/habitats.ts'
@@ -12,7 +12,7 @@ import { vaults, compose, differential } from '../src/world/vaults.ts'
 import { Mine } from '../src/terraform/mine.ts'
 import { locate } from '../src/living/sites.ts'
 
-const generateV2 = (r) => generate(streams(r).ecology, true, r)
+const generateRecipe = (r) => generate(streams(r).ecology, true, r)
 const url = (s) => resolveWorld(new URLSearchParams(s))
 test('versioned world links round trip without remapping old seed keys', () => {
   assert.equal(url('').saveKey, 'aether:71403')
@@ -20,7 +20,10 @@ test('versioned world links round trip without remapping old seed keys', () => {
   assert.equal(url('seed=111').saveKey, 'aether:111')
   assert.equal(normalizeSeed(' +00023 '), '23')
   assert.equal(normalizeSeed('  Élan   🌎 '), normalizeSeed('E\u0301lan 🌎'))
-  assert.throws(() => url('world=aether-v3&seed=w'))
+  assert.throws(() => url('world=aether-v4&seed=w'))
+  assert.throws(() => url('world=aether-v3&type=continental'))
+  assert.throws(() => url('world=aether-v2&type=veyra'))
+  assert.equal(url('world=aether-v3&seed=w').saveKey, 'aether:v3:Veyra:w')
   assert.throws(() => url('world=aether-v2&type=fake'))
   const ids = new Set()
   for (const seed of ['71403', 'Ghost  Δ', 'a:/?=#', '-3827878123900323'])
@@ -40,8 +43,15 @@ function signature(h) {
   return sample.join(',')
 }
 function check(r) {
-  const region = generateV2(r)
+  const region = generateRecipe(r)
   const { heights: h, keel: b, formation: p, trees, reefs, habitats: m } = region
+  if (r.version === 3) {
+    for (const side of [32, 64]) {
+      const { fraction, largest } = lowlands(h, side)
+      assert.ok(fraction > 0.12, 'gentle terrain at ' + side + ' m')
+      assert.ok(largest * side * side > 100000, 'connected lowlands at ' + side + ' m')
+    }
+  }
   const at = (s) => ground(h, s.x, s.z)
   assert.equal(at(rimStart), rimLevel)
   assert.equal(at(rimApron), rimLevel)
@@ -117,9 +127,41 @@ function check(r) {
   assert.throws(() => compose(base, []))
   return signature(h)
 }
+// Nonoverlapping squares above lake level with <= 1 m relief per 8 m of side.
+// Count edge-connected groups so scattered level pads cannot pass for a valley.
+function lowlands(h, side) {
+  const stride = side / STEP
+  const plots = new Set()
+  let dry = 0
+  for (let z = 0; z < SIZE - 1; z += stride)
+    for (let x = 0; x < SIZE - 1; x += stride) {
+      let min = Infinity,
+        max = -Infinity
+      for (let j = z; j <= z + stride; j++)
+        for (let i = x; i <= x + stride; i++) {
+          const y = h[j * SIZE + i]
+          min = Math.min(min, y)
+          max = Math.max(max, y)
+        }
+      if (min <= 0) continue
+      dry++
+      if (max - min <= side / 8) plots.add(z * SIZE + x)
+    }
+  const fraction = plots.size / dry
+  let largest = 0
+  for (const p of plots) {
+    const queue = [p]
+    plots.delete(p)
+    for (const at of queue)
+      for (const delta of [stride, -stride, stride * SIZE, -stride * SIZE])
+        if (plots.delete(at + delta)) queue.push(at + delta)
+    largest = Math.max(largest, queue.length)
+  }
+  return { fraction, largest }
+}
 const signatures = new Set()
 for (const seed of ['71403', ...(process.env.SURVEY_SEEDS ?? '').split(',').filter(Boolean)])
-  for (const type of types) {
+  for (const type of [...types, 'Veyra']) {
     test(
       type + ' / ' + seed + ' has an apron, passages, mixed LOD seams, landmarks and isolated edits',
       () => {
@@ -129,16 +171,17 @@ for (const seed of ['71403', ...(process.env.SURVEY_SEEDS ?? '').split(',').filt
       },
     )
   }
-test('identical V2 recipes regenerate the same geometry, features and forest', () => {
-  const r = recipe('Fractured', 'Rimward')
-  const a = generateV2(r),
-    b = generateV2(r)
-  assert.deepEqual(a.heights, b.heights)
-  assert.deepEqual(a.keel, b.keel)
-  assert.deepEqual(a.trees, b.trees)
-  assert.deepEqual(a.formation, b.formation)
-  assert.deepEqual(a.habitats, b.habitats)
-})
+for (const type of ['Fractured', 'Veyra'])
+  test(type + ' regenerates the same geometry, features and forest', () => {
+    const r = recipe(type, 'Rimward')
+    const a = generateRecipe(r),
+      b = generateRecipe(r)
+    assert.deepEqual(a.heights, b.heights)
+    assert.deepEqual(a.keel, b.keel)
+    assert.deepEqual(a.trees, b.trees)
+    assert.deepEqual(a.formation, b.formation)
+    assert.deepEqual(a.habitats, b.habitats)
+  })
 
 // Re-run the full clearance sweep with SURVEY_TUNING=1. Keep the two
 // known edge cases in every normal run.
@@ -148,13 +191,18 @@ const tuningCases = [
   [100, 0, 0, 100, 0],
   [100, 100, 50, 0, 50],
 ]
-for (const type of types)
+for (const type of [...types, 'Veyra'])
   for (const seed of ['71403', 'Amber', '0', 'Peridot', 'Dawn'])
     for (const tune of tuningCases) {
       const regression =
         ((type === 'Archipelago' && seed === '71403') || (type === 'Fractured' && seed === 'Dawn')) &&
         tune === tuningCases[1]
-      if (regression || process.env.SURVEY_TUNING === '1')
+      if (
+        regression ||
+        (type === 'Veyra' &&
+          ((seed === '71403' && tune === tuningCases[1]) || (seed === 'Dawn' && tune === tuningCases[0]))) ||
+        process.env.SURVEY_TUNING === '1'
+      )
         test(
           type + ' / ' + seed + ' / ' + tune.join(',') + ' keeps its launch path, survey and water contained',
           () => {
@@ -163,7 +211,7 @@ for (const type of types)
         )
     }
 test('changing foliage or habitat diversity retains the same terrain', () => {
-  const build = (tune) => generateV2(recipe('Archipelago', 'Rimward', tune))
+  const build = (tune) => generateRecipe(recipe('Archipelago', 'Rimward', tune))
   const neutral = build()
   const sparse = build([50, 50, 0, 50, 50])
   const diverse = build([50, 50, 50, 100, 50])

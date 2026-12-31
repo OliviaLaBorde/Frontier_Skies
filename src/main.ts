@@ -450,7 +450,7 @@ async function start() {
           Math.round(scene.getActiveIndices() / 3000) +
           'k',
         'Plants + rocks  ' + plants.count.toLocaleString(),
-        'Seed   ' + (recipe ? recipe.seed + ' · ' + recipe.type + ' v2' : seed),
+        'Seed   ' + (recipe ? recipe.seed + ' · ' + recipe.type + ' v' + recipe.version : seed),
         'Earth  ' + store.earth.offsets.size + ' samples · ' + store.status,
         'Rock   ' +
           store.mine.blocks.size +

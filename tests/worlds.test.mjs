@@ -23,6 +23,8 @@ test('terrain URLs exclude local IDs and renderer, direct and named worlds use s
   for (const t of [
     r,
     original,
+    recipe('Veyra', r.seed, r.tuning),
+    recipe('Veyra', '71403'),
     { world: 'kestrel', version: 1, seed: -423 },
     { world: 'aether', version: 1, seed: 71403 },
   ]) {
@@ -71,6 +73,10 @@ function sample() {
     },
   }
 }
+test('Veyra archives preserve terrain version and underground edits', async () => {
+  const a = { ...sample(), terrain: recipe('Veyra', r.seed, r.tuning) }
+  assert.deepEqual(await importFile(exportFile(a)), a)
+})
 test('portable records preserve edits, cleared trees, paint, zero bricks, cargo and navigation', async () => {
   const a = sample()
   assert.deepEqual(await importFile(exportFile(a)), a)

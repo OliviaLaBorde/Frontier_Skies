@@ -1,6 +1,15 @@
 import './manager.css'
 import template from './manager.html?raw'
-import { controls, defaults, recipe, seedCharacters, seedLimit, types, type Recipe } from '../world/recipe'
+import {
+  controls,
+  defaults,
+  district,
+  recipe,
+  seedCharacters,
+  seedLimit,
+  types,
+  type Recipe,
+} from '../world/recipe'
 import { address, countOutposts, managed, terrainName, terrainURL, type Card } from './definition'
 import { create, duplicate, library, parts, recent, remove, snapshot, update } from './catalog'
 import { exportFile, importFile } from './archive'
@@ -225,7 +234,7 @@ export function manager(current: Card, base: Region, session: Session, warning?:
     el('detail').hidden = false
     el('name').textContent = c.name
     el('name').title = c.name
-    button('clone').hidden = c.terrain.version !== 2
+    button('clone').hidden = c.terrain.version === 1
     button('clone').title = 'Start an independent world with these terrain settings'
     el('meta').textContent = desc(c)
     const open = button('open')
@@ -585,6 +594,7 @@ export function manager(current: Card, base: Region, session: Session, warning?:
   const seed = field('seed'),
     type = el<HTMLSelectElement>('type')
   for (const t of types) type.add(new Option(t, t))
+  type.add(new Option('Veyra · V3', district))
   const sliders = controls.map((title, i) => {
     const row = document.createElement('div')
     row.innerHTML =
@@ -632,7 +642,7 @@ export function manager(current: Card, base: Region, session: Session, warning?:
     field('input').select()
   }
   button('clone').onclick = () => {
-    if (active.terrain.version !== 2) return
+    if (active.terrain.version === 1) return
     const t = active.terrain
     page('New world', form)
     type.value = t.type

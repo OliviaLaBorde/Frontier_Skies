@@ -84,9 +84,11 @@ export function generate(seed: number, floating = false, recipe?: Recipe): Regio
         ? 1
         : Math.max(smooth(15, 43, sight), smooth(182, 269, z - START.z), smooth(0, 53, START.z - z))
       const forest = smooth(1.6, 7, y) * smooth(line, line - 99, y) * smooth(1, 0.42, grade) * view * clearing
+      // Veyra's low-gradient meadows need clear sight lines between forest stands.
+      const meadow = recipe?.version === 3 ? 0.02 + 0.98 * smooth(-0.15, 0.27, t + grade * 0.6) : 1
       const density = Math.min(
         0.995,
-        forest * (0.089 + 0.9 * smooth(-0.32, 0.29, t)) * (formation?.density ?? 1),
+        forest * (0.089 + 0.9 * smooth(-0.32, 0.29, t)) * (formation?.density ?? 1) * meadow,
       )
       // Keep the original draw schedule for all seeded candidates. Only
       // the ground tint and final, jittered placements use the new filter.

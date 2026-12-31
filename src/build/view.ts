@@ -27,6 +27,7 @@ import type { Structures } from './structures'
 import { LightRig, addressable } from './lighting/rig'
 import { infrastructurePrints } from './infrastructure/paint'
 import { prints } from './furniture/prints'
+import { workshopPrints } from './furniture/workshopPrints'
 import { furnishing, stock } from './furniture/inventory'
 import { repeats } from './repeats'
 import { panels, type MovePanel } from './panels'
@@ -141,6 +142,7 @@ function signs(scene: Scene) {
     }
     ctx.fillStyle = '#adc5c9'
   }
+  workshopPrints(ctx)
   t.update(false)
   return t
 }
