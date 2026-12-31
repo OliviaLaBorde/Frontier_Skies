@@ -137,7 +137,7 @@ vec3 lampEnergy(int i){
   float pulse=c.w<0.?.08+1.42*pow(.5+.5*cos(clockTime*3.7),6.):1.;
   return c.rgb*abs(c.w)*pulse;
 }
-vec3 fixtureLight(int i,vec3 p,vec3 n,vec3 reflected,float gloss){
+vec3 fixtureLight(int i,vec3 p,vec3 n,vec3 reflected,float gloss,bool clearPage){
   vec4 source=workLights[i];
   vec3 ray=source.xyz-p;
   float q=dot(ray,ray);
@@ -154,7 +154,11 @@ vec3 fixtureLight(int i,vec3 p,vec3 n,vec3 reflected,float gloss){
   float shoulder=axis.w==-1.?1.32:.32;
   float spread=mix(span.w,1.,smoothstep(axis.w,min(1.,axis.w+shoulder),-dot(dir,axis.xyz)));
   if(spread<=.001)return vec3(0.);
-  float visibility=lampVisibility(i,n*.047-ray);
+  float visibility=1.;
+  if(!clearPage){
+    visibility=lampVisibility(i,n*.047-ray);
+    if(visibility<=0.)return vec3(0.);
+  }
   #ifdef CAVERN
   visibility*=fixtureVisibility(p,ray,q);
   #endif
@@ -226,7 +230,8 @@ vec3 siteLight(vec3 p,vec3 n,float gloss){
     int start=groupId*4;
     if(float(start)>=litSite)break;
     if(any(lessThan(p,workBounds[2*groupId].xyz))||any(greaterThan(p,workBounds[2*groupId+1].xyz)))continue;
-    for(int j=0;j<4;j++)localPool+=fixtureLight(start+j,p,n,reflected,gloss)*power;
+    int emptyPages=int(workBounds[2*groupId].w);
+    for(int j=0;j<4;j++)localPool+=fixtureLight(start+j,p,n,reflected,gloss,(emptyPages & (1 << j))!=0)*power;
   }
   // Gentle shoulder keeps the grain in bright surfaces under overlapping beams.
   float peak=max(localPool.r,max(localPool.g,localPool.b));

@@ -18,6 +18,8 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import { lakeCoverage } from './lakeCoverage'
+import { hiddenExterior, type Room } from '../terraform/enclosure'
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import { PostProcess } from '@babylonjs/core/PostProcesses/postProcess'
 import { Effect } from '@babylonjs/core/Materials/effect'
 import '@babylonjs/core/Shaders/postprocess.vertex'
@@ -391,7 +393,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   // sky fragments on the depth test. Transparent ordering stays unchanged.
   scene.setRenderingOrder(0, (a, b) => {
     const rank = (m: ReturnType<typeof a.getMesh>) =>
-      m === sky ? 3 : m.material === terrain ? 1 : m.hasThinInstances ? 2 : 0
+      m === sky ? 3 : !outdoors.has(m) ? 0 : m.material === terrain ? 1 : m.hasThinInstances ? 2 : 0
     return rank(a.getMesh()) - rank(b.getMesh()) || a._distanceToCamera - b._distanceToCamera
   })
   sky.material = shader('clouds', skyVert, skyFrag, {})
@@ -493,6 +495,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   }
   mirror.renderList = [sky]
   shadow.renderList = []
+  const outdoors = new WeakSet<AbstractMesh>([sky, water])
   function register(mesh: Mesh, reflect: boolean, cast = false) {
     if (reflect) {
       mirror.renderList!.push(mesh)
@@ -652,12 +655,34 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   // buildings. Cull in the mirror camera, never the main camera.
   const planes = Frustum.GetPlanes(reflected.getTransformationMatrix())
   const viewPlanes = Frustum.GetPlanes(camera.getTransformationMatrix())
+  // With all possible exits outside the frustum, restrict only the main
+  // camera. Keep tools, effects, animated objects and all shadow casters.
+  let room: Room | null = null
+  const candidates = scene.getActiveMeshCandidates.bind(scene)
+  const interior = { data: [] as AbstractMesh[], length: 0 }
+  scene.getActiveMeshCandidates = () => {
+    const list = candidates()
+    if (!room || scene.activeCamera !== camera) return list
+    const out = interior.data
+    out.length = 0
+    for (let i = 0; i < list.length; i++) {
+      const m = list.data[i]
+      if (outdoors.has(m)) continue
+      if (m.isWorldMatrixFrozen) {
+        const { minimumWorld: a, maximumWorld: b } = m.getBoundingInfo().boundingBox
+        if (b.x < room.x0 - 1 || a.x > room.x1 + 1 || b.z < room.z0 - 1 || a.z > room.z1 + 1) continue
+      }
+      out.push(m)
+    }
+    interior.length = out.length
+    return interior
+  }
   mirror.getCustomRenderList = (_, meshes) => {
     if (!meshes) return null
     return meshes.filter(
       (m) =>
         m === sky ||
-        m.hasThinInstances ||
+        (m.hasThinInstances && outdoors.has(m)) ||
         (m.isEnabled() &&
           m.isVisible &&
           m.getBoundingInfo().boundingBox.maximumWorld.y >= 0 &&
@@ -665,19 +690,27 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     )
   }
   let lastMirror = -Infinity
+  // The explicit caster list bypasses Babylon's camera culling. Respect
+  // the orthographic light projection, including casters behind the eye.
+  const sunPlanes = Frustum.GetPlanes(light.getTransformationMatrix())
+  shadow.getCustomRenderList = (_, meshes) =>
+    meshes?.filter((m) => m.isEnabled() && m.isVisible && (outdoors.has(m) || m.isInFrustum(sunPlanes))) ??
+    null
   const lastEye = new Vector3(),
     lastRotation = new Vector3()
   mirror.refreshRate = 0
   mirror.onBeforeRenderObservable.add(() => viewpoint(true))
   mirror.onAfterRenderObservable.add(() => viewpoint(false))
-  function update(seconds: number, changed: boolean, enclosed = false) {
+  function update(seconds: number, changed: boolean, enclosed = false, candidate: Room | null = null) {
     camera.getViewMatrix()
     camera.getProjectionMatrix()
     Frustum.GetPlanesToRef(camera.getTransformationMatrix(), viewPlanes)
+    room = candidate && hiddenExterior(candidate, viewPlanes) ? candidate : null
+    if (!room && interior.length) interior.data.length = interior.length = 0
     // Reflections are still reprojected every moving frame. Cache the
     // expensive geometry when stationary. Below the island no lake is visible.
     if (coverage) water.setEnabled(camera.position.y >= -64 && coverage.visible(viewPlanes))
-    const reflect = planar && !enclosed && water.isEnabled()
+    const reflect = planar && !(candidate ? room : enclosed) && water.isEnabled()
     if (!reflect) lastMirror = -Infinity
     const now = performance.now()
     if (
@@ -706,6 +739,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
       light.position.copyFrom(center).addInPlace(sun.scale(256))
       light.setTarget(center)
       const matrix = light.getViewMatrix(true).multiply(light.getProjectionMatrix(true))
+      Frustum.GetPlanesToRef(matrix, sunPlanes)
       for (const mat of all) mat.setMatrix('lightVP', matrix)
       shadow.resetRefreshCounter()
     }
@@ -753,6 +787,7 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   }
   return {
     terrain,
+    outdoors,
     viewPlanes,
     alienTrees,
     trees,

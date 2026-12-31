@@ -1,5 +1,9 @@
 # Assets and licensing
 
+## Stage 5D
+
+The images in `screenshots/stage5d/` are local game captures of the Kestrel Basin retreat, hangar, synthetic outpost and excavation, and the existing Seven Lights paint fixture on Aether Rift. Repeated items use the original construction models and materials. No new third-party assets or dependencies.
+
 ## Stage 5C
 
 The six intermediate crowns use the existing seeded tree generator and local materials. The images in `screenshots/stage5c/` are original game captures on Aether Rift, seed 71403. No new external assets, licences or dependencies.

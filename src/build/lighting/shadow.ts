@@ -112,13 +112,38 @@ export function blockers(site: Structures, point: XYZ) {
 export class ShadowAtlas {
   pixels = new Uint8Array(atlasWidth * atlasHeight * 4)
   private temp = new Uint16Array(atlasWidth * resolution)
+  private slots: (string | undefined)[] = Array(capacity)
+  private pages = new Map<string, { pixels: Uint8Array; empty: boolean }>()
+  readonly clear = new Uint8Array(capacity)
+  bakes = 0
+  reused = 0
+  // Slots can change as the player turns. Cache by the exact inputs to
+  // raster(), so unrelated edits and power changes can reuse all six faces.
   bake(index: number, site: Structures, source: XYZ) {
     const stride = this.temp.length * 4
-    raster(
-      source,
-      blockers(site, source),
-      this.temp,
-      this.pixels.subarray(index * stride, (index + 1) * stride),
-    )
+    const boxes = blockers(site, source)
+    const key = boxes.length
+      ? [source.x, source.y, source.z, ...boxes.flatMap((b) => [b.x, b.y, b.z, b.w, b.h, b.d])].join(',')
+      : 'clear'
+    if (this.slots[index] === key) {
+      this.reused++
+      return false
+    }
+    let page = this.pages.get(key)
+    if (page) {
+      this.pages.delete(key)
+      this.reused++
+    } else {
+      const pixels = new Uint8Array(stride)
+      raster(source, boxes, this.temp, pixels)
+      page = { pixels, empty: this.temp.every((d) => d === 65535) }
+      this.bakes++
+      if (this.pages.size >= capacity * 2) this.pages.delete(this.pages.keys().next().value!)
+    }
+    this.pages.set(key, page)
+    this.slots[index] = key
+    this.clear[index] = +page.empty
+    this.pixels.set(page.pixels, index * stride)
+    return true
   }
 }

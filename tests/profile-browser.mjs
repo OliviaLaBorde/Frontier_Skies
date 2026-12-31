@@ -9,6 +9,7 @@ import { outpost, lamps, litCave } from './dense-fixture.mjs'
 import { rift, vault, isolate } from './profile-routes.mjs'
 import { graphics, views, lightLevels } from './graphics-browser.mjs'
 import { canopies } from './canopies-browser.mjs'
+import { sites, paintCost } from './sites-browser.mjs'
 import { reflections, study, shorelineEdit } from './stream-browser.mjs'
 
 const args = process.argv.slice(2)
@@ -26,17 +27,21 @@ const selected = [
   'lightLevels',
   'stream',
   'canopies',
+  'sites',
+  'paintCost',
 ].filter((name) => args.includes(name))
 if (!selected.length) selected.push('dense', 'rift', 'vault')
 if (selected.includes('canopies'))
   assert.equal(selected.length, 1, 'Use a separate server for the isolated tree row')
 const samples = args.includes('quick') ? 45 : 150
 const dir =
-  (selected.includes('stream') || selected.includes('canopies')
-    ? 'tests/output/5c-' + (args.includes('before') ? 'before-' : 'after-')
-    : selected.some((s) => ['views', 'graphics', 'lightLevels'].includes(s))
-      ? 'tests/output/5b-'
-      : 'tests/output/5a-') +
+  (selected.includes('sites') || selected.includes('paintCost')
+    ? 'tests/output/5d-' + (args.includes('before') ? 'before-' : 'after-')
+    : selected.includes('stream') || selected.includes('canopies')
+      ? 'tests/output/5c-' + (args.includes('before') ? 'before-' : 'after-')
+      : selected.some((s) => ['views', 'graphics', 'lightLevels'].includes(s))
+        ? 'tests/output/5b-'
+        : 'tests/output/5a-') +
   [gl ? 'gl' : 'gpu', mode, height, ...selected, samples].join('-') +
   (args.includes('host') ? '-host' : '')
 mkdirSync(dir, { recursive: true })
@@ -89,7 +94,12 @@ const vite = await createServer({
             'window.sim={profile,player,store,aircraft,patches,build,scene,engine,region,env,camera,climate,settings:controls.settings,ui,land,cavern,plants};engine.runRenderLoop(frame)',
           )
         if (id.endsWith('/src/build/builder.ts'))
-          return source.replace('const canvas =', 'window.project=project;const canvas =')
+          return source
+            .replace('const canvas =', 'window.project=project;const canvas =')
+            .replace(
+              'const view = constructionView(scene, env, site)',
+              'const view = constructionView(scene, env, site);window.siteView=view',
+            )
       },
     },
   ],
@@ -233,6 +243,7 @@ async function run(route) {
           buffer: [engine.getRenderWidth(), engine.getRenderHeight()],
           heap: performance.memory?.usedJSHeapSize,
           meshes: scene.meshes.length,
+          site: window.siteView?.rig.stats,
         }
         function landCounts() {
           const { land, env } = window.sim
@@ -313,9 +324,9 @@ async function run(route) {
   }
   try {
     const world =
-      route === 'dense' || route === 'lightLevels'
+      route === 'dense' || route === 'lightLevels' || route === 'sites'
         ? 'kestrel'
-        : route === 'vault'
+        : route === 'vault' || route === 'paintCost'
           ? 'aether-v2&type=archipelago'
           : 'aether'
     const url = '?seed=71403&hour=15.75&day=0&weather=Clear&world=' + world + (gl ? '&renderer=webgl' : '')
@@ -345,7 +356,7 @@ async function run(route) {
     await page.waitForSelector('body.locked', { state: 'attached' })
     await key('f')
     if (mode === 'ultra') await page.evaluate(() => window.sim.settings('ultra'))
-    const api = { page, pose, key, wait, bench, shot }
+    const api = { page, pose, key, wait, bench, shot, audit: args.includes('audit') }
     if (route === 'dense') {
       await pose(180, 6, 590, 0, 0.03)
       await page.evaluate(outpost)
@@ -408,7 +419,8 @@ async function run(route) {
         if (args.includes('edits')) report.shore = await shorelineEdit(page)
         console.log('Water and terrain', report.reflections, report.terrainStudy, report.shore)
       }
-    } else await { rift, vault, isolate, graphics, views, lightLevels, canopies }[route](api)
+    } else
+      await { rift, vault, isolate, graphics, views, lightLevels, canopies, sites, paintCost }[route](api)
     assert.deepEqual(errors, [])
   } finally {
     await page.close()

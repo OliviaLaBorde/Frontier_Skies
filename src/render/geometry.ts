@@ -108,13 +108,13 @@ export class Geometry {
         this.indices.push(a, a + 1, a + n + 2, a, a + n + 2, a + n + 1)
       }
   }
-  mesh(name: string, scene: Scene, mat: ShaderMaterial) {
+  mesh(name: string, scene: Scene, mat: ShaderMaterial, dynamic = false) {
     const mesh = new Mesh(name, scene),
       vd = new VertexData(),
       normals: number[] = []
     VertexData.ComputeNormals(this.positions, this.indices, normals)
     Object.assign(vd, { positions: this.positions, indices: this.indices, normals, uvs: this.uvs })
-    vd.applyToMesh(mesh)
+    vd.applyToMesh(mesh,dynamic)
     mesh.setVerticesData('skin', this.colors, false, 4)
     mesh.material = mat
     mesh.isPickable = false

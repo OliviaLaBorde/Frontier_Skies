@@ -1,3 +1,53 @@
+# Stage 5D · Outposts and lighting
+
+[All 40 rows](tests/baselines/stage-5d.csv) · [Fixture setup](tests/dense-fixture.mjs) · [Route and edit checks](tests/sites-browser.mjs)
+
+The clearest win was inside rock. At 1440p the lamp room went from **36.1 to 60 FPS**. Repeating the pan after switching all lights off and on gave the same result. A furnished cabin looking out over the lake still has a high pixel cost. Its 1440p result slipped from 56.3 to 52.6 FPS in this comparison.
+
+## Hardware WebGPU
+
+Windows, i7-11700F, GTX 1660 Ti, headless Chrome 159.0.8154.113 with an observed 60 Hz ceiling. The GPU was at 2–5% before the WebGPU runs. Each pair compares 150 measured frames on approved 5C (`0e16162`) and 150 on 5D, Balanced, native resolution, adaptive off, seed 71403. Start and end poses and render settings matched. Use these as short scripted runs in disposable worlds. The fixture bypasses placement checks and does not reproduce a personal save.
+
+| View | Mean draws, 5C → 5D | 1080p mean GPU ms | 1440p mean GPU ms | 1440p mean frame ms | 1440p p95 frame ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Approach | 240 → 157 | 7.85 → 7.91 | 12.58 → 12.06 | 16.67 → 16.67 | 16.8 → 16.8 |
+| Coast at 20:00 | 228 → 161 | 8.73 → 8.74 | 14.02 → 13.30 | 16.67 → 16.67 | 16.8 → 16.8 |
+| Through cabin glass | 318 → 315 | 10.92 → 11.78 | 17.84 → 19.19 | 17.78 → 19.00 | 33.2 → 33.3 |
+| Excavation, powered | 226 → 14 | 17.26 → 6.60 | 27.50 → 10.93 | 27.67 → 16.67 | 50.1 → 16.8 |
+| Same meshes, power off | 226 → 14 | 8.75 → 3.51 | 15.48 → 5.18 | 16.67 → 16.67 | 16.8 → 16.8 |
+| Power restored | 226 → 14 | 17.20 → 6.61 | 27.69 → 10.96 | 27.67 → 16.67 | 50.0 → 16.8 |
+| Hollow Vault without paint | 122 → 25 | 7.21 → 4.91 | 11.99 → 6.59 | 16.67 → 16.67 | 16.8 → 16.8 |
+| Seven Lights paint | 122 → 25 | 8.74 → 5.42 | 14.96 → 8.67 | 16.67 → 16.67 | 16.8 → 16.8 |
+
+Draws are rounded across passes. GPU timers are asynchronous, returning 21–150 samples per WebGPU row. Frame intervals include all 150 frames. Small differences in one run can reflect timing noise. At 1080p, all 5D rows averaged 16.67 ms on both hardware WebGPU and WebGL 2 (ANGLE D3D11). Only WebGPU has a matched 5C comparison here.
+
+## What changed
+
+- **Kestrel Basin.** Ten furnished prefabs and 65 extra lamps total 700 parts and 105 powered fixtures. The approach travels 180 m. The night view includes lake reflections. The cabin looks through glazing into a heavily lit field. At 1080p the coast's mean CPU work fell from 3.09 to 2.60 ms, while submitted geometry rose from 2.11 to 2.14 million triangles. Larger batches sometimes include extra offscreen geometry. In the cabin the build section fell from 0.33 to 0.13 ms, but the transparent and outdoor passes still cost GPU time.
+- **Excavation.** Adding 35 tripod lights brings the world to 735 parts and 140 powered fixtures. At 1080p the pan dropped from 1.53 million to 84 thousand triangles and 2.99 to 1.10 ms CPU. The dark control isolates the impact of hiding the exterior. At 1440p the additional cost with power on fell from about 12.0 to 5.8 ms GPU. An entrance in view can bring back the full outdoor scene.
+- **Selection and shadows.** The 1080p run through the second lit pan recorded 130 selection passes, 65 page builds, 98 reuses and 26 atlas uploads, including warm-up and travel. The off/on sequence added no page builds or uploads. All 28 selected cave lights had clear structural pages. The rock test remained active. The automated edit check changes local walls and doors, verifies a distant edit keeps the atlas, then checks identical shadow bytes on restoration. These counters measure cumulative work per world, separate from the measured frames.
+- **Range.** The standard 28 steady lights plus four transition slots, full strength through 220 m and fade to 320 m are unchanged. The selection probes returned 28, 28 and 0 active lights at 190, 260 and 330 m. These probes can cross solid rock. A separate tunnel test gives a direct view at 190 m. At the very end of a pan one or two lights may still be transitioning.
+- **Aether Rift, Archipelago v2.** Hollow Vault uses zero powered fixtures. Loading only the Seven Lights paint added about 0.51 ms GPU at 1080p and 2.08 ms at 1440p on 5D. The paint shader and spill model are unchanged.
+
+## Cabin and edit follow-up
+
+Three isolated 1440p pans with the same 5D geometry submitted about 315 draws and 2.20 million triangles each. With a direct move into the cabin, mean GPU time ranged from 16.63 to 16.84 ms using 5D shading and 19.70 to 19.90 ms swapping back to the 5C lighting and outpost shaders. This separate test skipped the coastal approach and used different browser launches. Selection history and GPU clocks can affect the comparison. It does not explain away the slower result on the matched route. Revisit this view during frame pacing work.
+
+Opening the [sliding glass door](screenshots/stage5d/slider-open.jpg) moved the outer edge 0.96 m and replaced zero static outpost meshes. The peak build section during this edit was 18.4 ms at 1080p WebGPU. The main thread still rebuilds the local moving group and checks nearby shadow inputs. The steady pans exclude those edit spikes.
+
+## Matched 1080p captures
+
+| View | 5C | 5D | Control |
+| --- | --- | --- | --- |
+| Coast | [Before](screenshots/stage5d/before-coast.jpg) | [After](screenshots/stage5d/after-coast.jpg) | Night reflection |
+| Cabin | [Before](screenshots/stage5d/before-interior.jpg) | [After](screenshots/stage5d/after-interior.jpg) | Moving glass and transparent surfaces |
+| Lamp room | [Before](screenshots/stage5d/before-repeat.jpg) | [After](screenshots/stage5d/after-repeat.jpg) | [Power off](screenshots/stage5d/unlit.jpg) |
+| Hollow Vault | [Before](screenshots/stage5d/before-seven.jpg) | [After](screenshots/stage5d/after-seven.jpg) | [Without paint](screenshots/stage5d/bare.jpg) |
+
+Also inspect the [190 m tunnel](screenshots/stage5d/tunnel.jpg) with [power off](screenshots/stage5d/tunnel-dark.jpg), and the [new opening](screenshots/stage5d/opening.jpg) beside its [undo](screenshots/stage5d/closed.jpg). Captures follow timing, so moving water, particles and the HUD can differ.
+
+Run `npm.cmd run bench:profile -- host sites paintCost photos audit` on a quiet GPU. Add `1440` or `gl` for the other configurations. The optional audit runs after the site measurements. The `before` flag only labels results. To recreate the baseline, use the same harness with 5C game sources and omit `audit`.
+
 # Stage 5C · Terrain and vegetation
 
 [32 measurements](tests/baselines/stage-5c.csv) · [Daylight grove](screenshots/stage5c/grove.jpg) · [Night marsh](screenshots/stage5c/lanterns.jpg) · [Crossing](screenshots/stage5c/crossing.jpg) · [Underside](screenshots/stage5c/underside.jpg)

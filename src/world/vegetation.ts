@@ -69,6 +69,7 @@ export function vegetation(
     const mesh = new Mesh(name, scene)
     geometry.applyToMesh(mesh)
     mesh.material = material
+    env.outdoors.add(mesh)
     mesh.isPickable = false
     if (shadowOnly) mesh.layerMask = 0x80000000
     mesh.doNotSyncBoundingInfo = true

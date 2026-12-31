@@ -71,6 +71,7 @@ export function terrain(scene: Scene, region: Region, env: Environment) {
   function create(name: string) {
     const mesh = new Mesh(name, scene)
     mesh.material = env.terrain
+    env.outdoors.add(mesh)
     mesh.isPickable = false
     env.register(mesh, true)
     return mesh

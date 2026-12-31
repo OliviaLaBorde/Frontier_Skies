@@ -28,8 +28,9 @@
 | Before 5 · Creative follow-ups | Seven glow patterns, quieter aircraft, cockpit comfort and free-camera collision | Approved |
 | 5A · Performance investigation | Frame diagnostics, controlled routes and hardware baselines | Approved |
 | 5B · Graphics controls and draw distance | Independent Custom settings, Long views, Ultra at native and matched comparisons | Approved |
-| 5C · Terrain, vegetation and streaming | Directional terrain updates, cached surfaces, intermediate crowns, shadows and visible water | In review |
-| 5D–5L · Optimization and polish | Construction, lighting, controls, saves, usability and final visual polish | Awaiting authorization |
+| 5C · Terrain, vegetation and streaming | Directional terrain updates, cached surfaces, intermediate crowns, shadows and visible water | Approved · `0e16162` |
+| 5D · Construction, objects and lighting | Local batches, repeated furnishings, cave visibility and fixture shadows | In review |
+| 5E–5L · Optimization and polish | Frame pacing, controls, saves, usability and final visual polish | Awaiting authorization |
 
 Free camera supports everyday exploration and an optional pass-through mode for inspection. Keep a separate authorization checkpoint after every stage.
 
@@ -170,7 +171,7 @@ Approved on completion of the audio listening pass. Built on 4.9E commit `bef412
 
 ## 5 · Optimization and polish
 
-**5A and 5B approved. 5C at review. 5D awaits authorization.** Keep each letter as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
+**5A through 5C approved. 5D at review. 5E awaits authorization.** Keep each letter as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
 
 **A peaceful creative world to spend time in.** Protect the freedom to sit out a rainstorm, drift through a glowing cave, fly with no destination or spend an evening arranging a room. Keep goals voluntary. Avoid urgency, compulsory tutorials, repeated prompts, rewards for staying online or new resource chores. Preserve quiet stretches in the soundscape, true darkness, low-strength pigments and the sense of scale. Prefer steady motion, readable interfaces that recede and reversible actions. Keep creation tools deep without requiring the player to learn every control to enjoy a first flight.
 
@@ -221,6 +222,8 @@ The 5A grove mirror refresh accounted for roughly 125 of 259 average draw submis
 **Checkpoint** — Repeat fast crossings and reversals. Compare worst frames, memory and visible popping. Check for gaps, missing trees and flickering lights.
 
 #### 5D · Construction, objects and lighting
+
+[Measurements and captures](PERFORMANCE.md#stage-5d--outposts-and-lighting) · [Implementation](ARCHITECTURE.md#outpost-rendering-and-cave-visibility). Static surfaces and animated panels batch by cell. Matching decorations and powered fittings share geometry. Excavations can exclude the exterior when every exit is out of view. Light selection and static shadow reuse preserve the existing coverage and active budgets.
 
 - Batch compatible static geometry by area and material, instance repeated decorations, and cull concealed work where safe, including mirror passes. Retain individual editing, doors, glass, circuits, switches and accurate shadows.
 - Profile light selection, coverage, static shadow reuse and invalidation after edits. Test from outside and inside, including cave lights seen from a distance. Profile luminous paint separately from powered fixtures.

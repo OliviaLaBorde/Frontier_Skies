@@ -1,6 +1,17 @@
+# Stage 5D · Construction, objects and lighting
+
+**Ready for review.** Stage 5C committed locally as `0e16162`. The Stage 5D changes remain uncommitted. No push or deployment. Stop here for approval before 5E.
+
+- [Launch locally](http://127.0.0.1:5173/) and use **B** to build, **I** to inspect lighting, **E** on foot to toggle doors or switches, **F** to look around and **F3** to compare workload. Try turning away from an excavation entrance and back again. Controls, save formats, light selection distances and graphics budgets are unchanged.
+- Static building surfaces, operable panels and repeated furnishings share local batches. Opening a slider no longer regenerates the room. Excavation visibility, directional shadow culling, static fixture shadow reuse and lighting shader shortcuts reduce concealed work. Edits and undo still operate on individual pieces.
+- [Furnished retreat](screenshots/stage5d/lakeside.jpg) · [Hangar](screenshots/stage5d/hangar.jpg) · [Slider](screenshots/stage5d/slider-open.jpg) · [190 m tunnel](screenshots/stage5d/tunnel.jpg) · [Before and after](PERFORMANCE.md#stage-5d--outposts-and-lighting) · [40 measurements](tests/baselines/stage-5d.csv).
+- On the GTX 1660 Ti, Balanced at 1080p averaged 60 FPS on all eight routes on hardware WebGPU and WebGL 2. At 1440p WebGPU the sealed room rose from 36.1 to 60 FPS, dropping from 226 to 14 draws. Seven Lights dropped from 122 to 25 draws. The night coast dropped from 228 to 161. Standard fixtures still fade between 220 and 320 m. Checks used disposable worlds and synthetic builds. No personal saves were opened.
+- Passed 171 Node tests, production and Pages builds, and local Pages preview including named saves on both renderers. Chrome checks covered fixture selection, per-instance power, shadow changes behind doors, chair batching and undo, a new shaft and resealing, a lit tunnel, furniture placement and reload, underground parking, hangar controls, underflight, underside excavation and suspended landing.
+- **Follow up in 5E.** The glass cabin on the matched 1440p route fell from 56.3 to 52.6 FPS. Investigate frame pacing there and around edits. One slider operation peaked at 18.4 ms of build work at 1080p. Batches may submit extra geometry, transparent surfaces still sort by group and a visible cave exit can require the whole landscape. Keep the open-air and enclosed cases separate.
+
 # Stage 5C · Terrain, vegetation and streaming
 
-**Ready for review.** Stage 5B committed locally as `a518876`. Stage 5C is uncommitted. No push or deployment. Wait for approval before 5D.
+**Approved and committed locally as `0e16162`.**
 
 - [Launch locally](http://127.0.0.1:5173/) and try **F** along the western lakeshore. Turn back sharply, climb above the mountains and return to the marsh at night. **H → Tune graphics** adjusts draw distances. **F3** includes an estimate of cached terrain payload. Controls, world recipes and saves are unchanged.
 - [Lakeshore](screenshots/stage5c/grove.jpg) · [High crossing](screenshots/stage5c/crossing.jpg) · [Night walk](screenshots/stage5c/marsh.jpg) · [Cockpit](screenshots/stage5c/cockpit.jpg) · [Measurements](PERFORMANCE.md#stage-5c--terrain-and-vegetation) · [CSV](tests/baselines/stage-5c.csv).

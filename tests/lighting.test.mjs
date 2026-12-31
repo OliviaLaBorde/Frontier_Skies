@@ -219,6 +219,31 @@ test('stationary lamps retain their slots, preview reverts and dusk fades fully 
   assert.equal(rig.ambient(eye), 0)
 })
 
+test('static shadow pages survive unrelated edits, invalidate on local edits and restore after undo', () => {
+  const lamp = make('floorLamp'),
+    site = setup(lamp),
+    rig = new LightRig(site, () => {})
+  const refresh = (...parts) => {
+    site.set([lamp, ...parts])
+    rig.sync([lamp])
+    rig.update({ x: 0, y: 1, z: -3 }, { x: 0, y: 0, z: 1 }, 1, 0.1)
+    return [rig.stats.bakes, rig.stats.uploads, rig.stats.clear]
+  }
+  assert.deepEqual(refresh(), [1, 1, 1])
+  assert.equal(rig.frame.bounds[3], 1)
+  const wall = make('wall', 'wall', 0, 0, 3)
+  assert.deepEqual(refresh(wall), [2, 2, 0])
+  assert.equal(rig.frame.bounds[3], 0)
+  const original = rig.atlas.pixels.slice()
+  assert.deepEqual(refresh(wall, make('wall', 'far', 90)), [2, 2, 0])
+  const door = make('door', 'door', 0, 0, -3)
+  assert.deepEqual(refresh(wall, door), [3, 3, 0])
+  assert.deepEqual(refresh(wall, { ...door, active: !door.active }), [4, 4, 0])
+  assert.deepEqual(refresh(wall), [4, 5, 0])
+  assert.deepEqual(rig.atlas.pixels, original)
+  assert.deepEqual(refresh(), [4, 6, 1])
+  assert.ok(rig.stats.reused >= 3)
+})
 test('distant interior is fully lit at 200 m, with a smooth approach despite nearer lamps', () => {
   const near = Array.from({ length: 36 }, (_, i) =>
     make('lamp', 'hall' + i, (i % 6) - 3, 3, 3 + Math.floor(i / 6)),

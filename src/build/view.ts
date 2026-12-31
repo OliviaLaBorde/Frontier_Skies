@@ -27,6 +27,8 @@ import { LightRig, addressable } from './lighting/rig'
 import { infrastructurePrints } from './infrastructure/paint'
 import { prints } from './furniture/prints'
 import { furnishing, stock } from './furniture/inventory'
+import { repeats } from './repeats'
+import { panels, type MovePanel } from './panels'
 
 // Soft occlusion where a furnishing touches a flat support. Bake one quad
 // into the cell's transparent stream. Skip free-height and natural terrain.
@@ -143,8 +145,20 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
     rigidGhost: Mesh | undefined,
     rigidKey = ''
   const groupCache = new Map<string, { pieces: Part[]; meshes: Mesh[] }>()
-  const doors = new Map<string, { leaves: { mesh: Mesh; pose: Motion }[]; open: number; part: Part }>()
+  const doors = new Map<
+    string,
+    {
+      leaves: { move: MovePanel; pose: Motion }[]
+      socks: Mesh[]
+      open: number
+      part: Part
+      initialized: boolean
+    }
+  >()
+  const pending = new Set<() => void>()
   const rig = new LightRig(site, materials.fixtures)
+  const instance = repeats(scene, materials, rig)
+  let repeated = new Set<Part>()
   const valid = new Vector3(0.25, 1, 0.8),
     invalid = new Vector3(1, 0.23, 0.13)
   let outline: ReturnType<typeof CreateLineSystem> | undefined
@@ -237,16 +251,27 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
     const groups = new Map<string, Part[]>()
     const lights: Part[] = []
     for (const { part: p } of site.entries.values()) {
-      const key = Math.floor(p.x / 16) + ',' + Math.floor(p.z / 16)
+      // Door state changes replace the part (including its indicator), but
+      // never require regenerating the rest of a furnished building.
+      const key = [Math.floor(p.x / 32), Math.floor(p.y / 16), Math.floor(p.z / 32), +operable(p.kind)].join(
+        ',',
+      )
       if (!groups.has(key)) groups.set(key, [])
       groups.get(key)!.push(p)
       if (addressable(p)) lights.push(p)
     }
     rig.sync(lights)
+    const prior = repeated
+    repeated = instance([...site.entries.values()].map((e) => e.part))
     const previous = new Map([...doors].map(([id, d]) => [id, d.open]))
     for (const [key, old] of groupCache) {
       const parts = groups.get(key)
-      if (parts && parts.length === old.pieces.length && parts.every((p, i) => p === old.pieces[i])) continue
+      if (
+        parts &&
+        parts.length === old.pieces.length &&
+        parts.every((p, i) => p === old.pieces[i] && prior.has(p) === repeated.has(p))
+      )
+        continue
       old.meshes.forEach((m) => m.dispose())
       for (const part of old.pieces) doors.delete(part.id)
       groupCache.delete(key)
@@ -256,7 +281,13 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
         const g = new Geometry(),
           glass = new Geometry()
         const moving: Mesh[] = []
+        const solidPanels = panels(g, pending),
+          glassPanels = panels(glass, pending)
         for (const part of pieces) {
+          if (repeated.has(part)) {
+            contact(glass, site, part)
+            continue
+          }
           if (!operable(part.kind) && part.kind !== 'sock') {
             const first = g.colors.length
             model(g, glass, addressable(part) ? { ...part, active: true } : part, site.sample)
@@ -278,10 +309,15 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
                 pane: new Geometry(),
                 pose: (t) => ({ x: side * (0.451 + 0.915 * t) }),
               })
-          const leaves: { mesh: Mesh; pose: Motion }[] = []
+          const leaves: { move: MovePanel; pose: Motion }[] = []
+          const socks: Mesh[] = []
           for (const { solid, pane, pose } of tracks)
             for (const geo of [solid, pane]) {
               if (!geo.indices.length) continue
+              if (part.kind !== 'sock') {
+                leaves.push({ move: (geo === solid ? solidPanels : glassPanels).add(geo), pose })
+                continue
+              }
               const mesh = geo.mesh(
                 part.kind + ' leaf',
                 scene,
@@ -289,12 +325,26 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
               )
               materials.attach(mesh)
               moving.push(mesh)
-              leaves.push({ mesh, pose })
+              socks.push(mesh)
             }
-          doors.set(part.id, { part, leaves, open: previous.get(part.id) ?? openness(part) })
+          doors.set(part.id, {
+            part,
+            leaves,
+            socks,
+            open: previous.get(part.id) ?? openness(part),
+            initialized: false,
+          })
         }
-        const meshes = [g.mesh('outpost ' + key, scene, materials.solid)]
-        if (glass.indices.length) meshes.push(glass.mesh('glazing ' + key, scene, materials.glass))
+        const meshes: Mesh[] = []
+        if (operable(pieces[0].kind)) {
+          const solid = solidPanels.create('panels ' + key, scene, materials.solid)
+          const panes = glassPanels.create('moving glass ' + key, scene, materials.glass)
+          if (solid) meshes.push(solid)
+          if (panes) meshes.push(panes)
+        } else {
+          if (g.indices.length) meshes.push(g.mesh('outpost ' + key, scene, materials.solid))
+          if (glass.indices.length) meshes.push(glass.mesh('glazing ' + key, scene, materials.glass))
+        }
         meshes.forEach((m) => {
           materials.attach(m)
           m.freezeWorldMatrix()
@@ -306,21 +356,21 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
   function update(eye: Vector3, dt: number, windX = 0, windZ = 0, look: XYZ) {
     clock += dt
     let dirty = revision !== site.revision
-    const rebuilt = dirty
     if (dirty) sync()
     for (const d of doors.values()) {
       const p = d.part,
         target = openness(p)
       if (p.kind === 'sock') {
         const speed = Math.hypot(windX, windZ)
-        for (const { mesh } of d.leaves) {
+        for (const mesh of d.socks) {
           mesh.position.set(p.x, p.y + 4.5, p.z)
           mesh.rotation.y = Math.atan2(windX, windZ) + 0.079 * Math.sin(clock * 3 + p.x)
           mesh.rotation.x = 0.07 + 1.1 * Math.exp(-speed * 0.38) + 0.041 * Math.sin(clock * 7 + p.z)
         }
         continue
       }
-      if (!rebuilt && target === d.open) continue
+      if (d.initialized && target === d.open) continue
+      d.initialized = true
       if (target !== d.open) {
         d.open +=
           Math.sign(target - d.open) *
@@ -328,15 +378,14 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
         dirty = true
       }
       const t = p.kind === 'shutters' ? d.open : d.open * d.open * (3 - 2 * d.open)
-      for (const { mesh, pose } of d.leaves) {
+      for (const { move, pose } of d.leaves) {
         const { x = 0, y = 0, z = 0, angle = 0, sx = 1, sy = 1 } = pose(t)
         const v = local(p, x, y, z)
-        mesh.position.set(v.x, v.y, v.z)
-        mesh.rotation.y = (p.rot * Math.PI) / 2 + angle
-        mesh.isVisible = sx * sy > 0.001
-        mesh.scaling.set(Math.max(0.001, sx), Math.max(0.001, sy), 1)
+        move(v, (p.rot * Math.PI) / 2 + angle, sx, sy)
       }
     }
+    for (const flush of pending) flush()
+    pending.clear()
     rig.update(eye, look, env.night, dt)
     return dirty
   }

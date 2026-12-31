@@ -35,6 +35,8 @@ On Aether Rift, full trees reach about 71 m on Economy, 99 m on Balanced and 134
 
 [Lakeshore](screenshots/stage5c/grove.jpg) · [Lanterns at night](screenshots/stage5c/lanterns.jpg) · [Streaming measurements](PERFORMANCE.md#stage-5c--terrain-and-vegetation)
 
+Crowded rooms now share geometry automatically. Use **B** to place repeated furniture and lights, **I** to adjust a fixture and **E** on foot to try a switch. Each copy remains editable. In an excavated room, turn away from the entrance and compare **F3** draw counts. Facing the opening brings the landscape back into the render list. [Outpost and cave measurements](PERFORMANCE.md#stage-5d--outposts-and-lighting).
+
 | Control | What to look for |
 | --- | --- |
 | Terrain detail | Tile edges determine when slopes gain finer geometry. Distant island silhouettes stay visible. |

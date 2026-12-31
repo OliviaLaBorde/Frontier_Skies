@@ -6,6 +6,7 @@ import type { terrain } from '../world/terrain'
 import { empty, include, type Bounds } from './field'
 import { column, origin, type Mine, type Section } from './mine'
 import { meshSection } from './volume'
+import { enclosures } from './enclosure'
 type Job = [number, Section | undefined]
 type Result = [number, ReturnType<typeof meshSection> | undefined]
 
@@ -24,9 +25,11 @@ export async function caveMeshes(
   const meshes = new Map<number, Mesh>(),
     queue = new Set<number>()
   let batch: Job[] = []
+  const rooms = enclosures(mine)
   let initial: () => void
   const ready = new Promise<void>((resolve) => (initial = resolve))
   function install(results: Result[]) {
+    rooms.invalidate()
     const bounds = empty()
     for (const [id, data] of results) {
       const previous = meshes.get(id)
@@ -104,6 +107,9 @@ export async function caveMeshes(
   await ready
   return {
     update,
+    enclosure(p: { x: number; y: number; z: number }) {
+      return batch.length || queue.size ? null : rooms.at(p.x, p.y, p.z)
+    },
     get busy() {
       return !!batch.length
     },

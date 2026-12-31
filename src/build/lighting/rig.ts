@@ -63,6 +63,7 @@ export class LightRig {
   private elapsed = 1
   private lastEye = { x: Infinity, y: 0, z: 0 }
   private lastAim = { x: 0, y: 0, z: 0 }
+  private hidden = new Map<string, boolean>()
   private frame: LightFrame = {
     positions: Array(capacity * 4).fill(0),
     colors: Array(capacity * 4).fill(0),
@@ -75,6 +76,17 @@ export class LightRig {
   }
   readonly palette = new Uint8Array(256 * 256 * 4)
   readonly atlas = new ShadowAtlas()
+  private selections = 0
+  private uploads = 0
+  get stats() {
+    return {
+      selections: this.selections,
+      uploads: this.uploads,
+      bakes: this.atlas.bakes,
+      reused: this.atlas.reused,
+      clear: this.slots.filter((s, i) => s && this.atlas.clear[i]).length,
+    }
+  }
   private send: (frame: LightFrame, pixels?: Uint8Array, palette?: Uint8Array) => void
   constructor(site: Structures, send: LightRig['send']) {
     this.site = site
@@ -113,13 +125,17 @@ export class LightRig {
     this.preview()
   }
   // Lens colour and power are independent of the nearby shading budget.
-  tag(g: Geometry, p: Part, start: number) {
+  lens(p: Part) {
     const i = this.indices.get(p.id)!
+    return [((i % 256) + 0.5) / 256, (Math.floor(i / 256) + 0.5) / 256]
+  }
+  tag(g: Geometry, p: Part, start: number) {
+    const [u, v] = this.lens(p)
     for (let j = start; j < g.colors.length; j += 4) {
       if (g.colors[j + 3] !== 0.81 && g.colors[j + 3] !== 0.86) continue
       g.colors[j + 3] = 0.794
-      g.uvs[j / 2] = ((i % 256) + 0.5) / 256
-      g.uvs[j / 2 + 1] = (Math.floor(i / 256) + 0.5) / 256
+      g.uvs[j / 2] = u
+      g.uvs[j / 2 + 1] = v
     }
   }
   preview(edits: Part[] = []) {
@@ -160,6 +176,7 @@ export class LightRig {
       shadowDirty = false
     const frame = this.frame
     if (select) {
+      this.selections++
       this.stale = false
       this.revision = this.site.revision
       this.lastNight = solar
@@ -167,7 +184,11 @@ export class LightRig {
       this.lastEye = { x: eye.x, y: eye.y, z: eye.z }
       this.lastAim = { ...look }
       const prior = new Set(this.slots.map((s) => s?.lamp.part.id))
-      const localBoxes = this.sources.length > this.limit ? blockers(this.site, eye) : []
+      // A turn changes scores, but not the segments from a fixed eye to
+      // fixed lamps. Retest after travel or any geometry or light change.
+      if (moved || geometry || edited) this.hidden.clear()
+      const crowded = this.sources.length > this.limit
+      let localBoxes: ReturnType<typeof blockers> | undefined
       const candidates = []
       for (const lamp of this.sources) {
         const x = lamp.x - eye.x,
@@ -177,7 +198,12 @@ export class LightRig {
         if (d > cutoff || (lamp.dusk && solar === 0)) continue
         const dot = (x * look.x + y * look.y + z * look.z) / Math.max(d, 0.001)
         const inView = d < lamp.range * 0.75 || dot > 0.49
-        const occluded = localBoxes.some((b) => rayBox(eye, { x, y, z }, b) < 0.97)
+        let occluded = this.hidden.get(lamp.part.id)
+        if (crowded && occluded === undefined) {
+          localBoxes ??= blockers(this.site, eye)
+          occluded = localBoxes.some((b) => rayBox(eye, { x, y, z }, b) < 0.97)
+          this.hidden.set(lamp.part.id, occluded)
+        }
         const score =
           this.focused === lamp.part.id
             ? Infinity
@@ -228,10 +254,7 @@ export class LightRig {
           slot.lamp = lamp
           slot.weight = Math.abs(slot.weight)
           wanted.delete(lamp.part.id)
-          if (geometry) {
-            this.atlas.bake(i, this.site, lamp)
-            shadowDirty = true
-          }
+          if (geometry && this.atlas.bake(i, this.site, lamp)) shadowDirty = true
         }
       }
       const rank = (s: Slot) => (s.weight < 0 ? Infinity : (ranks.get(s.lamp.part.id) ?? Infinity))
@@ -246,8 +269,7 @@ export class LightRig {
           break
         }
         this.slots[i] = { lamp, weight: edited || moved > 20 ? 1 : 0.001 }
-        this.atlas.bake(i, this.site, lamp)
-        shadowDirty = true
+        if (this.atlas.bake(i, this.site, lamp)) shadowDirty = true
       }
     }
     let count = 0
@@ -300,6 +322,13 @@ export class LightRig {
     // Keep slot numbers stable for cached shadows. A pair of bounds per
     // four slots lets the GPU reject entire groups with two comparisons.
     for (let i = 0; i < frame.end; i += 4) {
+      // Unused w stores a bit per empty structural shadow page. Rock
+      // visibility is evaluated separately even for unblocked lamps.
+      frame.bounds[2 * i + 3] =
+        this.atlas.clear[i] +
+        2 * this.atlas.clear[i + 1] +
+        4 * this.atlas.clear[i + 2] +
+        8 * this.atlas.clear[i + 3]
       for (let axis = 0; axis < 3; axis++) {
         let min = 1e6,
           max = -1e6
@@ -313,6 +342,7 @@ export class LightRig {
         frame.bounds[2 * i + 4 + axis] = max
       }
     }
+    if (shadowDirty) this.uploads++
     this.send(frame, shadowDirty ? this.atlas.pixels : undefined, edited ? this.palette : undefined)
   }
 }

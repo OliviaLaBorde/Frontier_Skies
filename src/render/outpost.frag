@@ -104,16 +104,20 @@ void main(){
   reflected+=smoothstep(.5,.82,clouds)*.21;
   float shine=sat(dot(normalize(sun+v),n));
   #ifdef GLASS
+    // Contact decals carry opacity only. Branch after the derivative-based
+    // cloud sample so the glass shader remains valid on WebGPU.
+    if(metalness<0.){
+      if(clipped)discard;
+      vec2 q=max(abs(atlasUV)-base.xy,vec2(0.))/(1.-base.xy);
+      float mask=1.-smoothstep(0.,1.,length(q));
+      gl_FragColor=vec4(.012,.016,.022,-metalness*mask*(1.-smoothstep(8.,16.,length(eye-pos))));
+      return;
+    }
     float smoke=step(.65,metalness);
     vec3 tint=base*.21+reflected*(.48+rim*.43-.21*smoke);
     tint=tint*exposureTint()+solar()*pow(shine,154.)*.78;
     tint=tint*exposure+base*siteLight(pos,n,1.45)*(.18+shelter*.3);
     gl_FragColor=vec4(atmosphere(tint,pos),.22+.42*rim+.32*smoke);
-    if(metalness<0.){
-      vec2 q=max(abs(atlasUV)-base.xy,vec2(0.))/(1.-base.xy);
-      float mask=1.-smoothstep(0.,1.,length(q));
-      gl_FragColor=vec4(.012,.016,.022,-metalness*mask*(1.-smoothstep(8.,16.,length(eye-pos))));
-    }
     if(clipped)discard;
     return;
   #endif
@@ -240,7 +244,9 @@ void main(){
   paint+=sheen*visibility*solar()*(.135*pow(shine,14.)+.43*pow(shine,metalness>2.?mix(186.,12.,rough):94.));
   paint=mix(paint,reflected,sheen*(.064+.46*rim));
   paint=mix(paint,paint*.65+reflected*rim*.41,skyState.w*sat(n.y)*.8*sky.g);
-  vec3 illumination=siteLight(pos,n,sheen*.64+skyState.w*.85);
+  // Self-lit faces, labels and mineral inlays replace this paint below.
+  bool replace=(metalness>.61&&metalness<.66)||(metalness>.78&&metalness<.9)||(metalness>.9&&metalness<.94);
+  vec3 illumination=replace?vec3(0.):siteLight(pos,n,sheen*.64+skyState.w*.85);
   paint=paint*exposureTint()*exposure+base*(beam(pos,n)+illumination);
   // Compress only bright local highlights and preserve colour ratios.
   float peak=max(paint.r,max(paint.g,paint.b));

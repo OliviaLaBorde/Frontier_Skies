@@ -315,6 +315,7 @@ async function start() {
       climate.seconds,
       changed || first || aircraft.occupied || edited,
       cavern.active && cavern.listener.roofed && cavern.listener.sky < 0.01 && cavern.listener.shelter > 0.99,
+      patches.enclosure(camera.position),
     )
     if (region.habitats) {
       if (aircraft.occupied) env.respond(climate.seconds, aircraft, true, !aircraft.grounded)

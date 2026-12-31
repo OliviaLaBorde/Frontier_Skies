@@ -9,9 +9,38 @@ import { lakeCoverage } from '../src/render/lakeCoverage.ts'
 import { Explorer } from '../src/sim/explorer.ts'
 import { Mine, column, mines } from '../src/terraform/mine.ts'
 import { meshSection } from '../src/terraform/volume.ts'
+import { enclosures, hiddenExterior } from '../src/terraform/enclosure.ts'
 import { ResolutionBudget } from '../src/render/response.ts'
 
 const flat = (y) => new Float32Array(SIZE * SIZE).fill(y)
+test('only hide outside a finished excavation when every possible exit is out of view', () => {
+  const mine = new Mine(flat(60)),
+    rooms = enclosures(mine)
+  const install = () => {
+    mine.installed.clear()
+    for (const id of mine.columns.keys()) {
+      const s = mine.section(id)
+      if (s) mine.installed.set(id, meshSection(s))
+    }
+    rooms.invalidate()
+  }
+  mine.stamp({ x: 4, y: 42, z: 4 }, 10, false, 38)
+  mine.finish()
+  install()
+  assert.equal(rooms.at(4, 65, 4), null)
+  assert.equal(rooms.at(4, 35, 4), null)
+  assert.equal(hiddenExterior(rooms.at(4, 40, 4), []), true)
+  for (let y = 42; y <= 62; y += 4) mine.stamp({ x: 12, y, z: 4 }, 3, false)
+  mine.finish()
+  install()
+  const room = rooms.at(4, 40, 4)
+  assert.equal(hiddenExterior(room, []), false)
+  assert.equal(hiddenExterior(room, [{ normal: { x: -1, y: 0, z: 0 }, d: 4 }]), true)
+  assert.equal(hiddenExterior(room, [{ normal: { x: 1, y: 0, z: 0 }, d: -4 }]), false)
+  mine.reverse(false, () => true)
+  install()
+  assert.equal(hiddenExterior(rooms.at(4, 40, 4), []), true)
+})
 test('3D forest follows the eye and mirror across thresholds without duplicate roots or idle uploads', () => {
   let near,
     mid,
