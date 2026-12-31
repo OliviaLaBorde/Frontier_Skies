@@ -1,3 +1,4 @@
+import { covers } from '../build/bounds.ts'
 import { paintPercent, wheelStrength } from './pigment'
 import { faceNormal, patterns } from './lumen'
 import { filters, finishes, alienFinishes, type Feature, type Revision } from './landscape'
@@ -75,13 +76,7 @@ export function grounds(
     if (Math.hypot(craft.x - x, craft.z - z) < w + 6) return false
     for (const e of p.structures.near(x, z, w + 1))
       for (const b of e.boxes)
-        if (
-          b.y + b.h / 2 >= y - 0.25 &&
-          b.y - b.h / 2 <= y + f.height &&
-          Math.abs(b.x - x) < b.w / 2 + w &&
-          Math.abs(b.z - z) < b.d / 2 + w
-        )
-          return false
+        if (b.y + b.h / 2 >= y - 0.25 && b.y - b.h / 2 <= y + f.height && covers(b, x, z, w)) return false
     return true
   }
   function finish(cancel = false) {

@@ -158,7 +158,11 @@ export function flightBody(hk: HK, heights: Float32Array, config: Chassis) {
     for (const [id, entry] of [...site.entries, ...site.features])
       if (!fixed.has(id) && !('part' in entry && marking(entry.part.kind))) {
         const items = entry.boxes.map((b) => {
-          const shape = hk.HP_Shape_CreateBox([0, 0, 0], ident, [b.w, b.h, b.d])[1]
+          const size = b.axes ?? b
+          const orientation: Quaternion = b.axes
+            ? [0, Math.sin(b.axes.rad / 2), 0, Math.cos(b.axes.rad / 2)]
+            : ident
+          const shape = hk.HP_Shape_CreateBox([0, 0, 0], orientation, [size.w, b.h, size.d])[1]
           const body = hk.HP_Body_Create()[1]
           hk.HP_Body_SetMotionType(body, hk.MotionType.STATIC)
           hk.HP_Body_SetShape(body, shape)

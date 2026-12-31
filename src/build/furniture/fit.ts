@@ -1,3 +1,4 @@
+import { intersects, rectangle } from '../bounds.ts'
 import { marking } from '../infrastructure/kit.ts'
 import { clamp } from '../../world/noise.ts'
 import {
@@ -57,7 +58,7 @@ function top(p: Part, hit?: Block) {
 }
 export function arrange(site: Structures, a: Aim, opt: Options, k: ObjectId) {
   const { w, h, d, fit } = stock[k]
-  const angle = fit === 'wall' ? undefined : opt.angle
+  let angle = fit === 'wall' ? undefined : opt.angle
   const small = fit === 'small',
     base = a.hit
   const step = opt.snap === 'Grid' ? 0.25 : small || opt.snap === 'Free' ? 0.01 : 0.05
@@ -76,6 +77,7 @@ export function arrange(site: Structures, a: Aim, opt: Options, k: ObjectId) {
       const normal = local(base, 0, 0, 1)
       const back = (normal.x - base.x) * (a.x - base.x) + (normal.z - base.z) * (a.z - base.z) > 0
       rot = (base.rot + (back ? 2 : 0)) % 4
+      angle = base.angle
       const u = local({ ...base, rot }, 1, 0, 0)
       const along = (a.x - base.x) * (u.x - base.x) + (a.z - base.z) * (u.z - base.z)
       const depth =
@@ -103,8 +105,8 @@ export function arrange(site: Structures, a: Aim, opt: Options, k: ObjectId) {
       normal = local(base, 0, 0, 1)
     const box = a.box
     if (box) {
-      const W = furnishing(base.kind) ? stock[base.kind].w : base.rot % 2 ? box.d : box.w,
-        D = furnishing(base.kind) ? stock[base.kind].d : base.rot % 2 ? box.w : box.d
+      const W = furnishing(base.kind) ? stock[base.kind].w : (box.axes?.w ?? (base.rot % 2 ? box.d : box.w)),
+        D = furnishing(base.kind) ? stock[base.kind].d : (box.axes?.d ?? (base.rot % 2 ? box.w : box.d))
       const u = (a.x - base.x) * (axis.x - base.x) + (a.z - base.z) * (axis.z - base.z)
       const v = (a.x - base.x) * (normal.x - base.x) + (a.z - base.z) * (normal.z - base.z)
       const extent = span(w, d, degrees({ rot, angle }) - degrees(base))
@@ -121,11 +123,12 @@ export function arrange(site: Structures, a: Aim, opt: Options, k: ObjectId) {
       z = pt.z
       if (
         (base.kind === 'roundTable' || base.kind === 'sideTable' || base.kind === 'barrel') &&
-        Math.hypot(
-          Math.abs(x - base.x) + (rot % 2 ? d : w) / 2,
-          Math.abs(z - base.z) + (rot % 2 ? w : d) / 2,
-        ) >
-          W / 2
+        [-1, 1].some((i) =>
+          [-1, 1].some((j) => {
+            const corner = local({ x, y, z, rot, angle }, (i * w) / 2, 0, (j * d) / 2)
+            return Math.hypot(corner.x - base.x, corner.z - base.z) > W / 2
+          }),
+        )
       )
         issue = 'Keep inside round top'
     }
@@ -154,19 +157,14 @@ export function arrange(site: Structures, a: Aim, opt: Options, k: ObjectId) {
 // new parent IDs. A restyle preserves the support.
 function restsOn(p: Part, b: Block) {
   if (Math.abs(p.y - b.y - b.h / 2) > 0.003) return false
-  if (marking(p.kind)) {
-    const paint = blocks(p, () => 0)[0]
-    return (
-      Math.abs(p.x - b.x) < (b.w + paint.w) / 2 - 0.001 && Math.abs(p.z - b.z) < (b.d + paint.d) / 2 - 0.001
-    )
-  }
+  if (marking(p.kind)) return intersects(blocks(p, () => 0)[0], b)
   if (!furnishing(p.kind)) return false
-  const { w, d } = span(stock[p.kind].w, stock[p.kind].d, degrees(p))
-  return Math.abs(p.x - b.x) < (b.w + w) / 2 - 0.001 && Math.abs(p.z - b.z) < (b.d + d) / 2 - 0.001
+  const { w, d, h } = stock[p.kind]
+  return intersects({ ...p, h, ...rectangle(w, d, degrees(p)) }, b)
 }
 
 export function coveredHatch(site: Structures, host: Part) {
-  const lid = { x: host.x, y: host.y - 0.1, z: host.z, w: 1.44, h: 0.2, d: 1.44 }
+  const lid = { x: host.x, y: host.y - 0.1, z: host.z, h: 0.2, ...rectangle(1.44, 1.44, degrees(host)) }
   for (const { part } of site.near(host.x, host.z, 2)) if (restsOn(part, lid)) return true
   return false
 }
@@ -189,7 +187,7 @@ export function attached(site: Structures, host: Part, drop: Set<string>, next?:
       return true
     if (!furnishing(p.kind)) continue
     const { fit, d } = stock[p.kind]
-    if (panel && fit === 'wall' && p.rot % 2 === host.rot % 2) {
+    if (panel && fit === 'wall' && degrees(p) % 180 === degrees(host) % 180) {
       const v = local(p, 0, 0, d / 2)
       const normal = local(host, 0, 0, 1)
       const depth = Math.abs((v.x - host.x) * (normal.x - host.x) + (v.z - host.z) * (normal.z - host.z))
@@ -206,6 +204,7 @@ export function attached(site: Structures, host: Part, drop: Set<string>, next?:
     if (
       slab(host.kind) &&
       samePlace &&
+      host.angle === next.angle &&
       slab(next.kind) &&
       next.kind !== 'hatch' &&
       !['roundFloor', 'triBase', 'triFloor'].includes(next.kind)

@@ -81,10 +81,14 @@ export function gateBlocked(gate: Part, p: Explorer, a: Aircraft) {
   // expanded doorway in gate coordinates with the aircraft's velocity ray.
   let enter = 0,
     exit = 1.25
-  const side = gate.rot % 2 === 1
+  const yaw = (degrees(gate) * Math.PI) / 180,
+    c = Math.cos(yaw),
+    s = Math.sin(yaw)
+  const x = a.x - gate.x,
+    z = a.z - gate.z
   for (const [delta, speed, limit] of [
-    [a.x - gate.x, a.vx, side ? 5.5 : 11.5],
-    [a.z - gate.z, a.vz, side ? 11.5 : 5.5],
+    [x * c - z * s, a.vx * c - a.vz * s, 11.5],
+    [x * s + z * c, a.vx * s + a.vz * c, 5.5],
     [a.y - gate.y - 3, a.vy, 5.25],
   ]) {
     if (Math.abs(speed) < 0.001) {

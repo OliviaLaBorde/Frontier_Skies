@@ -24,7 +24,17 @@ import type { Aircraft } from '../flight/aircraft'
 import type { Explorer } from '../sim/explorer'
 import type { Environment } from '../render/environment'
 import type { controls } from '../sim/input'
-import { blocks, openness, degrees, catalogue, distanceTo, operable, type Part } from './parts'
+import {
+  blocks,
+  openness,
+  degrees,
+  catalogue,
+  deckTile,
+  squareTile,
+  distanceTo,
+  operable,
+  type Part,
+} from './parts'
 import { aim, type Aim, replacement, validate, validateToggle, type Options } from './placement'
 import { constructionMenu } from './menu'
 import { constructionView } from './view'
@@ -171,8 +181,11 @@ export async function builder(
     const { inner, outer, tint, smoked, finish, digit } = hit
     Object.assign(opts, { inner, outer, tint, smoked, finish, digit })
     select(catalogue.findIndex(([k]) => k === hit.kind))
-    opts.rot = hit.rot
-    opts.angle = hit.angle
+    // In Join, structural sockets already contribute the host heading.
+    if (opts.snap !== 'Join' || furnishing(hit.kind) || addressable(hit)) {
+      opts.rot = hit.rot
+      opts.angle = hit.angle
+    }
     ui.redraw()
     say('Sampled ' + catalogue[selected][1])
   }
@@ -213,6 +226,23 @@ export async function builder(
     else if (pin) {
       pin = undefined
       dx = dz = 0
+    }
+    // A placed deck is the next datum. Repeating the initial lift would
+    // build a staircase, and repeating the angle would rotate every tile.
+    if (!before.length && after.length && opts.snap === 'Join' && deckTile(opts.tool)) {
+      opts.offset = 0
+      if (squareTile(opts.tool)) opts.rot = 0
+    }
+    if (
+      !before.length &&
+      after.length &&
+      opts.snap === 'Join' &&
+      opts.angle &&
+      !furnishing(opts.tool) &&
+      !addressable(after[0])
+    ) {
+      opts.rot = 0
+      opts.angle = undefined
     }
     say(action)
   }
@@ -545,7 +575,13 @@ export async function builder(
         browse(true)
         break
       case 'KeyR':
-        opts.rot = (opts.rot + 1) % 4
+        if (e.shiftKey && canTurn(opts, transfer)) {
+          if (opts.snap === 'Join') say('G · Choose Free or Grid to match view')
+          else {
+            const original = transfer?.items.length === 1 ? degrees(transfer.items[0]) : 0
+            Object.assign(opts, turn((p.yaw * 180) / Math.PI - original))
+          }
+        } else opts.rot = (opts.rot + 1) % 4
         break
       case 'Digit0':
         dx = dz = opts.offset = 0
@@ -554,6 +590,9 @@ export async function builder(
         break
       case 'KeyG':
         opts.snap = opts.snap === 'Join' ? 'Grid' : opts.snap === 'Grid' ? 'Free' : 'Join'
+        // Free uses world heading and height. Join takes these from the
+        // tile under the reticle, even when the tool hasn't changed.
+        if (opts.snap === 'Join' && !transfer && deckTile(opts.tool)) resetFine()
         break
       case 'KeyC':
         paint(opts.finish + 1)
@@ -665,7 +704,7 @@ export async function builder(
         hangar: 'Aim at level ground · R turns the approach · K in Dig for a bay cut',
         number: '[ / ]  ·  Select numeral     X  ·  Update',
         passage: 'Aim at the rear blast door or end of a walkway',
-        tube: 'Join a walkway or use a 3.25 m radius cut',
+        tube: 'Join a walkway or aim at the centre from the Bore entrance',
         shaftKit: 'Walk toward ladder · E opens upper hatch',
         bayGate: 'Join a hangar deck · E operates on foot',
         lodge: 'Face the front terrace toward the view with R',
@@ -679,14 +718,18 @@ export async function builder(
               ? 'Aim down onto a surface · R rotates'
               : 'Aim at a floor · R rotates'
           : opts.snap !== 'Join'
-            ? ''
-            : a.hit && replacement(a.hit, opts)
-              ? 'X  ·  Replace target'
-              : opts.tool === 'cabin' && a.hit?.kind === 'pad'
-                ? opts.offset
-                  ? '0  ·  Reset height for a walkway'
-                  : ''
-                : (tips[opts.tool] ?? '')
+            ? deckTile(opts.tool)
+              ? (opts.snap === 'Free' ? 'G' : 'G twice') + ' · Join floor edges'
+              : ''
+            : deckTile(opts.tool) && c.label === 'Extend deck'
+              ? 'Following deck edge · G for Grid'
+              : a.hit && replacement(a.hit, opts)
+                ? 'X  ·  Replace target'
+                : opts.tool === 'cabin' && a.hit?.kind === 'pad'
+                  ? opts.offset
+                    ? '0  ·  Reset height for a walkway'
+                    : ''
+                  : (tips[opts.tool] ?? '')
       ui.fit(
         performance.now() < until ? feedback : reason || c.label + '  ·  Ready',
         !!reason,
@@ -704,7 +747,11 @@ export async function builder(
               (canTurn(opts, transfer) ? '   [ ]  Fine turn' : '')
           : a.hit && addressable(a.hit)
             ? 'I  ·  Adjust light or circuit'
-            : tip + (canTurn(opts, transfer) ? '   [ ]  Turn   ·   Arrows  Nudge' : ''),
+            : tip +
+              (canTurn(opts, transfer)
+                ? '   [ ]  15° · Shift 1°   ·   Z Pin' +
+                  (opts.snap === 'Join' ? '' : '   ·   Shift R Face view')
+                : ''),
       )
     } else view.preview([], '')
     return view.update(camera.position, dt, craft.windX, craft.windZ, {

@@ -29,7 +29,8 @@
 | 5A · Performance investigation | Frame diagnostics, controlled routes and hardware baselines | Approved |
 | 5B · Graphics controls and draw distance | Independent Custom settings, Long views, Ultra at native and matched comparisons | Approved |
 | 5C · Terrain, vegetation and streaming | Directional terrain updates, cached surfaces, intermediate crowns, shadows and visible water | Approved · `0e16162` |
-| 5D · Construction, objects and lighting | Local batches, repeated furnishings, cave visibility and fixture shadows | In review |
+| 5D · Construction, objects and lighting | Local batches, repeated furnishings, cave visibility and fixture shadows | Approved |
+| 5D.1 · Freeform construction | Fine rotation, angled connections, cave cuts and aligned collision | In review |
 | 5E–5L · Optimization and polish | Frame pacing, controls, saves, usability and final visual polish | Awaiting authorization |
 
 Free camera supports everyday exploration and an optional pass-through mode for inspection. Keep a separate authorization checkpoint after every stage.
@@ -171,7 +172,7 @@ Approved on completion of the audio listening pass. Built on 4.9E commit `bef412
 
 ## 5 · Optimization and polish
 
-**5A through 5C approved. 5D at review. 5E awaits authorization.** Keep each letter as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
+**5A through 5D approved. 5D.1 at review. 5E awaits authorization.** Keep each pass as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
 
 **A peaceful creative world to spend time in.** Protect the freedom to sit out a rainstorm, drift through a glowing cave, fly with no destination or spend an evening arranging a room. Keep goals voluntary. Avoid urgency, compulsory tutorials, repeated prompts, rewards for staying online or new resource chores. Preserve quiet stretches in the soundscape, true darkness, low-strength pigments and the sense of scale. Prefer steady motion, readable interfaces that recede and reversible actions. Keep creation tools deep without requiring the player to learn every control to enjoy a first flight.
 
@@ -229,6 +230,14 @@ The 5A grove mirror refresh accounted for roughly 125 of 259 average draw submis
 - Profile light selection, coverage, static shadow reuse and invalidation after edits. Test from outside and inside, including cave lights seen from a distance. Profile luminous paint separately from powered fixtures.
 
 **Checkpoint** — Compare coastal, underground and Seven Lights routes at equal resolution. Report draw calls and frame times alongside matching captures. Avoid gains from silently shortening light range.
+
+#### 5D.1 · Freeform construction
+
+- Preserve Join, Grid, Free and 90° turns. Add 15° and 1° yaw to architecture, infrastructure, prefabs, moves and blueprints. Support matching a sightline and adjusting a pinned preview in centimetres.
+- Extend decks and walls in their local frame. Carry the heading through doors, mounts, ladders, collision, lighting, rain cover and saved layouts. Keep clearance checks and existing saves.
+- Allow level Hangar, Passage and Bore cuts to follow a cave heading. Bind the first assembly to its excavation guide and subsequent modules to built sockets.
+
+**Checkpoint** — [Fit a door and line a bore](README.md#freeform-construction-in-a-cave), verify undo, reload and player clearance, then land in an angled hangar and walk through its connected tunnel on both renderers.
 
 #### 5E · Frame pacing and simulation
 

@@ -1,4 +1,5 @@
-import { degrees, span, local, part, slab, wall, doorway, blocks, type Part } from '../parts.ts'
+import { coordinates } from '../bounds.ts'
+import { turn, degrees, span, local, part, slab, wall, doorway, blocks, type Part } from '../parts.ts'
 import { styled } from '../materials.ts'
 import type { Structures } from '../structures.ts'
 import type { Aim, Options } from '../placement.ts'
@@ -6,7 +7,7 @@ import { clamp } from '../../world/noise.ts'
 import { size, ceiling, mounted, type Fitting, circuit } from './kit.ts'
 import { stock, furnishing } from '../furniture/inventory.ts'
 export function fitLight(site: Structures, a: Aim, opt: Options, k: Fitting) {
-  const angle = mounted(k) ? undefined : opt.angle
+  let angle = mounted(k) ? undefined : opt.angle
   const [w, h, d] = size[k],
     host = a.hit,
     b = a.box ?? (host ? blocks(host, site.sample)[0] : undefined)
@@ -29,15 +30,20 @@ export function fitLight(site: Structures, a: Aim, opt: Options, k: Fitting) {
       issue = 'Aim at a vertical wall face'
       y = Math.max(y, a.y - h / 2)
     } else {
-      const across = b.w > b.d
-      rot = across ? (a.z < b.z ? 0 : 2) : a.x < b.x ? 1 : 3
-      const end = ((across ? b.w : b.d) - w) / 2 - 0.02
-      const face = (across ? b.d : b.w) / 2
+      const size = b.axes ?? b,
+        hit = coordinates(b, a.x, a.z)
+      const across = size.w > size.d
+      const faceRot = across ? (hit.z < 0 ? 0 : 2) : hit.x < 0 ? 1 : 3
+      const heading = turn((b.axes ? degrees(host) : 0) + faceRot * 90)
+      rot = heading.rot
+      angle = heading.angle
+      const end = ((across ? size.w : size.d) - w) / 2 - 0.02
+      const face = (across ? size.d : size.w) / 2
       const gap =
         host.kind === 'baySide' ? 0.01 : host.kind === 'wall' ? 0.04 : host.kind === 'window' ? 0.07 : 0.015
-      const t = local({ ...b, rot }, 1, 0, 0)
+      const t = local({ ...b, rot, angle }, 1, 0, 0)
       const along = (a.x - b.x) * (t.x - b.x) + (a.z - b.z) * (t.z - b.z)
-      const pt = local({ ...b, rot }, clamp(snap(along), -end, end), 0, -face - gap - d * 0.5)
+      const pt = local({ ...b, rot, angle }, clamp(snap(along), -end, end), 0, -face - gap - d * 0.5)
       x = pt.x
       z = pt.z
       y = clamp(snap(a.y - h * 0.5), b.y - b.h * 0.5 + 0.035, b.y + b.h * 0.5 - h - 0.035)
@@ -76,8 +82,8 @@ export function fitLight(site: Structures, a: Aim, opt: Options, k: Fitting) {
     ) {
       y = b.y + b.h / 2
       const extent = span(w, d, degrees({ rot, angle }) - degrees(host))
-      const W = furnishing(host.kind) ? stock[host.kind].w : host.rot % 2 ? b.d : b.w
-      const D = furnishing(host.kind) ? stock[host.kind].d : host.rot % 2 ? b.w : b.d
+      const W = furnishing(host.kind) ? stock[host.kind].w : (b.axes?.w ?? (host.rot % 2 ? b.d : b.w))
+      const D = furnishing(host.kind) ? stock[host.kind].d : (b.axes?.d ?? (host.rot % 2 ? b.w : b.d))
       const dx = (W - extent.w) / 2,
         dz = (D - extent.d) / 2
       if (dx < 0 || dz < 0 || Math.abs(y - a.y) > 0.016) issue = 'Aim down at a larger worktop'

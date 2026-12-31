@@ -241,7 +241,7 @@ Start locally with a [clear afternoon](http://127.0.0.1:5173/?world=kestrel&seed
 
 **Fly in.** The bay starts open. Approach along the arrows with about 1–2 m of skid clearance above the deck. Brake with **X** before entering. Hold **Q** in either control scheme for fine movement. Stop over the H, press **G** to land and **E** to exit. On foot, look toward a door or jamb and press **E** to operate it. To depart, open the shutter first, board with **E**, hold **Q** and tap **Space** to lift, then back out with **S**.
 
-**Excavate first if building underground.** Leave the aircraft clear of the dig. Existing terrain protection also blocks excavation near built pieces. Use **8** and press **K** to cycle the three construction cuts. Look along the intended route. A preset takes the nearest cardinal heading and rounds the floor beneath the eye to half a metre. The cut starts 1 m behind you. Tap **Enter** for one cut or hold the mouse button to extend. **G** or changing size returns to manual shaping. **T** puts the tools away.
+**Excavate first if building underground.** Leave the aircraft clear of the dig. Existing terrain protection also blocks excavation near built pieces. Use **8** and press **K** to cycle the three construction cuts. Presets start on the nearest cardinal heading. Press **Shift + K** to follow your view to the nearest degree, or again to return to cardinal alignment. The floor stays level on a half-metre height grid. The cut starts 1 m behind you. Tap **Enter** for one cut or hold the mouse button to extend. **G** or changing size returns to manual shaping. **T** puts the tools away.
 
 | Cut | Dimensions | Matching assembly |
 | --- | --- | --- |
@@ -468,6 +468,14 @@ Try [a rainy flight](http://127.0.0.1:5173/?world=kestrel&weather=Rain&hour=16&d
 
 [Blueprints](screenshots/stage46f/library.jpg), favourites and hotbar assignments are shared by seeds within this browser and origin. Your built world is saved separately. Deleting a blueprint leaves placed copies intact. Multi-piece copies allocate unused circuits from the twelve available. A single duplicated fixture keeps its circuit. Terrain, vegetation and excavation stay at the original site. Check approach ramps after copying onto a different slope.
 
+### Freeform construction in a cave
+
+- **Fit a door to an existing tunnel.** Press **B**, pick a door in **Tab** and tap **G** until the panel reads **Free**. Aim at the floor and press **Z** to pin the centre. Look along the passage and press **Shift + R**. The door now spans the passage. Use the brackets, arrows and height controls to fine-tune it, then press **Enter**. Clear rock around the frame if the preview stays red.
+- **Lay flooring at an angle.** Place the first Floor in Free, then tap **G** once to return to Join. Keep Floor selected. Aim just inside an edge or at the bare ground where the next tile's centre should be. Join takes the existing tile's heading and height, including any lift you gave the first tile. No foundation is required. For walls and doors aim at the deck edge. Aim near the end of a wall to pivot the next panel at the joint.
+- **Line a new bore.** Face the route, use **8** and cycle **K** to Bore. Choose **Heading** with **Shift + K** if needed. Check the displayed degrees, excavate with **Enter**, then exit with **T**. In **B → Join**, choose **Bore passage**. Stay at the entrance so the raised deck clears your feet. Aim at the floor near the middle of the cut. Build when you see **Excavation centre**. Extend from the deck ends. Cut guides last while the excavation is in the current undo history. The liner, its connections and the rock edits survive reload.
+
+[Pinned preview at 37°](screenshots/stage5d1/pin.jpg) · [Cave room](screenshots/stage5d1/cavern.jpg) · [Hangar](screenshots/stage5d1/parked.jpg) · [Bore passage](screenshots/stage5d1/tube.jpg)
+
 ### Build controls
 
 | Input | Action |
@@ -480,7 +488,8 @@ Try [a rainy flight](http://127.0.0.1:5173/?world=kestrel&weather=Rain&hour=16&d
 | Y or middle click · P | Sample the target and its finishes · repaint the target or selection. For a group, adjust materials in Tab and return with Tab |
 | Ctrl + S | Name and save the selection or target. Choose a saved design in Tab → Blueprints |
 | Z · arrows · Shift | Pin or release the preview · nudge 5 cm relative to the camera, automatically pinning. Shift reduces nudge and + / − to 1 cm |
-| [ / ] | Rotate loose furniture, decor and supported lighting in 15° steps, or 1° with Shift. Number markings still use brackets to change the digit |
+| [ / ] | Turn parts, prefabs, selected groups and blueprints 15° either way, or 1° with Shift. Mounted lights and wall art follow the wall. Brackets on individual number markings select digits |
+| Shift + R | In Free or Grid, match the current view heading to the nearest degree. For groups, set the rotation relative to the captured layout |
 | Left click / right click | Place preview / remove the piece under the reticle. Enter / Delete also work without mouse capture |
 | R · C | Turn 90° · cycle Ember, Glacier, Ochre and Juniper trim |
 | + / − · Shift + wheel · 0 | Adjust height in 20 cm steps · reset height, pin, nudges and fine angle with 0. Selecting a part resets height and rotation |
@@ -579,6 +588,8 @@ npm.cmd run smoke:ecology
 npm.cmd run smoke:architecture
 npm.cmd run smoke:furniture
 npm.cmd run smoke:infrastructure
+npm.cmd run smoke:infrastructure -- gpu freeform
+npm.cmd run smoke:infrastructure -- angled
 npm.cmd run smoke:lighting
 npm.cmd run smoke:creative
 npm.cmd run smoke:facilities

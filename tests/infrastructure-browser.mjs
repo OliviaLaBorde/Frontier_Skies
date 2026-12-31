@@ -3,6 +3,8 @@ import { createServer } from 'vite'
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 mkdirSync('tests/output', { recursive: true })
+const freeform = process.argv.includes('freeform')
+const angled = freeform || process.argv.includes('angled')
 const vite = await createServer({
   cacheDir: 'tests/output/vite-infra',
   server: { host: '127.0.0.1', port: 4348, hmr: false },
@@ -27,7 +29,10 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true })
 console.log('Chrome', browser.version())
 async function run(gl) {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
-  const prefix = 'tests/output/infra-' + (gl ? 'gl' : 'gpu') + '-'
+  const prefix =
+    (freeform ? 'tests/output/freeform-' : angled ? 'tests/output/angled-' : 'tests/output/infra-') +
+    (gl ? 'gl' : 'gpu') +
+    '-'
   const errors = []
   page.on('pageerror', (e) => {
     console.log(e.message.slice(0, 240))
@@ -65,9 +70,11 @@ async function run(gl) {
   const fit = () => page.locator('#fit').textContent()
 
   const url =
-    vite.resolvedUrls.local[0] + '?world=kestrel&seed=71403&hour=22&day=0&weather=Mist' + (gl ? '&renderer=webgl' : '')
+    vite.resolvedUrls.local[0] +
+    '?world=kestrel&seed=71403&hour=22&day=0&weather=Mist' +
+    (gl ? '&renderer=webgl' : '')
   async function enter() {
-    await page.goto(url)
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 })
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 60000 })
     await page.click('#play')
     await lock()
@@ -90,7 +97,22 @@ async function run(gl) {
     const x = -1636,
       y = 205,
       z = -796
-    const local = (a, b, c, yaw = 0, pitch = 0) => pose(x + a, y + b, z + c, yaw, pitch)
+    const heading = angled ? 37 : 0,
+      r = (heading * Math.PI) / 180,
+      s = Math.sin(r),
+      c = Math.cos(r)
+    const local = (u, h, v, yaw = 0, pitch = 0) =>
+      pose(x + c * u + s * v, y + h, z - s * u + c * v, yaw + r, pitch)
+    const along = (a, b) => (a - x) * s + (b - z) * c
+    const past = async (d) =>
+      page.waitForFunction(
+        ({ x, z, s, c, d }) => {
+          const p = window.sim.player
+          return (p.x - x) * s + (p.z - z) * c > d
+        },
+        { x, z, s, c, d },
+        { timeout: 12000 },
+      )
     const state = () =>
       page.evaluate(() => {
         const { aircraft: a, player: p, camera, store, patches, climate } = window.sim
@@ -119,6 +141,7 @@ async function run(gl) {
     await local(0, 1.73, -19)
     await key('8')
     await key('k')
+    if (angled) await key('Shift+k')
     async function cut(d, change = false) {
       await local(0, 1.73, d)
       if (change) await key('k')
@@ -134,6 +157,156 @@ async function run(gl) {
         undo,
         { timeout: 14000 },
       )
+    }
+    if (freeform) {
+      await cut(-7)
+      await key('t')
+      await key('l')
+      await local(0, 4, 0, 0, Math.PI / 2)
+      await key('b')
+      // Keep Floor selected throughout. Re-selecting a tool clears state and
+      // would hide a stale angle or height when switching from Free to Join.
+      await pick('floor')
+      await key('g')
+      await key('g')
+      await key('Shift+r')
+      await key('PageUp')
+      await frame()
+      const first = await confirm('floor')
+      await key('g')
+      const extend = async (aimX, aimZ, u, v) => {
+        await local(aimX, 4, aimZ, 0, Math.PI / 2)
+        const tile = await confirm('floor')
+        assert.ok(Math.abs(tile.y - first.y) < 0.0001)
+        assert.ok(Math.abs(tile.x - first.x - c * u - s * v) < 0.0001)
+        assert.ok(Math.abs(tile.z - first.z + s * u - c * v) < 0.0001)
+      }
+      await extend(0, 1.7, 0, 4)
+      await extend(4, 4, 4, 4)
+      await extend(4, 2.35, 4, 0)
+      await key('b')
+      await local(-2, 6.7, -4, 0.48, 0.78)
+      await photos('floor')
+      await key('b')
+      for (let i = 0; i < 4; i++) {
+        await key('Control+z')
+        await frame()
+      }
+      assert.equal((await parts()).length, 0)
+      await local(0, 4, 0, 0, Math.PI / 2)
+      await pick('foundation')
+      await key('g')
+      await key('g')
+      await key('z')
+      for (let n = 0; n < 2; n++) await key(']')
+      for (let n = 0; n < 7; n++) await key('Shift+BracketRight')
+      await key('ArrowUp')
+      await key('Shift+ArrowRight')
+      await frame()
+      await local(-2, 5.8, -4, 0.35, 0.84)
+      await photos('pin')
+      async function confirm(kind) {
+        const n = (await parts()).length
+        await key('Enter')
+        await frame()
+        const placed = (await parts())[n]
+        assert.equal(placed?.kind, kind, await fit())
+        assert.equal(placed.angle, 37)
+        console.log(kind, placed.x, placed.y, placed.z, placed.rot, placed.angle)
+        return placed
+      }
+      const slab = await confirm('foundation')
+      assert.ok(Math.abs(slab.x - x - 0.05 * s - 0.01 * c) < 0.001)
+      assert.ok(Math.abs(slab.z - z - 0.05 * c + 0.01 * s) < 0.001)
+      await pick('door')
+      await local(0, 5.7, -1.55, 0, Math.PI / 2)
+      await key('Shift+r')
+      await frame()
+      await confirm('door')
+      await key('Control+z')
+      await frame()
+      assert.equal((await parts()).length, 1)
+      await key('g')
+      await pick('floor')
+      await local(0, 5.7, -1.55, 0, Math.PI / 2)
+      await confirm('floor')
+      await pick('door')
+      await local(0, 5.7, -1.55, 0, Math.PI / 2)
+      await confirm('door')
+      await key('Control+z')
+      await frame()
+      assert.equal((await parts()).length, 2)
+      await key('Control+y')
+      await frame()
+      assert.equal((await parts()).at(-1).angle, 37)
+      await pick('window')
+      for (const u of [-1.62, 1.62]) {
+        await local(u, 5.7, 0, 0, Math.PI / 2)
+        await confirm('window')
+      }
+      await pick('lamp')
+      await local(0, 5.7, 0, 0, Math.PI / 2)
+      await confirm('lamp')
+      await pick('wall')
+      await local(0, 5.7, 1.72, 0, Math.PI / 2)
+      await confirm('wall')
+      await local(-3.7, 4.25, -5, 0.63, 0.47)
+      await photos('preview')
+      await key('b')
+      await save()
+      await photos('cavern')
+      await local(0, 2.2, -3.65)
+      await key('f')
+      await wait(350)
+      const walk = async (ms) => {
+        await page.keyboard.down('w')
+        await wait(ms)
+        await page.keyboard.up('w')
+        const [px, , pz] = (await state()).p
+        return along(px, pz)
+      }
+      const before = await walk(750)
+      assert.ok(before < -2.2 && before > -2.7, 'blocked at ' + before)
+      await key('e')
+      await wait(650)
+      const after = await walk(800)
+      assert.ok(after > -0.6, 'crossed to ' + after)
+      await save()
+      await enter()
+      assert.ok((await parts()).every((o) => o.angle === 37))
+      assert.ok((await parts()).find((o) => o.kind === 'door').active)
+      // Start a new tunnel without any placed sockets. The only source
+      // of the heading and centre here is the actual Bore stamp.
+      await key('f')
+      await local(0, 1.73, -27)
+      await key('8')
+      await key('k')
+      await key('k')
+      await key('k')
+      await key('Shift+k')
+      await cut(-27)
+      await key('t')
+      await key('l')
+      // Stay behind the new deck, with the crosshair on the raw floor.
+      await local(0, 2.4, -27.1, 0, Math.atan2(3.53, 3.1))
+      await key('b')
+      await pick('tube')
+      await frame()
+      assert.match(await fit(), /Excavation centre/)
+      await photos('bore-guide')
+      const grate = await confirm('grateDeck')
+      assert.ok(Math.abs(along(grate.x, grate.z) + 24) < 0.01)
+      await key('b')
+      await local(0, 2.25, -27.3)
+      await photos('bore')
+      await save()
+      assert.deepEqual(errors, [])
+      console.log('Pinned nudges, Free, Join, door, undo/redo, reload and standalone Bore passed')
+      return
+    }
+    if (angled) {
+      await cut(-31)
+      await photos('heading')
     }
     await cut(-19)
     await cut(-7)
@@ -152,7 +325,7 @@ async function run(gl) {
     await lock()
     async function place(id, d) {
       if (id) await pick(id)
-      await aimTop(x, y + 2.65, z + d)
+      await local(0, 2.65, d, 0, Math.PI / 2)
       await frame()
       const n = (await parts()).length
       console.log('Build', id || 'repeat', d, await fit())
@@ -160,10 +333,11 @@ async function run(gl) {
       await frame()
       const next = await parts()
       assert.ok(next.length > n, await fit())
+      if (angled) assert.equal(next[n].angle, heading)
       console.log('built', next[n].kind, next[n].x, next[n].y, next[n].z)
     }
     await place(null, 2)
-    assert.equal((await parts()).find((o) => o.kind === 'bayDeck').z, z)
+    assert.ok(Math.abs((await parts()).find((o) => o.kind === 'bayDeck').z - z) < 0.001)
     await place('passage', 5)
     await place(null, 10)
     await place('tube', 14)
@@ -180,7 +354,7 @@ async function run(gl) {
     await wait(450)
     await key('e')
     await wait(1500)
-    const open = async (id) => (await parts()).find((o) => o.kind === id && o.z < z + 7).active
+    const open = async (id) => (await parts()).find((o) => o.kind === id && along(o.x, o.z) < 7).active
     assert.equal(await open('bayGate'), false)
     await key('f')
     await local(0, 2.27, -13.4)
@@ -188,19 +362,28 @@ async function run(gl) {
     await wait(200)
     await photos('shutter')
     await page.keyboard.down('w')
-    await page.waitForFunction((z) => window.sim.player.z > z - 9, z, { timeout: 7000 })
+    await past(-9)
     await page.keyboard.up('w')
     await key('e')
     await wait(1550)
     assert.equal(await open('bayGate'), true)
     await page.evaluate(
-      ({ x, y, z }) => {
+      ({ x, y, z, s, c, r }) => {
         const { aircraft: a } = window.sim
         const h = y + 3.05
-        Object.assign(a, { x, y: h, holdY: h, z: z - 27, yaw: 0, aimYaw: 0, occupied: true, grounded: false })
+        Object.assign(a, {
+          x: x - 27 * s,
+          y: h,
+          holdY: h,
+          z: z - 27 * c,
+          yaw: r,
+          aimYaw: r,
+          occupied: true,
+          grounded: false,
+        })
         a.terrain()
       },
-      { x, y, z },
+      { x, y, z, s, c, r },
     )
     await key('v')
     await photos('cockpit')
@@ -208,7 +391,14 @@ async function run(gl) {
     await photos('night')
     await page.keyboard.down('q')
     await page.keyboard.down('w')
-    await page.waitForFunction((z) => window.sim.aircraft.z >= z - 1.34, z, { timeout: 45000 })
+    await page.waitForFunction(
+      ({ x, z, s, c }) => {
+        const a = window.sim.aircraft
+        return (a.x - x) * s + (a.z - z) * c >= -1.34
+      },
+      { x, z, s, c },
+      { timeout: 45000 },
+    )
     await page.keyboard.up('w')
     await wait(1200)
     await page.keyboard.up('q')
@@ -220,7 +410,11 @@ async function run(gl) {
     await wait(500)
     const parked = await state()
     console.log('parked', parked)
-    assert.ok(!parked.a[5] && Math.abs(parked.a[2] - z) < 1.35 && Math.abs(parked.p[1] - y - 2.05) < 0.12)
+    assert.ok(
+      !parked.a[5] &&
+        Math.abs(along(parked.a[0], parked.a[2])) < 1.35 &&
+        Math.abs(parked.p[1] - y - 2.05) < 0.12,
+    )
     await photos('exit')
     await key('f')
     await local(-4.56, 3.6, -5.67, 0.776, 0.288)
@@ -245,11 +439,11 @@ async function run(gl) {
     await key('f')
     await wait(450)
     await page.keyboard.down('w')
-    await page.waitForFunction((z) => window.sim.player.z > z + 9, z, { timeout: 8000 })
+    await past(9)
     await page.keyboard.up('w')
     await photos('passage')
     await page.keyboard.down('w')
-    await page.waitForFunction((z) => window.sim.player.z > z + 16, z, { timeout: 12000 })
+    await past(16)
     await page.keyboard.up('w')
     await photos('tube')
     console.log('reload walk', await state())
@@ -272,6 +466,10 @@ async function run(gl) {
       }),
     )
     await photos('restored')
+    if (angled) {
+      assert.deepEqual(errors, [])
+      return
+    }
     await key('b')
     await aimTop(180, 24, 791)
     await pick('hangar')

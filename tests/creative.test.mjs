@@ -71,8 +71,9 @@ test('quarter turns are exact and free yaw rotates meshes, bounds and light dire
   assert.equal(lamp.rot, 3)
   assert.equal(degrees(lamp), 345)
   assert.equal(valid({ ...lamp, angle: 90 }), false)
-  assert.equal(valid({ ...lamp, kind: 'foundation' }), false)
-  assert.ok(!canTurn({ ...opt, tool: 'wall' }))
+  assert.equal(valid({ ...lamp, kind: 'foundation', light: undefined }), true)
+  assert.ok(canTurn({ ...opt, tool: 'wall' }))
+  assert.ok(!canTurn({ ...opt, tool: 'number' }))
   assert.ok(canTurn(opt))
   const pt = local(lamp, 1, 0, 0),
     box = blocks(lamp, () => 0)[0]
@@ -81,6 +82,29 @@ test('quarter turns are exact and free yaw rotates meshes, bounds and light dire
   const origin = { x: 10, y: 5, z: 20 }
   const [copy] = transform([{ ...lamp, x: 2, z: 1 }], origin, 90)
   assert.deepEqual([copy.x, copy.z, degrees(copy)], [11, 18, 75])
+})
+test('a repeated door inherits the new socket once and templates retain the whole local frame', () => {
+  const deck = { ...make('floor'), ...turn(37) }
+  const door = { ...make('door', 0, 1, -2), ...turn(37) }
+  const site = siteFor(deck)
+  const a = { ...local(deck, 0, 0, -1.75), distance: 4, hit: deck }
+  const single = { items: [door], ignore: new Set(), label: 'Duplicate' }
+  const join = candidate(site, a, opt, 0, 0, single)
+  assert.equal(degrees(join.items[0]), 37)
+  const next = candidate(site, a, { ...opt, ...turn(-15) }, 0, 0, single)
+  assert.equal(degrees(next.items[0]), 22)
+  const copy = candidate(site, a, { ...opt, snap: 'Free', ...turn(15) }, 0, 0, single)
+  assert.equal(degrees(copy.items[0]), 52)
+  const pieces = [deck, { ...door, ...local(deck, 0, 0, -2) }]
+  const template = JSON.parse(JSON.stringify(capture(pieces)))
+  const items = instantiate(template, pieces)
+  assert.ok(canTurn(opt, { items }))
+  const [base, panel] = transform(items, { x: 17, y: 8, z: -4 }, -95)
+  assert.equal(degrees(base), 302)
+  assert.equal(degrees(panel), 302)
+  const edge = local(base, 0, 0, -2)
+  assert.ok(Math.hypot(panel.x - edge.x, panel.z - edge.z) < 1e-8)
+  assert.ok([base, panel].every(valid))
 })
 test('connected selection spans deck, walls, furniture and trim and excludes other buildings', () => {
   const deck = make('foundation'),

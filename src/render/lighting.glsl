@@ -114,10 +114,11 @@ vec3 beam(vec3 p,vec3 n){
 // along the dominant axis. Compare first, then filter the four taps.
 float lampTap(vec2 tile,vec2 coord,vec3 distances){
   vec2 uv=(tile+clamp(coord,vec2(.5),vec2(47.5)))/vec2(288.,1536.);
-  vec3 plane=textureLod(lampDepth,uv,0.).rgb;
+  vec4 plane=textureLod(lampDepth,uv,0.);
   float depth=dot(plane.rg,vec2(65.28,.255));
   float d=plane.b<.25?distances.x:(plane.b<.75?distances.y:distances.z);
-  return step(d,depth);
+  if(plane.a<.999)d=dot(distances.xz,plane.ba*(255./127.)-1.);
+  return step(abs(d)-.045,depth);
 }
 float lampVisibility(int i,vec3 delta){
   vec3 v=abs(delta);
@@ -128,7 +129,7 @@ float lampVisibility(int i,vec3 delta){
   vec2 uv=23.5+24.*d.yz/dist;
   vec2 a=floor(uv)+.5;
   vec2 w=fract(uv);
-  vec3 z=v-.045;
+  vec3 z=delta;
   return mix(mix(lampTap(tile,a,z),lampTap(tile,a+vec2(1.,0.),z),w.x),
     mix(lampTap(tile,a+vec2(0.,1.),z),lampTap(tile,a+vec2(1.),z),w.x),w.y);
 }

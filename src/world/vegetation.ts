@@ -1,3 +1,4 @@
+import { covers } from '../build/bounds.ts'
 import { Landscape, featureId, type Feature } from '../terraform/landscape'
 import { mines, column } from '../terraform/mine'
 import type { Bounds } from '../terraform/field'
@@ -585,22 +586,14 @@ export function vegetation(
     }
     if (contacts.structures?.entries.size) {
       const decks = [...contacts.structures.near(cx * 16 + 8, cz * 16 + 8, 9)].flatMap((e) =>
-        e.boxes.filter((b) => b.w >= 1.9 && b.d >= 1.9),
+        e.boxes.filter((b) => (b.axes ?? b).w >= 1.9 && (b.axes ?? b).d >= 1.9),
       )
       if (decks.length) {
         for (let i = shrubs ? 0 : end; i < (grass ? herbs.length : end); i += 16) {
           const x = herbs[i + 12],
             y = herbs[i + 13],
             z = herbs[i + 14]
-          if (
-            decks.some(
-              (b) =>
-                Math.abs(x - b.x) < b.w / 2 + 0.14 &&
-                Math.abs(z - b.z) < b.d / 2 + 0.14 &&
-                Math.abs(y - b.y) < 1.45,
-            )
-          )
-            continue
+          if (decks.some((b) => Math.abs(y - b.y) < 1.45 && covers(b, x, z, 0.14))) continue
           if (i < end) for (let j = 0; j < 16; j++) target.push(herbs[i + j])
           else for (let j = 0; j < 16; j++) meadow[used++] = herbs[i + j]
         }
@@ -616,13 +609,7 @@ export function vegetation(
   function occupied({ x, z, height, radius }: Feature, y: number) {
     for (const e of contacts.structures!.near(x, z, radius + 1))
       for (const b of e.boxes)
-        if (
-          b.y + b.h / 2 > y - 0.25 &&
-          b.y - b.h / 2 < y + height &&
-          Math.abs(x - b.x) < radius + b.w / 2 &&
-          Math.abs(z - b.z) < radius + b.d / 2
-        )
-          return true
+        if (b.y + b.h / 2 > y - 0.25 && b.y - b.h / 2 < y + height && covers(b, x, z, radius)) return true
     return false
   }
   let lastRevision = -1

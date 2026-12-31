@@ -1,3 +1,4 @@
+import { blockPoint } from './bounds.ts'
 import { abyss, rimApron, rimStart, rimLevel } from '../world/island.ts'
 import { fitting, ceiling, mounted } from './lighting/kit.ts'
 import { fitLight } from './lighting/fit.ts'
@@ -11,7 +12,12 @@ import { styled, type Style } from './materials.ts'
 import { lodge } from './lodge.ts'
 import {
   STOREY,
+  degrees,
+  turn,
+  rotateLayout,
   cover,
+  deckTile,
+  squareTile,
   pitched,
   pitchRise,
   triangle,
@@ -123,26 +129,36 @@ export function terrainTop(
   r: number,
   level: number,
   triangleRot?: number,
+  angle?: number,
 ) {
   let high = site.mine?.keel ? abyss : 0
   for (let i = -r; i <= r; i++)
     for (let j = -r; j <= r; j++) {
       if (triangleRot !== undefined && j < i) continue
-      const at = local({ x, y: level, z, rot: triangleRot ?? 0 }, i, 0, j)
+      const at = local({ x, y: level, z, rot: triangleRot ?? 0, angle }, i, 0, j)
       high = Math.max(high, site.sample(at.x, at.z, level))
     }
   return high
 }
-function nearestEdge(base: Part, target: XYZ) {
+// Preserve the legacy compass edge numbers within a rotated deck grid.
+function gridDelta(base: Part, target: XYZ) {
   const dx = target.x - base.x,
     dz = target.z - base.z
+  if (!base.angle) return { dx, dz }
+  const a = (base.angle * Math.PI) / 180,
+    c = Math.cos(a),
+    s = Math.sin(a)
+  return { dx: dx * c - dz * s, dz: dx * s + dz * c }
+}
+function nearestEdge(base: Part, target: XYZ) {
+  const { dx, dz } = gridDelta(base, target)
   return Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 3 : 1) : dz > 0 ? 2 : 0
 }
-function attachedRamp(site: Structures, top: XYZ, rot: number, finish: number) {
-  const start = local({ ...top, rot }, 0, 0, -4)
-  const p = local({ ...top, rot }, 0, 0, -2)
+function attachedRamp(site: Structures, top: XYZ, rot: number, finish: number, angle = 0) {
+  const start = local({ ...top, ...turn(rot * 90 + angle) }, 0, 0, -4)
+  const p = local({ ...top, ...turn(rot * 90 + angle) }, 0, 0, -2)
   const rise = clamp(top.y - site.sample(start.x, start.z, top.y) + 0.08, 0.1, 4)
-  return part('ramp', p.x, top.y - rise, p.z, rot, finish, rise)
+  return { ...part('ramp', p.x, top.y - rise, p.z, rot, finish, rise), ...turn(rot * 90 + angle) }
 }
 function needsRamp(site: Structures, ramp: Part) {
   // A rise at the far end can conceal a hollow right at the threshold.
@@ -170,18 +186,23 @@ export function proposal(
   if (fitting(k)) return fitLight(site, a, options, k)
   if (station(k) || facility(k)) return sitePlan(site, a, options, k)
   if (furnishing(k)) return arrange(site, a, options, k)
+  const base = k === 'cabin' || k === 'lodge' ? undefined : anchor
+  const angle = (base?.angle ?? 0) + (options.angle ?? 0)
   if (isRoom(k)) {
-    y = terrainTop(site, x, z, radius(k), a.y + 0.38) + 0.38 + offset
-    const items = furnished(k, { x, y, z }, rot, finish, options)
-    const landing = local({ x, y, z, rot }, k === 'retreat' ? 0 : -2, 0, -radius(k))
-    const ramp = attachedRamp(site, landing, rot, finish)
+    y = terrainTop(site, x, z, radius(k), a.y + 0.38, undefined, options.angle) + 0.38 + offset
+    const items = rotateLayout(
+      furnished(k, { x, y, z }, rot, finish, options),
+      { x, y, z },
+      options.angle ?? 0,
+    )
+    const landing = local({ x, y, z, rot, angle: options.angle }, k === 'retreat' ? 0 : -2, 0, -radius(k))
+    const ramp = attachedRamp(site, landing, rot, finish, options.angle)
     if (needsRamp(site, ramp)) items.push(styled(ramp, options))
     return { items, x, y, z, rot, label: roomTools.find(([tool]) => tool === k)![1] }
   }
-  const base = k === 'cabin' || k === 'lodge' ? undefined : anchor
   const half = radius(k)
   if (footing(k) || k === 'cabin' || k === 'lodge')
-    y = terrainTop(site, x, z, half, a.y + 0.38, k === 'triBase' ? q : undefined) + 0.38
+    y = terrainTop(site, x, z, half, a.y + 0.38, k === 'triBase' ? q : undefined, angle) + 0.38
   else if (k === 'raised') y += 0.32
   else if (slab(k) || cover(k)) y += 0.25
   else if (k === 'lamp') y += 3
@@ -255,7 +276,8 @@ export function proposal(
     } else if (slab(b)) {
       const side = nearestEdge(base, a),
         r = radius(b)
-      const along = (side % 2 ? a.z - base.z : a.x - base.x) * (side === 1 || side === 2 ? -1 : 1)
+      const { dx, dz } = gridDelta(base, a)
+      const along = (side % 2 ? dz : dx) * (side === 1 || side === 2 ? -1 : 1)
       const u = r === 6 ? clamp(Math.round(along / 4) * 4, -4, 4) : 0
       const socket = { ...base, rot: side }
       const point = local(socket, u, 0, -r)
@@ -271,8 +293,8 @@ export function proposal(
         x = base.x
         z = base.z
         if (k === 'corner') {
-          const east = a.x >= x,
-            north = a.z >= z
+          const east = dx >= 0,
+            north = dz >= 0
           q = (rot + (east ? (north ? 3 : 0) : north ? 2 : 1)) % 4
         } else if (triangle(k) && triangle(b)) q = (base.rot + rot + 2) % 4
         else if (k === 'diagonal' || k === 'curve') q = (base.rot + rot) % 4
@@ -314,7 +336,7 @@ export function proposal(
         x = center.x
         z = center.z
         if (k === 'ramp' && rot === 0) {
-          const ramp = attachedRamp(site, point, side, finish)
+          const ramp = attachedRamp(site, point, side, finish, angle)
           y = ramp.y
           rise = ramp.rise
           label = 'Access ramp'
@@ -330,8 +352,14 @@ export function proposal(
         q = (side + 2 + rot) % 4
         label = 'Inside edge'
       } else if (k === 'column' || k === 'beacon') {
-        x = base.x + Math.sign(a.x - base.x || 1) * (r - 0.24)
-        z = base.z + Math.sign(a.z - base.z || 1) * (r - 0.24)
+        const corner = local(
+          { ...base, rot: 0 },
+          Math.sign(dx || 1) * (r - 0.24),
+          0,
+          Math.sign(dz || 1) * (r - 0.24),
+        )
+        x = corner.x
+        z = corner.z
         rise = 3
         label = 'Corner'
         if (k === 'column' && (rot % 2 || a.y < base.y - 0.13)) {
@@ -346,13 +374,20 @@ export function proposal(
         y += b === 'ceiling' ? -0.09 : a.y < base.y - 0.1 ? (footing(b) || b === 'raised' ? -0.32 : -0.2) : 3
         label = 'Ceiling'
       } else if (cover(k)) {
-        x = base.x + clamp(Math.round((a.x - base.x) / 4) * 4, 2 - r, r - 2)
-        z = base.z + clamp(Math.round((a.z - base.z) / 4) * 4, 2 - r, r - 2)
+        const cell = local(
+          { ...base, rot: 0 },
+          clamp(Math.round(dx / 4) * 4, 2 - r, r - 2),
+          0,
+          clamp(Math.round(dz / 4) * 4, 2 - r, r - 2),
+        )
+        x = cell.x
+        z = cell.z
         y += STOREY
         label = 'Above deck'
       } else {
         const next = local(socket, u, 0, -r - half)
         if (triangle(k) || k === 'roundFloor') q = (side + rot) % 4
+        else if (squareTile(k)) q = (base.rot + rot) % 4
         x = next.x
         z = next.z
         label = 'Extend deck'
@@ -392,7 +427,7 @@ export function proposal(
         const side = Math.sign((a.x - base.x) * (u.x - base.x) + (a.z - base.z) * (u.z - base.z) || 1)
         q = (base.rot + rot) % 4
         const pivot = local(base, 2 * side, 0, 0)
-        const next = local({ ...pivot, rot: q }, 2 * side, 0, 0)
+        const next = local({ ...pivot, ...turn(q * 90 + angle) }, 2 * side, 0, 0)
         x = next.x
         z = next.z
         label = rot % 2 ? 'Corner joint' : 'Extend wall'
@@ -450,12 +485,14 @@ export function proposal(
     else z = side * (face + half)
     label = 'Elder bough'
   } else if (snap === 'Join' && (slab(k) || cover(k) || incline(k) || edge(k))) {
-    // Looking just outside a tile should still pick up its perimeter socket.
+    // Reach the centre of the next 4 m tile when aiming at bare ground.
+    // Keep the shorter capture distance for walls and other edge details.
     let closest: Part | undefined,
-      dist = 1.3
-    for (const e of site.near(x, z, 2)) {
+      dist = squareTile(k) ? 2.35 : 1.3
+    for (const e of site.near(a.x, a.z, dist)) {
       if (options.ignoring?.has(e.part.id) || !slab(e.part.kind) || Math.abs(e.part.y - a.y) > 4) continue
       const d = Math.min(...e.boxes.map((b) => distanceTo(b, a.x, a.z)))
+      if (d >= 1.3 && !deckTile(e.part.kind)) continue
       if (d < dist) {
         dist = d
         closest = e.part
@@ -471,7 +508,7 @@ export function proposal(
     let low = Infinity
     for (const u of [-0.64, 0, 0.64])
       for (const v of [-0.225, 0, 0.225]) {
-        const pt = local({ x, y, z, rot: q }, u, 0, v)
+        const pt = local({ x, y, z, ...turn(q * 90 + angle) }, u, 0, v)
         const span = site.mine.span(pt.x, a.rockCeiling - 1, pt.z)
         if (span.solid || Math.abs(span.ceiling - a.rockCeiling) > 1) low = -Infinity
         else low = Math.min(low, span.ceiling)
@@ -482,43 +519,63 @@ export function proposal(
   }
   y += offset
   if (k === 'lodge') {
-    const items = lodge({ x, y, z }, q, finish, options)
-    const approach = attachedRamp(site, local({ x, y, z, rot: q }, 0, 0, -6), q, finish)
+    const items = rotateLayout(lodge({ x, y, z }, q, finish, options), { x, y, z }, angle)
+    const approach = attachedRamp(
+      site,
+      local({ x, y, z, ...turn(q * 90 + angle) }, 0, 0, -6),
+      q,
+      finish,
+      angle,
+    )
     if (needsRamp(site, approach)) items.push(styled(approach, options))
     return { items, label: 'Lake house', x, y, z, rot: q }
   }
   if (k === 'cabin') {
     // A pad edge supplies an optional level walkway and matching access door.
     // Each element remains an ordinary part after this one history entry.
-    if (anchor?.kind === 'pad' && offset === 0) {
+    if (anchor?.kind === 'pad' && offset === 0 && !options.angle) {
       const side = nearestEdge(anchor, a)
       const socket = { ...anchor, rot: side }
       const center = local(socket, 0, 0, -14)
-      const items = cabin(center, q, finish)
+      const items = rotateLayout(cabin(center, q, finish), center, anchor.angle ?? 0)
       const toward = (side + 2) % 4
       if (q !== toward) {
-        const opening = local({ ...center, rot: q }, -2, 0, -4)
-        const ramp = attachedRamp(site, opening, q, finish)
+        const ramp = attachedRamp(
+          site,
+          local({ ...center, rot: q, angle: anchor.angle }, -2, 0, -4),
+          q,
+          finish,
+          anchor.angle,
+        )
         if (needsRamp(site, ramp)) items.push(ramp)
         const access = items.find((p) => wall(p.kind) && p.rot === toward && p.kind !== 'door')!
         access.kind = 'door'
       }
       for (const s of [-1, 1]) {
         const deck = local(socket, s * 2, 0, -8)
-        items.push(part('platform', deck.x, deck.y, deck.z, side, finish))
+        items.push({ ...part('platform', deck.x, deck.y, deck.z, side, finish), angle: anchor.angle })
         const rail = local(socket, s * 4, 0, -8)
-        items.push(part('rail', rail.x, rail.y, rail.z, (side + 1) % 4, finish))
+        items.push({ ...part('rail', rail.x, rail.y, rail.z, (side + 1) % 4, finish), angle: anchor.angle })
       }
       return { ...center, items: items.map((p) => styled(p, options)), label: 'Pad walkway', rot: q }
     }
     const center = { x, y, z }
-    const items = cabin(center, q, finish)
-    const opening = local({ ...center, rot: q }, -2, 0, -4)
-    const approach = attachedRamp(site, opening, q, finish)
+    const items = rotateLayout(cabin(center, q, finish), center, angle)
+    const opening = local({ ...center, rot: q, angle }, -2, 0, -4)
+    const approach = attachedRamp(site, opening, q, finish, angle)
     if (needsRamp(site, approach)) items.push(approach)
     return { items: items.map((p) => styled(p, options)), label: 'Survey cabin', x, y, z, rot: q }
   }
-  return { items: [styled(part(k, x, y, z, q, finish, rise), options)], label, x, y, z, rot: q, issue }
+  const heading = turn(q * 90 + angle)
+  return {
+    items: [styled({ ...part(k, x, y, z, q, finish, rise), ...heading }, options)],
+    label,
+    x,
+    y,
+    z,
+    ...heading,
+    issue,
+  }
 }
 
 function shaped(k: Tool) {
@@ -547,7 +604,7 @@ function conflict(p: Part, a: Block, q: Part, b: Block) {
     if (
       detail.kind === 'gable' &&
       pitched(host.kind) &&
-      detail.rot % 2 === host.rot % 2 &&
+      degrees(detail) % 180 === degrees(host) % 180 &&
       detail.rise === pitchRise(host.kind) &&
       Math.abs(detail.y - host.y + 0.2) < 0.01
     )
@@ -567,7 +624,7 @@ function conflict(p: Part, a: Block, q: Part, b: Block) {
     if (
       shaped(detail.kind) &&
       (edge(host.kind) || shaped(host.kind)) &&
-      (Math.abs(detail.x - host.x) >= 1.95 || Math.abs(detail.z - host.z) >= 1.95) &&
+      Math.hypot(detail.x - host.x, detail.z - host.z) >= 1.95 &&
       joint(detail, host)
     ) {
       // Two L-shaped panels can also share an entire wall.
@@ -581,9 +638,15 @@ function conflict(p: Part, a: Block, q: Part, b: Block) {
       return false
     }
   }
-  if (edge(p.kind) && edge(q.kind) && p.rot % 2 !== q.rot % 2) {
+  if (edge(p.kind) && edge(q.kind) && degrees(p) % 180 !== degrees(q) % 180) {
     // A corner is shared, but crossing the middle of another panel isn't.
-    return Math.abs(p.x - q.x) < 1.8 && Math.abs(p.z - q.z) < 1.8
+    for (const i of [-2, 2])
+      for (const j of [-2, 2]) {
+        const u = local(p, i, 0, 0),
+          v = local(q, j, 0, 0)
+        if (Math.hypot(u.x - v.x, u.z - v.z) < 0.25) return false
+      }
+    return true
   }
   if (
     edge(p.kind) !== edge(q.kind) &&
@@ -646,7 +709,15 @@ export function validate(
     if (footing(p.kind)) {
       if (bounds.some((b) => b.h > 36)) return 'Footings too deep'
       if (
-        terrainTop(site, p.x, p.z, radius(p.kind), p.y + 0.1, p.kind === 'triBase' ? p.rot : undefined) >
+        terrainTop(
+          site,
+          p.x,
+          p.z,
+          radius(p.kind),
+          p.y + 0.1,
+          p.kind === 'triBase' ? p.rot : undefined,
+          p.angle,
+        ) >
         p.y + 0.04
       )
         return 'Raise above the terrain'
@@ -657,15 +728,16 @@ export function validate(
       const r = radius(p.kind)
       for (let i = -r; i <= r; i++)
         for (let j = -r; j <= r; j++) {
-          if (site.sample(p.x + i, p.z + j, p.y + 0.1) > p.y - 0.025) return 'Clear or raise the deck'
+          const pt = local(p, i, 0, j)
+          if (site.sample(pt.x, pt.z, p.y + 0.1) > p.y - 0.025) return 'Clear or raise the deck'
         }
     }
     if (marking(p.kind)) {
       const b = bounds[0]
       for (const dx of [-0.499, 0, 0.499])
         for (const dz of [-0.499, 0, 0.499]) {
-          const x = b.x + dx * b.w,
-            z = b.z + dz * b.d
+          const size = b.axes ?? b,
+            { x, z } = blockPoint(b, dx * size.w, dz * size.d)
           if (
             !items.some(
               (v) =>
@@ -684,17 +756,24 @@ export function validate(
             return 'Keep the marking on a deck'
         }
     }
-    const nearby = site.near(p.x, p.z, 8)
+    // A diagonal bay deck can span nearly 20 m across the cell grid.
+    let reach = 8
+    for (const b of bounds) {
+      const radius = Math.max(Math.abs(b.x - p.x) + b.w / 2, Math.abs(b.z - p.z) + b.d / 2)
+      if (Math.abs(b.x) + b.w / 2 > HALF || Math.abs(b.z) + b.d / 2 > HALF) return 'Beyond region'
+      reach = Math.max(reach, radius)
+    }
+    const nearby = site.near(p.x, p.z, reach)
     for (const b of bounds) {
       for (const f of site.scenery(p.x, p.z, 8))
         if (f.boxes.some((other) => overlap(b, other))) return 'Landmark in footprint'
       if (site.mine?.columns.size || site.mine?.keel) {
-        const nx = Math.ceil(b.w),
-          nz = Math.ceil(b.d)
+        const size = b.axes ?? b,
+          nx = Math.ceil(size.w),
+          nz = Math.ceil(size.d)
         for (let i = 0; i <= nx; i++)
           for (let j = 0; j <= nz; j++) {
-            const x = b.x + b.w * (i / nx - 0.5),
-              z = b.z + b.d * (j / nz - 0.5)
+            const { x, z } = blockPoint(b, size.w * (i / nx - 0.5), size.d * (j / nz - 0.5))
             const low = b.y - b.h * 0.5
             if (!site.mine.keel && !site.mine.columns.has(column(x, z))) continue
             const space = site.mine.span(x, low + (ceiling(p.kind) ? 0.035 : 0.24), z)
@@ -733,9 +812,12 @@ export function replacement(old: Part, options: Options): Part | undefined {
     kind: k,
     ...(old.suspended && k !== old.kind ? { suspended: undefined } : {}),
     ...(old.blind && k !== old.kind ? { blind: undefined } : {}),
-    ...(old.angle && k !== old.kind ? { angle: undefined } : {}),
     ...(k === 'number' ? { digit: options.digit ?? 1 } : {}),
-    rot: mounted(k) || (furnishing(k) && stock[k].fit === 'wall') ? old.rot : (old.rot + options.rot) % 4,
+    ...(mounted(k) || (furnishing(k) && stock[k].fit === 'wall')
+      ? {}
+      : options.angle
+        ? turn(degrees(old) + degrees(options))
+        : { rot: (old.rot + options.rot) % 4 }),
     finish: options.finish,
     rise: k === 'stairs' && k !== old.kind ? STOREY : old.rise,
     active: k === old.kind ? old.active : fixture(k),

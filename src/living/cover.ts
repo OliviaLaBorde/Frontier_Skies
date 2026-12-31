@@ -1,6 +1,6 @@
 import type { Subsurface } from './subsurface.ts'
 import type { Structures } from '../build/structures.ts'
-import { slab, cover } from '../build/parts.ts'
+import { slab, cover, covers } from '../build/parts.ts'
 
 // 256² RGBA texture centred at the returned origin. R and G encode the
 // highest intercept in 1/32 m increments with a 128 m bias.
@@ -44,6 +44,7 @@ export function rainCover(
         z0 = (b.z - roof.z - b.d * 0.5 + 32) * 4
       for (let j = Math.max(0, Math.round(z0)); j < Math.min(256, Math.round(z0 + b.d * 4)); j++)
         for (let i = Math.max(0, Math.round(x0)); i < Math.min(256, Math.round(x0 + b.w * 4)); i++) {
+          if (b.axes && !covers(b, roof.x - 32 + (i + 0.5) / 4, roof.z - 32 + (j + 0.5) / 4)) continue
           const a = (i + 256 * j) * 4
           if (data[a] * 256 + data[a + 1] < h) {
             data[a] = h >> 8

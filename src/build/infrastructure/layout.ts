@@ -1,6 +1,6 @@
 import { abyss } from '../../world/island.ts'
 import { cutSocket } from '../../terraform/infrastructure.ts'
-import { part, local, slab, radius, type XYZ, type Part, type Kind } from '../parts.ts'
+import { turn, rotateLayout, part, local, slab, radius, type XYZ, type Part, type Kind } from '../parts.ts'
 import type { Structures } from '../structures.ts'
 import { styled, type Style } from '../materials.ts'
 import type { Aim, Options } from '../placement.ts'
@@ -76,7 +76,8 @@ export function sitePlan(site: Structures, a: Aim, opt: Options, k: Station | Fa
     z = snap(a.z),
     y = site.sample(x, z, a.y + 0.4),
     rot = opt.rot,
-    label = 'Site grid',
+    angle = opt.angle ?? 0,
+    label = opt.snap === 'Free' ? 'Free placement' : 'Site grid',
     issue: string | undefined
   const base = a.hit,
     join = opt.snap === 'Join' && base
@@ -88,7 +89,8 @@ export function sitePlan(site: Structures, a: Aim, opt: Options, k: Station | Fa
     x = pos.x
     y = pos.y
     z = pos.z
-    rot = r
+    rot = (r + opt.rot) % 4
+    angle = (p.angle ?? 0) + (opt.angle ?? 0)
     label = 'Connection'
   }
   const side = (p: Part) => {
@@ -109,24 +111,25 @@ export function sitePlan(site: Structures, a: Aim, opt: Options, k: Station | Fa
     let low = a.rockCeiling
     for (let u = -7; u <= 7; u += 1)
       for (let v = -19; v <= 7; v += 1) {
-        const pt = local({ x, y: 0, z, rot }, u, 0, v)
+        const pt = local({ x, y: 0, z, rot, angle }, u, 0, v)
         const roof = mine.span(pt.x, abyss, pt.z).ceiling
         if (Number.isFinite(roof)) low = Math.min(low, roof)
       }
     y = low - bayHeight - 3.5 + opt.offset
-    const items = stationLayout(k, { x, y, z }, rot, opt.finish, opt)
+    const items = rotateLayout(stationLayout(k, { x, y, z }, rot, opt.finish, opt), { x, y, z }, angle)
     for (const p of items) if (p.kind === 'bayDeck' || p.kind === 'apron') p.suspended = true
     const top = y + bayHeight + 0.46
     for (const u of [-6, 6])
       for (const v of [-6, 6]) {
-        const pt = local({ x, y: top, z, rot }, u, 0, v)
+        const pt = local({ x, y: top, z, rot, angle }, u, 0, v)
         let ceiling = Infinity
         for (const dx of [-0.16, 0.16])
           for (const dz of [-0.16, 0.16])
             ceiling = Math.min(ceiling, mine.span(pt.x + dx, abyss, pt.z + dz).ceiling)
         const rise = ceiling - top
         if (!Number.isFinite(rise) || rise < 0.6 || rise > 36) issue = 'Aim at a broader, flatter overhang'
-        else items.push(part('column', pt.x, top, pt.z, rot, opt.finish, rise))
+        else
+          items.push({ ...part('column', pt.x, top, pt.z, rot, opt.finish, rise), ...turn(rot * 90 + angle) })
       }
     return { x, y, z, rot, label: 'Suspended hangar · Roof anchors', items, issue }
   }
@@ -135,6 +138,7 @@ export function sitePlan(site: Structures, a: Aim, opt: Options, k: Station | Fa
     y = guide.y
     z = guide.z
     rot = (guide.rot + opt.rot) % 4
+    angle += guide.angle ?? 0
     label = 'Excavation centre'
   } else if (
     join &&
@@ -159,7 +163,7 @@ export function sitePlan(site: Structures, a: Aim, opt: Options, k: Station | Fa
       0,
       base.kind === 'bayDeck' ? 9 : base.kind === 'bayBack' || inBay ? 2.3 : door ? 2.18 : 4 * s,
       0,
-      (base.rot + rot) % 4,
+      base.rot,
     )
   } else if (
     join &&
@@ -193,10 +197,11 @@ export function sitePlan(site: Structures, a: Aim, opt: Options, k: Station | Fa
     )
   } else if (join && k === 'grateDeck' && slab(base.kind)) {
     const s = side(base)
-    at(base, 0, s * (radius(base.kind) + 2), 0, (base.rot + rot) % 4)
+    at(base, 0, s * (radius(base.kind) + 2), 0, base.rot)
   } else if (base && slab(base.kind)) {
     y = base.y
     label = 'Deck surface'
+    if (join) angle += base.angle ?? 0
     if (k === 'bayRoof') y += bayHeight + 0.46
     if (overhead(k)) y += k === 'duct' ? 3.4 : 3.25
   } else {
@@ -208,7 +213,7 @@ export function sitePlan(site: Structures, a: Aim, opt: Options, k: Station | Fa
         const size = k === 'hangar' || k === 'bayDeck' ? 7 : k === 'apron' ? 6 : 2
         for (let i = -size; i <= size; i += 2)
           for (let j = k === 'hangar' ? -19 : -size; j <= size; j += 2) {
-            const pt = local({ x, y, z, rot }, i, 0, j)
+            const pt = local({ x, y, z, rot, angle }, i, 0, j)
             y = Math.max(y, site.sample(pt.x, pt.z, a.y + 0.45))
           }
       }
@@ -220,10 +225,11 @@ export function sitePlan(site: Structures, a: Aim, opt: Options, k: Station | Fa
   const items = station(k)
     ? stationLayout(k, { x, y, z }, rot, opt.finish, opt)
     : [styled(part(k, x, y, z, rot, opt.finish), opt)]
+  rotateLayout(items, { x, y, z }, angle)
   if (k === 'number') {
     items[0].digit = opt.digit ?? 1
     label = 'Numeral ' + items[0].digit
   }
   if (k === 'hangar') label = guide ? 'Bay centred in cut' : 'Peregrine · 12 m opening'
-  return { x, y, z, rot, label, items, issue }
+  return { x, y, z, ...turn(rot * 90 + angle), label, items, issue }
 }

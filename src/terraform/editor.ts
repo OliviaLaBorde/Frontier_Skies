@@ -327,7 +327,7 @@ export function terraform(
       return true
     }
     if (mining() && c === 'KeyK') {
-      if (!e.repeat) rock.presetCut()
+      if (!e.repeat) rock.presetCut(e.shiftKey)
       return true
     }
     if (mining() && (c === 'BracketLeft' || c === 'BracketRight')) {

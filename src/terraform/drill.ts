@@ -51,9 +51,17 @@ export function drill(
     settings.depth = clamp(v, 0, Math.floor(settings.radius * 3) * 0.25)
   }
   let preset: Cut | undefined
+  let follow = false
   let guides: Stamp[] = []
-  function presetCut() {
+  function presetCut(toggle = false) {
     finish()
+    if (toggle) {
+      follow = !follow
+      if (preset) {
+        say(follow ? 'Cut along view heading' : 'Cut along compass axes')
+        return
+      }
+    }
     const next = cuts[preset ? (cuts.indexOf(preset) + 1) % cuts.length : 0]
     releaseLevel()
     preset = next
@@ -162,7 +170,7 @@ export function drill(
       if (mine.value(probe.x, probe.y, probe.z) >= 0) return
       stamp = { ...lastShape, point: along(point, frame.axis, 2 * l - 0.5) }
     } else if (preset) {
-      stamp = constructionCut(p, preset, fill)
+      stamp = constructionCut(p, preset, fill, follow)
       contact = stamp.point
     } else {
       const hit = mine.ray(p, p.yaw, p.pitch, 0)
@@ -262,7 +270,15 @@ export function drill(
     const text = hit
       ? hit.issue ||
         (preset
-          ? preset + ' · Centre X ' + Math.round(hit.stamp.point.x) + ' Z ' + Math.round(hit.stamp.point.z)
+          ? preset +
+            ' · ' +
+            ((Math.round((Math.atan2(hit.stamp.frame.axis.x, hit.stamp.frame.axis.z) * 180) / Math.PI) +
+              360) %
+              360) +
+            '° · Centre X ' +
+            Math.round(hit.stamp.point.x) +
+            ' Z ' +
+            Math.round(hit.stamp.point.z)
           : distance(p, hit.contact).toFixed(1) +
             ' m away　·　' +
             hit.stamp.point.y.toFixed(1) +
@@ -418,6 +434,9 @@ export function drill(
   return {
     settings,
     presetCut,
+    get follow() {
+      return follow
+    },
     get preset() {
       return preset
     },

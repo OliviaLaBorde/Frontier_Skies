@@ -1,3 +1,4 @@
+import { turn } from '../build/parts.ts'
 import { frame, profile, stampAt, type Stamp } from './refine.ts'
 import type { Mine } from './mine.ts'
 import type { Target } from './field.ts'
@@ -19,13 +20,14 @@ export function dimensions(cut: Cut) {
 }
 // Start one metre behind the pilot. A half-metre elevation grid and a
 // shared deck datum keep mixed bores and box passages on one walking plane.
-export function constructionCut(p: Target & { yaw: number }, cut: Cut, fill: boolean) {
+export function constructionCut(p: Target & { yaw: number }, cut: Cut, fill: boolean, follow = false) {
   const b = dimensions(cut)
-  const basis = frame((Math.round(p.yaw / (Math.PI / 2)) * Math.PI) / 2, 0)
+  const yaw = follow ? Math.round((p.yaw * 180) / Math.PI) : Math.round(p.yaw / (Math.PI / 2)) * 90
+  const basis = frame((yaw * Math.PI) / 180, 0)
   const floor = Math.round((p.y - 1.73) * 2) * 0.5
   const hit = {
-    x: Math.round(p.x) - 0.5 * basis.axis.x,
-    z: Math.round(p.z) - 0.5 * basis.axis.z,
+    x: (follow ? p.x : Math.round(p.x)) - 0.5 * basis.axis.x,
+    z: (follow ? p.z : Math.round(p.z)) - 0.5 * basis.axis.z,
     y: floor + (cut === 'Bore' ? boreCentre + foundationLift : 1.73),
   }
   const stamp = stampAt(hit, b, basis)
@@ -60,7 +62,7 @@ export function cutSocket(mine: Mine | undefined, hit: Target, tool: string) {
         x,
         z,
         y: bottom + foundationLift + (cut === 'Bore' ? boreRadius - boreCentre - foundationLift : 0),
-        rot: (4 + Math.round((Math.atan2(frame.axis.x, frame.axis.z) * 2) / Math.PI)) % 4,
+        ...turn((Math.atan2(frame.axis.x, frame.axis.z) * 180) / Math.PI),
       }
     }
   }

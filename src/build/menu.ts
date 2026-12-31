@@ -50,7 +50,7 @@ export function constructionMenu(
         <button id="plan-save">Save blueprint</button>
         <h3>In the field</h3>
         <p>Use <b>V</b> to add or remove a piece. <b>Shift V</b> adds the connected structure and contents. <b>Ctrl S</b> opens this panel.</p>
-        <p>Select a card to preview. <b>R</b> rotates, <b>±</b> adjusts height and <b>Enter</b> builds. <b>Esc</b> cancels.</p>
+        <p>Select a card to preview. <b>R</b> turns 90°, <b>[ ]</b> turns 15° (Shift for 1°), <b>±</b> adjusts height and <b>Enter</b> builds. <b>Esc</b> cancels.</p>
         <p>Copies get independent circuits. Blueprints stay in this browser across world seeds.</p></div>
       </div>
       <div id="kitbody">

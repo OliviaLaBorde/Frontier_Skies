@@ -1,6 +1,6 @@
 import { openStorage } from '../worlds/database.ts'
 import { validLight } from './lighting/kit.ts'
-import { catalogue, freeTurn, fixture, type Part } from './parts.ts'
+import { catalogue, fixture, type Part } from './parts.ts'
 import { station } from './infrastructure/kit.ts'
 import { isRoom } from './furniture/inventory.ts'
 import { validStyle } from './materials.ts'
@@ -69,8 +69,7 @@ export function valid(item: Part) {
     typeof item.active === 'boolean' &&
     item.rise > 0 &&
     item.rise <= 36 &&
-    (item.angle === undefined ||
-      (freeTurn(item.kind) && Number.isInteger(item.angle) && item.angle >= 0 && item.angle < 90)) &&
+    (item.angle === undefined || (Number.isInteger(item.angle) && item.angle >= 0 && item.angle < 90)) &&
     (item.suspended === undefined ||
       (item.suspended === true && (item.kind === 'bayDeck' || item.kind === 'apron'))) &&
     (item.blind === undefined || (item.kind === 'shutters' && [0.25, 0.5, 0.75].includes(item.blind))) &&

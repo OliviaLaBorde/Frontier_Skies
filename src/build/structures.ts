@@ -1,7 +1,9 @@
+import { blockPoint, coordinates } from './bounds.ts'
 import { marking } from './infrastructure/kit.ts'
 import { mines, topSurface, type Mine } from '../terraform/mine.ts'
 import {
   blocks,
+  degrees,
   covers,
   distanceTo,
   incline,
@@ -58,7 +60,7 @@ export class Structures {
       .filter(
         (p) => slab(p.kind) || incline(p.kind) || pitched(p.kind) || p.kind === 'eave' || p.kind === 'slope',
       )
-      .map((p) => [p.id, p.kind, p.x, p.y, p.z, p.rot, p.active].join(':'))
+      .map((p) => [p.id, p.kind, p.x, p.y, p.z, degrees(p), p.active].join(':'))
       .join(',')
     if (this.cover !== cover) {
       this.cover = cover
@@ -110,7 +112,7 @@ export class Structures {
   ladder(p: XYZ & { yaw: number }, feet: number, dir: number, held: boolean) {
     for (const { part: d } of this.near(p.x, p.z, 1)) {
       if (d.kind !== 'ladder' || feet < d.y - 0.3 || feet > d.y + d.rise + 0.18) continue
-      const a = (d.rot * Math.PI) / 2,
+      const a = (degrees(d) * Math.PI) / 180,
         c = Math.cos(a),
         s = Math.sin(a)
       const across = (p.x - d.x) * c - (p.z - d.z) * s,
@@ -161,17 +163,21 @@ export class Structures {
           p.vy = 0
           continue
         }
-        const x = p.x - clamp(p.x, b.x - b.w / 2, b.x + b.w / 2)
-        const z = p.z - clamp(p.z, b.z - b.d / 2, b.z + b.d / 2)
+        const q = coordinates(b, p.x, p.z),
+          size = b.axes ?? b
+        const x = q.x - clamp(q.x, -size.w / 2, size.w / 2)
+        const z = q.z - clamp(q.z, -size.d / 2, size.d / 2)
         const dist = Math.hypot(x, z)
-        if (dist > 0 && dist < radius) {
-          p.x += x * (radius / dist - 1)
-          p.z += z * (radius / dist - 1)
-        } else if (dist === 0) {
-          if (b.w / 2 - Math.abs(p.x - b.x) < b.d / 2 - Math.abs(p.z - b.z))
-            p.x = b.x + Math.sign(p.x - b.x || 1) * (b.w / 2 + radius)
-          else p.z = b.z + Math.sign(p.z - b.z || 1) * (b.d / 2 + radius)
-        }
+        if (dist >= radius) continue
+        if (dist > 0) {
+          q.x += x * (radius / dist - 1)
+          q.z += z * (radius / dist - 1)
+        } else if (size.w / 2 - Math.abs(q.x) < size.d / 2 - Math.abs(q.z))
+          q.x = Math.sign(q.x || 1) * (size.w / 2 + radius)
+        else q.z = Math.sign(q.z || 1) * (size.d / 2 + radius)
+        const corrected = blockPoint(b, q.x, q.z)
+        p.x = corrected.x
+        p.z = corrected.z
       }
     for (const { boxes } of nearby)
       for (const b of boxes) {

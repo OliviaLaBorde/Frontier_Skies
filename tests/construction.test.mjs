@@ -10,7 +10,18 @@ import { DEFAULT_SEED, APRON } from '../src/world/field.ts'
 import { Explorer, DT } from '../src/sim/explorer.ts'
 import { Aircraft, PEREGRINE } from '../src/flight/aircraft.ts'
 import { flightBody } from '../src/flight/body.ts'
-import { blocks, part, catalogue, STOREY, local } from '../src/build/parts.ts'
+import {
+  blocks,
+  part,
+  catalogue,
+  STOREY,
+  local,
+  turn,
+  degrees,
+  covers,
+  overlap,
+  rayBox,
+} from '../src/build/parts.ts'
 import { aim, proposal, replacement, validate, validateToggle } from '../src/build/placement.ts'
 import { Project, valid } from '../src/build/project.ts'
 
@@ -55,6 +66,24 @@ test('every catalogue item has bounded collision volumes on all quarter turns', 
       }
     }
 })
+test('all catalogue tools can be previewed against the same site at an oblique heading', () => {
+  const { site, y, p } = setup()
+  for (const [tool] of catalogue) {
+    const hit = marking(tool) ? { ...part('pad', x, y + 1, z), angle: 37, id: 'pad' } : undefined
+    site.set(hit ? [hit] : [])
+    const a = { x, y: hit?.y ?? y, z, hit, distance: 10 }
+    const opts = { ...options(tool, 1), angle: hit ? undefined : 37 }
+    const { items } = proposal(site, a, opts)
+    assert.equal(validate(items, p, craft), '', tool)
+    for (const o of items) {
+      assert.ok(valid({ ...o, id: 'test' }), tool + ' ' + o.kind)
+      for (const b of blocks(o, site.sample)) {
+        assert.ok([b.x, b.y, b.z, b.w, b.h, b.d].every(Number.isFinite), tool)
+        assert.equal(!!b.axes, !!o.angle, tool)
+      }
+    }
+  }
+})
 test('aim acquires the correct slab and terrain, connects edge, corners and adjacent tiles', () => {
   const { site, y, p, build, project } = setup()
   const hit = aim(site, { x, y: y + 6, z }, 0, Math.PI / 2)
@@ -96,6 +125,60 @@ test('cabins have walkable access ramps, solid glazing and working doors in all 
     walk(1.5, 'KeyW')
     assert.ok(along() < 7.8 && along() > 7.4, 'window stops pilot')
   }
+})
+test('freeform grids carry through sockets, replacement and closed/open door collision', () => {
+  for (const heading of [1, 37, 89, 127, 217, 307, 359]) {
+    const { site, p, build, project, y, stand, walk } = setup()
+    const base = { ...part('foundation', x, y + 2, z), ...turn(heading) }
+    build(base)
+    const hit = project.parts[0]
+    const a = { ...local(hit, 0, 0, -1.8), hit, distance: 3 }
+    const join = (k) => proposal(site, a, options(k)).items[0]
+    const floor = join('floor'),
+      door = join('door')
+    assert.equal(degrees(floor), heading)
+    // Looking at bare ground in the middle of the next tile should give
+    // the same socket as aiming directly at the existing edge.
+    const next = local(hit, 0, -2, -4)
+    const groundAim = { ...next, distance: 5 }
+    const adjacent = proposal(site, groundAim, options('floor'))
+    assert.deepEqual(adjacent.items[0], floor)
+    const free = proposal(site, groundAim, { ...options('floor'), snap: 'Free' })
+    assert.equal(free.label, 'Free placement')
+    assert.equal(degrees(door), heading)
+    for (const [o, d] of [
+      [floor, -4],
+      [door, -2],
+    ]) {
+      const pos = local(hit, 0, 0, d)
+      assert.ok(Math.hypot(pos.x - o.x, pos.z - o.z) < 1e-7)
+      assert.equal(validate([o], p, craft), '')
+      build(o)
+    }
+    const saved = JSON.parse(JSON.stringify(project.parts))
+    assert.ok(saved.every(valid))
+    assert.equal(degrees(replacement(door, options('window'))), heading)
+    const panel = project.parts[2],
+      start = local(hit, 0, 0, -3.6)
+    stand(start.x, start.y, start.z, (heading * Math.PI) / 180)
+    walk(0.8, 'KeyW')
+    const distance = () => Math.hypot(p.x - door.x, p.z - door.z)
+    assert.ok(distance() > 0.31 && distance() < 0.61, 'door stops at ' + heading)
+    project.edit([panel], [{ ...panel, active: true }])
+    walk(0.7, 'KeyW')
+    assert.ok(distance() > 1 && Math.abs(p.y - 1.73 - hit.y) < 0.01)
+  }
+})
+test('rotated footprints reject crossing walls but leave the empty corners clear', () => {
+  const wall = { ...part('wall', x, 52, z), ...turn(37) }
+  const box = (p) => blocks(p, () => 50)[0]
+  const other = { ...wall, ...local(wall, 0, 0, 0.54) }
+  const b = box(wall)
+  assert.ok(!overlap(b, box(other)))
+  assert.ok(overlap(b, box({ ...wall, ...turn(127) })))
+  assert.ok(!covers(b, other.x, other.z))
+  assert.equal(rayBox({ ...other, y: b.y + 3 }, { x: 0, y: -1, z: 0 }, b), Infinity)
+  assert.ok(rayBox({ ...wall, y: b.y + 3 }, { x: 0, y: -1, z: 0 }, b) < 3)
 })
 test('walk up and down stairs to an upper deck and fall after removal', () => {
   const { stand, build, y, p, walk, project } = setup()
@@ -702,6 +785,27 @@ test('cut presets share the walking plane and camera boom stays inside rock and 
   assert.ok(Math.abs(bay.y - bore.y) < 0.05)
 })
 
+test('view-aligned Bore creates an angled Join guide that follows undo and redo', () => {
+  const field = new Float32Array(heights.length).fill(88)
+  const mine = new Mine(field)
+  mines.set(field, mine)
+  const p = new Explorer(field)
+  const start = { x: x + 0.13, y: 51.73, z: z - 0.21, yaw: (127.2 * Math.PI) / 180 }
+  const stamp = constructionCut(start, 'Bore', false, true)
+  refine(mine, stamp)
+  mine.finish()
+  recordCuts(mine, 'Bore', [stamp])
+  const target = { ...local({ ...start, ...turn(127) }, 0, 0, 3), y: 49, distance: 4 }
+  const guide = () => cutSocket(mine, target, 'tube')
+  assert.equal(degrees(guide()), 127)
+  mine.reverse(false, () => true)
+  assert.equal(guide(), undefined)
+  mine.reverse(true, () => true)
+  const tube = proposal(p.structures, target, options('tube'))
+  assert.ok(Math.hypot(target.x - tube.x, target.z - tube.z) < 1e-6)
+  assert.equal(degrees(tube.items[0]), 127)
+  assert.equal(validate(tube.items, p, craft), '')
+})
 test('assembly members validate against neighbours and leave the Peregrine lane clear', () => {
   for (const name of ['hangar', 'passage', 'tube', 'shaftKit']) {
     const { site, p, y, build, project } = setup()

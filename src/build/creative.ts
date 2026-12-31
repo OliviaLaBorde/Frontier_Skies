@@ -1,4 +1,5 @@
 import {
+  turn,
   blocks,
   degrees,
   footing,
@@ -36,10 +37,7 @@ export function connected(site: Structures, first: Part) {
   return group
 }
 
-export function turn(deg: number) {
-  const n = ((deg % 360) + 360) % 360
-  return { rot: Math.floor(n / 90), angle: n % 90 || undefined }
-}
+export { turn }
 
 function remap(parts: Part[], ids: Map<string, string>) {
   return parts.map((p) => ({
@@ -121,7 +119,7 @@ export function candidate(
     let y = a.y
     const decks = placed.filter(base)
     if (decks.length) {
-      y = 0
+      y = -Infinity
       for (const p of decks) {
         const top = terrainTop(
           site,
@@ -130,6 +128,7 @@ export function candidate(
           radius(p.kind),
           a.y + 0.38,
           p.kind === 'triBase' ? p.rot : undefined,
+          p.angle,
         )
         y = Math.max(y, top + 0.38 - p.y)
       }
@@ -139,8 +138,17 @@ export function candidate(
     return { x, y, z, items: placed, rot: opt.rot, label, issue: undefined }
   }
   const original = transfer?.items[0]
+  // A single moved or copied wall should follow its new socket exactly.
+  // On open terrain and in Free/Grid it keeps its original heading.
+  const follow =
+    original && opt.snap === 'Join' && a.hit && !furnishing(original.kind) && !fitting(original.kind)
   const options = original
-    ? { ...opt, ...turn(degrees(original) + degrees(opt)), tool: original.kind, ignoring: transfer?.ignore }
+    ? {
+        ...opt,
+        ...turn((follow ? 0 : degrees(original)) + degrees(opt)),
+        tool: original.kind,
+        ignoring: transfer?.ignore,
+      }
     : opt
   // Nudge in the support's plane before clamping small pieces to a surface.
   const onSurface = (dx || dz) && (fitting(options.tool) || furnishing(options.tool))
@@ -164,7 +172,7 @@ export function candidate(
 }
 
 export function canTurn(opt: Options, transfer?: Transfer) {
-  return transfer ? transfer.items.every((p) => freeTurn(p.kind)) : freeTurn(opt.tool)
+  return transfer ? transfer.items.length > 1 || freeTurn(transfer.items[0].kind) : freeTurn(opt.tool)
 }
 
 export function footprint(parts: Part[]) {

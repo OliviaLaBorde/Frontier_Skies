@@ -157,6 +157,14 @@ test('lamp depth covers six directions, nearest wall wins, windows and doors tra
     const site = setup({ ...make(kind, kind, 0, 0, 2), active: open })
     raster(origin, blockers(site, origin), depth, planes)
     assert.equal(sample(4) === 65535, clear, kind)
+    const tilted = setup({ ...make(kind, kind, 0, 0, 2), angle: 37, active: open })
+    raster(origin, blockers(tilted, origin), depth, planes)
+    assert.equal(sample(4) === 65535, clear, kind + ' at 37°')
+    if (!clear) {
+      const i = 4 * ((atlasWidth * resolution) / 2 + 4 * resolution + resolution / 2)
+      assert.ok(planes[i + 3] < 255)
+      assert.ok(sample(4) > 1750 && sample(4) < 2100)
+    }
   }
 })
 

@@ -48,8 +48,10 @@ void main(){
   float broad=noise2(uv*.011)+.47*noise2(uv*.038)+.31*noise2(uv*.088);
   float fine=noise2(uv*1.2)*.36+noise2(uv*.29)*.64;
   float detail=(broad-.89)*.36+(fine-.5)*.29;
-  vec3 rock=cliff(pos*vec3(.042,.064,.042),w);
-  rock*=.55+cliff(pos*.25,w)*1.2;
+  // Fine grain colours the stone. Differentiating it as height makes
+  // individual texels flash in glancing light as the camera moves.
+  vec3 outcrop=cliff(pos*vec3(.042,.064,.042),w);
+  vec3 rock=outcrop*(.55+cliff(pos*.25,w)*1.2);
   vec3 plates=cliff(pos*vec3(.006,.009,.006)+.3,w);
   rock*=.56+plates*1.13;
   rock=mix(rock,vec3(dot(rock,vec3(.32,.52,.16))),.57)*vec3(.785,.833,.905);
@@ -94,7 +96,7 @@ void main(){
   // as soon as the footprint covers more than a few centimetres.
   float face=smoothstep(.097,.31,steep+upland*.057);
   float fold=noise2(vec2(dot(uv,vec2(.016,-.012)),h*.027)+drift*.23);
-  float layer=dot(pos,vec3(.046,.231,-.085))+broad*1.77+plates.g*.87+fold*3.87+rock.g*.24;
+  float layer=dot(pos,vec3(.046,.231,-.085))+broad*1.77+plates.g*.87+fold*3.87+outcrop.g*.24;
   float fault=abs(fract(layer)-.5);
   float fracture=smoothstep(.41,.78,fold*.56+plates.g*.48+fine*.15);
   float seamFade=fracture*(1.-smoothstep(.035,.27,fwidth(layer)));
@@ -103,7 +105,7 @@ void main(){
   vec3 stone=rock*mix(vec3(.82,.88,.97),vec3(1.14,1.08,.99),
     smoothstep(.28,.79,fold*.32+plates.g*.62+.19*noise2(vec2(layer*.59,3.8*plates.g))));
   stone*=1.-.24*fissure+.08*shelf;
-  float layerBump=rock.g*.19+plates.g*.15-.03*fracture*(1.-smoothstep(.008,.11,fault));
+  float layerBump=outcrop.g*.038+plates.g*.095-.02*fracture*(1.-smoothstep(.008,.11,fault));
   #ifdef AETHER
   float opal,joint;
   vec3 bedrock=strata(pos,rock,opal,joint);
@@ -117,7 +119,9 @@ void main(){
   vec3 txRock=cross(terrainDy,n),tyRock=cross(n,terrainDx);
   float area=dot(terrainDx,txRock);
   vec3 reliefGradient=txRock*dFdx(layerBump)+tyRock*dFdy(layerBump);
-  vec3 ledgeNormal=normalize(n-sign(area)*reliefGradient/max(.000004,abs(area)));
+  // Softly limit normal deflection at steep seams and grazing angles.
+  vec3 tilt=sign(area)*reliefGradient/max(.000004,abs(area));
+  vec3 ledgeNormal=normalize(n-tilt*inversesqrt(1.+9.*dot(tilt,tilt)));
   // Concave pockets at the base of exposed rock collect loose gravel.
   float scree=(1.-smoothstep(.61,.79,surface.b+detail*.23))*smoothstep(56.,179.,h)
     *(1.-smoothstep(.14,.29,steep))*inside;

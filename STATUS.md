@@ -1,6 +1,20 @@
+# Stage 5D.1 · Freeform construction
+
+**Review checkpoint.** Stage 5D approved and committed locally as `e1bd98e`. Stage 5D.1 is uncommitted. Nothing pushed or deployed. Wait for approval before 5E.
+
+- [Play locally](http://127.0.0.1:5173/) · [Cave controls](README.md#freeform-construction-in-a-cave) · [Pinned foundation](screenshots/stage5d1/pin.jpg) · [Room](screenshots/stage5d1/cavern.jpg) · [Landed](screenshots/stage5d1/parked.jpg) · [Passage](screenshots/stage5d1/tube.jpg).
+- Press **B**, cycle **G** to Free, then **Z** to pin. **Shift + R** matches your heading in Free or Grid. **R** turns 90°, brackets turn 15°, Shift with brackets turns 1°. Arrow keys move 5 cm or 1 cm with Shift. Return to Join to continue along the new axes. In **8 → K** construction cuts, **Shift + K** switches between cardinal and view heading.
+- Angled collision boxes follow the visible structure for picking, walking, inspection flight, Havok, fit checks and lighting. Existing world and field kit formats are retained. New builds with angled structural parts should stay on this version or later.
+- **Floor follow-up.** Keeping Floor selected used to stack the Free heading and height on top of the Join socket. The browser regression places a lifted 37° floor, switches straight to Join and completes a level 2 × 2 set from edges and bare ground. Free remains independent.
+- **Rock shading.** Fine grain now colours exposed rock without driving the surface normal. Broader stone detail, bands and fractures still catch light, with a soft limit on extreme slopes. [Before](screenshots/stage5d1/stone-before.jpg) · [After](screenshots/stage5d1/stone-after.jpg) in the Glasslands at (−507, 265, −1670), facing west at 16:22. The separate deep cave relief and luminous paint are unchanged.
+- Scripted Chrome 159 runs used fresh Kestrel Basin worlds, seed 71403. Both renderers excavated a 37° hangar, joined passages and doors, tested gate operation, flew in, landed and exited. The pilot walked through connected sections after reload. No personal worlds were opened.
+- **Short approach sample** on GTX 1660 Ti, 1600 × 900, 120 headless animation frames after reload. WebGPU averaged 55.1 FPS (18.16 ms mean, 19.2 ms p95), WebGL 2 averaged 60.4 FPS (16.55 ms mean, 17.7 ms p95). These are single-route observations with scripted positions, separate from the matched 5D benchmark.
+- **Verification.** All 176 Node tests, TypeScript, production and Pages builds passed. Local Pages preview verified workers and named saves on WebGPU and WebGL 2. WebGPU checks covered pinned nudges, matching the view, a closed and open door, undo/redo, reload, a [standalone Bore guide](screenshots/stage5d1/bore-guide.jpg), creative editing and fixture controls. At 37° a sampled floor patch had the same mean brightness with the lamp off and with the door closed (17.1), increasing to 104.5 when opened.
+- **Limits.** Rotation is horizontal. Level cuts retain half-metre floor spacing. Guides expire with the excavation undo record or reload. Built sockets persist. Terrain protection still requires clearance, so cut the space before installing a liner. Curved surfaces and ramps retain segmented collision. Wall art and mounted fixtures follow their host. Brackets on individual number markings still choose the digit.
+
 # Stage 5D · Construction, objects and lighting
 
-**Ready for review.** Stage 5C committed locally as `0e16162`. The Stage 5D changes remain uncommitted. No push or deployment. Stop here for approval before 5E.
+**Approved.** Committed locally as `e1bd98e` after Stage 5C (`0e16162`).
 
 - [Launch locally](http://127.0.0.1:5173/) and use **B** to build, **I** to inspect lighting, **E** on foot to toggle doors or switches, **F** to look around and **F3** to compare workload. Try turning away from an excavation entrance and back again. Controls, save formats, light selection distances and graphics budgets are unchanged.
 - Static building surfaces, operable panels and repeated furnishings share local batches. Opening a slider no longer regenerates the room. Excavation visibility, directional shadow culling, static fixture shadow reuse and lighting shader shortcuts reduce concealed work. Edits and undo still operate on individual pieces.

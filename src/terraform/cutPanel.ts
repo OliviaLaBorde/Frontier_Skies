@@ -139,11 +139,17 @@ export function display(rock: Drill, fill: boolean) {
         : 'Right click for ' + (b.name === 'Smooth' ? 'Polish' : 'Smooth'))
   return {
     scale,
-    guide: rock.preset ? 'K Next cut · From feet\nG Manual · R Reverse' : guide,
+    guide: rock.preset
+      ? 'K Next · Shift K ' + (rock.follow ? 'Cardinal' : 'Follow view') + '\nG Manual · R Reverse'
+      : guide,
     grid: flat
       ? (rock.pinned ? 'Pinned' : b.align) + '  ' + (b.offset > 0 ? '+' : '') + b.offset.toFixed(1) + ' m'
       : shape
-        ? b.align
+        ? rock.preset
+          ? rock.follow
+            ? 'Heading'
+            : 'Cardinal'
+          : b.align
         : 'Rock',
     name: (fill ? 'Fill · ' : '') + (rock.preset ?? b.name),
     tips:

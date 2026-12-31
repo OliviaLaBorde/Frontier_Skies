@@ -66,7 +66,9 @@ async function run(gl) {
   const fit = () => page.locator('#fit').textContent()
 
   const url =
-    vite.resolvedUrls.local[0] + '?world=kestrel&seed=71403&hour=22&day=0&weather=Clear' + (gl ? '&renderer=webgl' : '')
+    vite.resolvedUrls.local[0] +
+    '?world=kestrel&seed=71403&hour=22&day=0&weather=Clear' +
+    (gl ? '&renderer=webgl' : '')
   async function enter() {
     await page.goto(url)
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 60000 })
@@ -360,20 +362,20 @@ async function run(gl) {
     }, original)
     // Isolate a single downlight on one side of a door. Sample the exact
     // same patch of decking across the threshold in all three conditions.
-    await bay(0, 1.7, -4, 0, Math.atan2(1.7, 3.1))
-    const probe = async (active, open) => {
+    const probe = async (active, open, angle) => {
       await page.evaluate(
-        async ({ deck, active, open }) => {
-          const { part } = await import('/src/build/parts.ts')
-          const door = part('door', deck.x, deck.y, deck.z)
-          const bulb = part('lamp', deck.x, deck.y + 2.8, deck.z + 1.65)
+        async ({ deck, active, open, angle }) => {
+          const { part, local } = await import('/src/build/parts.ts')
+          const door = { ...part('door', deck.x, deck.y, deck.z), angle }
+          const at = local(door, 0, 2.8, 1.65)
+          const bulb = { ...part('lamp', at.x, at.y, at.z), angle }
           window.project.edit(
             window.project.parts,
             [deck, { ...door, active: open }, { ...bulb, active }],
             false,
           )
         },
-        { deck, active, open },
+        { deck, active, open, angle },
       )
       await wait(680)
       const png = await page.screenshot({ clip: { x: 755, y: 435, width: 90, height: 30 } })
@@ -385,11 +387,15 @@ async function run(gl) {
         return pixels.reduce((s, c, i) => s + (i % 4 === 3 ? 0 : c), 0) / (img.width * img.height * 3)
       }, Array.from(png))
     }
-    const dark = await probe(false, false),
-      closed = await probe(true, false),
-      open = await probe(true, true)
-    console.log('threshold', { dark, closed, open })
-    assert.ok(Math.abs(closed - dark) < 3 && open - closed > 10)
+    for (const angle of [0, 37]) {
+      const yaw = (angle * Math.PI) / 180
+      await bay(-4 * Math.sin(yaw), 1.7, -4 * Math.cos(yaw), yaw, Math.atan2(1.7, 3.1))
+      const dark = await probe(false, false, angle),
+        closed = await probe(true, false, angle),
+        open = await probe(true, true, angle)
+      console.log('threshold', { angle, dark, closed, open })
+      assert.ok(Math.abs(closed - dark) < 3 && open - closed > 10)
+    }
     assert.deepEqual(errors, [])
   } catch (e) {
     console.log(await fit(), await page.locator('#measure').textContent())

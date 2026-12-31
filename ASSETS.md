@@ -1,5 +1,9 @@
 # Assets and licensing
 
+## Stage 5D.1
+
+`screenshots/stage5d1/` contains local Chrome gameplay captures from Kestrel Basin and the Glasslands rock comparison from Aether Rift, both seed 71403. The structures use the existing game models, materials and lettering. No additional external assets or dependencies.
+
 ## Stage 5D
 
 The images in `screenshots/stage5d/` are local game captures of the Kestrel Basin retreat, hangar, synthetic outpost and excavation, and the existing Seven Lights paint fixture on Aether Rift. Repeated items use the original construction models and materials. No new third-party assets or dependencies.

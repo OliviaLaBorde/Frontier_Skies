@@ -1,3 +1,4 @@
+import { intersects } from '../build/bounds.ts'
 import { rimStart, rimApron } from '../world/island.ts'
 import type { Explorer } from '../sim/explorer.ts'
 import type { Aircraft } from '../flight/aircraft.ts'
@@ -52,6 +53,12 @@ export function protect(p: Explorer, craft: Aircraft, b: Bounds, change?: Change
     if (hits(f.x, f.z, 21) || (f.sample && hits(f.sample.x, f.sample.z, 4))) return 'Protected landmark'
   for (const f of p.structures.near(x, z, r))
     for (const box of f.boxes)
-      if (hits(box.x, box.z, box.w * 0.5 + 1, box.d * 0.5 + 1)) return 'Move clear of the outpost'
+      if (hits(box.x, box.z, box.w * 0.5 + 1, box.d * 0.5 + 1)) {
+        if (
+          !box.axes ||
+          intersects(box, { x, z, y: box.y, w: b.x1 - b.x0 + 2, d: b.z1 - b.z0 + 2, h: 1 }, -1e-6)
+        )
+          return 'Move clear of the outpost'
+      }
   return ''
 }

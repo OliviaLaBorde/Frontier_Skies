@@ -1,4 +1,6 @@
-import { fittings, fitting, emits, ceiling, size, type Settings } from './lighting/kit.ts'
+import { rectangle } from './bounds.ts'
+export { covers, distanceTo, overlap, rayBox } from './bounds.ts'
+import { fittings, fitting, emits, ceiling, size, mounted, type Settings } from './lighting/kit.ts'
 import type { Style } from './materials.ts'
 import { profile } from './profiles.ts'
 import { props, roomTools, furnishing, stock, type Room } from './furniture/inventory.ts'
@@ -91,7 +93,12 @@ export type Part = XYZ &
     support?: string
     digit?: number
   }
-export type Block = XYZ & { w: number; h: number; d: number }
+export type Block = XYZ & {
+  w: number
+  h: number
+  d: number
+  axes?: { c: number; s: number; w: number; d: number; rad: number }
+}
 export const STOREY = 3.2
 export const finishes = ['Ember', 'Glacier', 'Ochre', 'Juniper']
 export const colors = [0xeb5824, 0x56bfda, 0xffb62c, 0x52b096]
@@ -137,6 +144,10 @@ export const pitchRise = (k: Tool) => (k === 'alpine' ? 2 : 1)
 export const roof = (k: Tool) => ['roof', 'glassRoof', 'skylight'].includes(k)
 export const cover = (k: Tool) => roof(k) || pitched(k) || k === 'slope'
 export const triangle = (k: Tool) => k === 'triBase' || k === 'triFloor'
+// Horizontal tiles which extend edge to edge, unlike caps and raised inserts.
+export const squareTile = (k: Tool) => k === 'floor' || k === 'platform' || k === 'foundation'
+export const deckTile = (k: Tool) =>
+  squareTile(k) || k === 'pad' || k === 'roundFloor' || triangle(k) || k === 'grateDeck' || k === 'hatch'
 export const slab = (k: Tool) =>
   roof(k) ||
   triangle(k) ||
@@ -185,12 +196,13 @@ export const family = (k: Tool) =>
               : k
 export const east = [1, 0, -1, 0],
   north = [0, 1, 0, -1]
-type Orientation = { rot: number; angle?: number }
+export type Orientation = { rot: number; angle?: number }
+export function turn(deg: number) {
+  const n = ((Math.round(deg) % 360) + 360) % 360
+  return { rot: Math.floor(n / 90), angle: n % 90 || undefined }
+}
 export function freeTurn(k: Tool) {
-  return (
-    (furnishing(k) && stock[k].fit !== 'wall') ||
-    ['deskLamp', 'floorLamp', 'inset', 'led', 'fluorescent', 'pendant', 'downlight'].includes(k)
-  )
+  return k !== 'number' && !mounted(k) && !(furnishing(k) && stock[k].fit === 'wall')
 }
 export function span(w: number, d: number, degrees: number) {
   const rad = (degrees * Math.PI) / 180
@@ -206,6 +218,17 @@ export function local(p: XYZ & Orientation, x: number, y: number, z: number) {
   const c = rad ? Math.cos(rad) : east[p.rot],
     s = rad ? Math.sin(rad) : north[p.rot]
   return { x: p.x + c * x + s * z, y: p.y + y, z: p.z - s * x + c * z }
+}
+// Rotate a complete layout around its placement pivot. Its constituent
+// parts remain ordinary, independently editable records in world space.
+export function rotateLayout(items: Part[], origin: XYZ, angle: number) {
+  if (!angle) return items
+  const pivot = { ...origin, ...turn(angle) }
+  for (const p of items) {
+    const at = local(pivot, p.x - origin.x, p.y - origin.y, p.z - origin.z)
+    Object.assign(p, at, turn(degrees(p) + angle))
+  }
+  return items
 }
 export function part(kind: Kind, x: number, y: number, z: number, rot = 0, finish = 0, rise = STOREY): Part {
   return { id: '', kind, x, y, z, rot, finish, rise, active: kind === 'switchPanel' || fixture(kind) }
@@ -230,12 +253,11 @@ export function cabin(center: XYZ, rot: number, finish: number) {
   add('bench', 2, 0, 3.32)
   return result
 }
-// All physics bounds are axis-aligned in world space. Quarter turns
-// preserve the grid exactly, including at negative region coordinates.
+// Keep cardinal placements exact, including at negative region coordinates.
 export function blocks(p: Part, ground: (x: number, z: number, level?: number) => number) {
   const out: Block[] = []
   function box(x: number, y: number, z: number, w: number, h: number, d: number) {
-    const size = p.angle ? span(w, d, degrees(p)) : { w: p.rot % 2 ? d : w, d: p.rot % 2 ? w : d }
+    const size = rectangle(w, d, degrees(p))
     out.push({ ...local(p, x, y, z), ...size, h })
   }
   const k = p.kind,
@@ -304,36 +326,4 @@ export function blocks(p: Part, ground: (x: number, z: number, level?: number) =
     }
   }
   return out
-}
-export function overlap(a: Block, b: Block, eps = 0.001) {
-  return (
-    Math.abs(a.x - b.x) < (a.w + b.w) / 2 - eps &&
-    Math.abs(a.z - b.z) < (a.d + b.d) / 2 - eps &&
-    Math.abs(a.y - b.y) < (a.h + b.h) / 2 - eps
-  )
-}
-export function covers(b: Block, x: number, z: number, r = 0) {
-  // Local thirds and sixths pick up a few ulps when translated across the basin.
-  return Math.abs(b.x - x) <= b.w / 2 + r + 1e-7 && Math.abs(b.z - z) <= b.d / 2 + r + 1e-7
-}
-export function distanceTo(b: Block, x: number, z: number) {
-  return Math.hypot(Math.max(0, Math.abs(b.x - x) - b.w / 2), Math.max(0, Math.abs(b.z - z) - b.d / 2))
-}
-export function rayBox(p: XYZ, d: XYZ, b: Block) {
-  let near = 0,
-    far = 26
-  for (const axis of ['x', 'y', 'z'] as const) {
-    const a = b[axis] - p[axis],
-      r = (axis === 'x' ? b.w : axis === 'y' ? b.h : b.d) / 2
-    if (Math.abs(d[axis]) < 1e-7) {
-      if (Math.abs(a) > r) return Infinity
-      continue
-    }
-    const t = (a - r) / d[axis],
-      u = (a + r) / d[axis]
-    near = Math.max(near, Math.min(t, u))
-    far = Math.min(far, Math.max(t, u))
-    if (near > far) return Infinity
-  }
-  return near
 }

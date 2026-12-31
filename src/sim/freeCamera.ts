@@ -1,3 +1,4 @@
+import { coordinates } from '../build/bounds.ts'
 import { marking } from '../build/infrastructure/kit.ts'
 import type { Block, XYZ } from '../build/parts.ts'
 import type { Aircraft } from '../flight/aircraft.ts'
@@ -46,16 +47,18 @@ function surroundings(p: Explorer, distance: number, craft?: Aircraft) {
 
   function normal(x: number, y: number, z: number): XYZ | undefined {
     for (const b of boxes) {
-      const dx = x - b.x,
-        dy = y - b.y,
-        dz = z - b.z
-      const a = b.w / 2 + radius - Math.abs(dx),
+      const { x: dx, z: dz } = coordinates(b, x, z),
+        size = b.axes ?? b
+      const dy = y - b.y
+      const a = size.w / 2 + radius - Math.abs(dx),
         c = b.h / 2 + radius - Math.abs(dy),
-        d = b.d / 2 + radius - Math.abs(dz)
+        d = size.d / 2 + radius - Math.abs(dz)
       if (a <= 0 || c <= 0 || d <= 0) continue
       if (c <= a && c <= d) return { x: 0, y: Math.sign(dy), z: 0 }
-      if (a <= d) return { x: Math.sign(dx), y: 0, z: 0 }
-      return { x: 0, y: 0, z: Math.sign(dz) }
+      const cos = b.axes?.c ?? 1,
+        sin = b.axes?.s ?? 0
+      if (a <= d) return { x: Math.sign(dx) * cos, y: 0, z: -Math.sign(dx) * sin }
+      return { x: Math.sign(dz) * sin, y: 0, z: Math.sign(dz) * cos }
     }
     for (const o of obstacles) {
       const hit = cylinder(

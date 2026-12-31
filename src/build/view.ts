@@ -1,3 +1,4 @@
+import { blockPoint, coordinates } from './bounds'
 import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
@@ -44,15 +45,21 @@ function contact(g: Geometry, site: Structures, p: Part) {
     // within the bounds of the receiving board.
     const floor = slab(part.kind),
       y = p.y + (floor ? 0.016 : 0.0015)
-    const ext = span(w, d, degrees(p))
+    const size = support.axes ?? support
+    const center = floor ? { x: 0, z: 0 } : coordinates(support, p.x, p.z)
+    const ext = floor ? { w, d } : span(w, d, degrees(p) - (support.axes ? degrees(part) : 0))
     const W = ext.w * 0.5,
       D = ext.d * 0.5
     const pad = Math.min(floor ? 0.34 : 0.078, 0.56 * Math.min(W, D))
     const limit = (u: number, c: number, r: number) => (floor ? u : Math.min(c + r, Math.max(c - r, u)))
-    const a = limit(p.x - W - pad, support.x, support.w / 2),
-      b = limit(p.x + W + pad, support.x, support.w / 2)
-    const l = limit(p.z - D - pad, support.z, support.d / 2),
-      r = limit(p.z + D + pad, support.z, support.d / 2)
+    const a = limit(center.x - W - pad, 0, size.w / 2),
+      b = limit(center.x + W + pad, 0, size.w / 2)
+    const l = limit(center.z - D - pad, 0, size.d / 2),
+      r = limit(center.z + D + pad, 0, size.d / 2)
+    function point(u: number, v: number): [number, number, number] {
+      const pt = floor ? local(p, u, 0, v) : blockPoint(support!, u, v)
+      return [pt.x, y, pt.z]
+    }
     const airy = [
       'chair',
       'swivel',
@@ -68,9 +75,9 @@ function contact(g: Geometry, site: Structures, p: Part) {
     const color =
       (Math.round((255 * (W - pad * 0.8)) / (W + pad)) << 16) |
       (Math.round((255 * (D - pad * 0.8)) / (D + pad)) << 8)
-    g.quad([a, y, l], [b, y, l], [b, y, r], [a, y, r], color, airy ? -0.32 : -0.52, [
-      (a - p.x) / (W + pad),
-      (l - p.z) / (D + pad),
+    g.quad(point(a, l), point(b, l), point(b, r), point(a, r), color, airy ? -0.32 : -0.52, [
+      (a - center.x) / (W + pad),
+      (l - center.z) / (D + pad),
       (b - a) / (W + pad),
       (r - l) / (D + pad),
     ])
@@ -171,15 +178,18 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
         for (const i of [-1, 1])
           for (const j of [-1, 1])
             for (const k of [-1, 1]) {
-              const pt = new Vector3(
-                b.x + i * (b.w / 2 + 0.015),
-                b.y + j * (b.h / 2 + 0.015),
-                b.z + k * (b.d / 2 + 0.015),
-              )
+              const size = b.axes ?? b
+              const u = i * (size.w / 2 + 0.015),
+                v = k * (size.d / 2 + 0.015)
+              const point = (x: number, z: number) => {
+                const q = blockPoint(b, x, z)
+                return new Vector3(q.x, b.y + j * (b.h / 2 + 0.015), q.z)
+              }
+              const pt = point(u, v)
               lines.push(
-                [pt, pt.add(new Vector3(-i * Math.min(0.31, b.w * 0.44), 0, 0))],
+                [pt, point(u - i * Math.min(0.31, size.w * 0.44), v)],
                 [pt, pt.add(new Vector3(0, -j * Math.min(0.31, b.h * 0.44), 0))],
-                [pt, pt.add(new Vector3(0, 0, -k * Math.min(0.31, b.d * 0.44)))],
+                [pt, point(u, v - k * Math.min(0.31, size.d * 0.44))],
               )
             }
       }
@@ -381,7 +391,7 @@ export function constructionView(scene: Scene, env: Environment, site: Structure
       for (const { move, pose } of d.leaves) {
         const { x = 0, y = 0, z = 0, angle = 0, sx = 1, sy = 1 } = pose(t)
         const v = local(p, x, y, z)
-        move(v, (p.rot * Math.PI) / 2 + angle, sx, sy)
+        move(v, (degrees(p) * Math.PI) / 180 + angle, sx, sy)
       }
     }
     for (const flush of pending) flush()
