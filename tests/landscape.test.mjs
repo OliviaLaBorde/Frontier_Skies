@@ -185,6 +185,65 @@ test('all seven pigments mix across seams and legacy bricks survive undo, reload
   assert.deepEqual(w.snapshot(), restored.snapshot())
 })
 
+test('faint mixed stamps keep pigment and style across negative brick boundaries', async () => {
+  const { readGlow, lumenId, styledBytes, extendedBytes } = await import('../src/terraform/lumen.ts')
+  const w = new Landscape(),
+    p = at(-3.5, -3.5, -3.75),
+    up = at(0, 0, 1)
+  const style = [200, 0, 156],
+    mix = Array(7).fill(1 / 7)
+  w.illuminate(p, p, up, { ...brush, strength: 0.005, mix, style }, 0, false)
+  w.finish()
+  const key = lumenId(-1, -1, -1)
+  const page = w.lumen.get(key)
+  assert.equal(page.length, styledBytes)
+  const sample = readGlow(w.lumen, p, up)
+  assert.deepEqual(sample.style, style)
+  assert.equal(
+    sample.mix.reduce((a, b) => a + b),
+    1,
+  )
+  const neighbor = w.lumen.get(key - 1)
+  assert.deepEqual(page.slice(0, 4), neighbor.slice(28, 32))
+  assert.deepEqual(neighbor.slice(extendedBytes + 21, extendedBytes + 24), new Uint8Array(style))
+  const original = structuredClone(w.snapshot())
+  const other = new Landscape()
+  other.load(original)
+  assert.deepEqual(other.snapshot(), w.snapshot())
+  w.illuminate(p, p, up, brush, 0, true)
+  w.finish()
+  assert.equal(w.lumen.size, 0)
+  w.reverse(false, () => true)
+  assert.deepEqual(w.snapshot(), original)
+  w.reverse(true, () => true)
+  assert.equal(w.lumen.size, 0)
+  w.paint(point, point, { ...brush, strength: 0.005, mix: Array(5).fill(0.2) }, 0, false)
+  assert.equal(
+    [0, 1, 2, 3, 4].reduce((total, i) => total + w.sample(4096, 4096, i), 0),
+    1,
+  )
+})
+test('custom styles mix by coverage and undo restores a legacy brick byte for byte', async () => {
+  const { readGlow, lumenBytes, lumenId } = await import('../src/terraform/lumen.ts')
+  const w = new Landscape(),
+    p = at(0, 0, -0.25),
+    up = at(0, 0, 1)
+  const dab = (strength, style, erase = false) => {
+    w.illuminate(p, p, up, { ...brush, strength, style }, 0, erase)
+    w.finish()
+    return readGlow(w.lumen, p, up)
+  }
+  assert.deepEqual(dab(1).style, [100, 100, 100])
+  const original = structuredClone(w.snapshot())
+  assert.equal(w.lumen.get(lumenId(0, 0, 0)).length, lumenBytes)
+  assert.deepEqual(dab(0.5, [200, 0, 150]).style, [150, 50, 125])
+  const faded = dab(0.5, undefined, true)
+  assert.deepEqual(faded.style, [150, 50, 125])
+  assert.equal(faded.mix[0], 128)
+  w.reverse(false, () => true)
+  w.reverse(false, () => true)
+  assert.deepEqual(w.snapshot(), original)
+})
 test('luminous color spreads through cave air and stops at a solid probe wall', async () => {
   const { spillField } = await import('../src/render/lumenSpill.ts')
   const { lumenId, lumenBytes } = await import('../src/terraform/lumen.ts')
@@ -202,4 +261,7 @@ test('luminous color spreads through cave air and stops at a solid probe wall', 
   assert.ok(closed[color(31)] > 0)
   assert.equal(closed[color(33)], 0)
   assert.equal(diffuse(grid, new Map()), undefined)
+  const dark = new Uint8Array(5120)
+  dark.set(block)
+  assert.equal(diffuse(grid, new Map([[lumenId(0, 0, 0), dark]])), undefined)
 })

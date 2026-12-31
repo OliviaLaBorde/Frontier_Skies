@@ -1,4 +1,4 @@
-import { pigmentByte } from './pigment.ts'
+import { pigmentByte, faintMix } from './pigment.ts'
 import { clamp, smooth } from '../world/noise.ts'
 import type { Target } from './field.ts'
 import type { Stroke } from './landscape.ts'
@@ -10,6 +10,10 @@ export const lumenBytes = 8 * 8 * 8 * 4
 // Keep the original RGBA samples intact. Only bricks with new pigments
 // append a second, RGB bank of samples in the same spatial order.
 export const extendedBytes = lumenBytes + 512 * 3
+// New styles append scale, point density and light per sample. A value of
+// 100 in each channel is the original appearance, even in two-bank bricks.
+export const styledBytes = extendedBytes + 512 * 3
+export const neutral = () => [100, 100, 100]
 export const lumenLimit = 8192
 export const patterns = [
   'Tide moss',
@@ -38,6 +42,37 @@ export function faceNormal(mine: Mine, { x, y, z }: Target, viewer: Target): Tar
 }
 
 export type Bricks = Map<number, Uint8Array>
+const index = (i: number, c: number) => (c < 4 ? i * 4 + c : lumenBytes + i * 3 + c - 4)
+
+// Match the shader's half-metre lattice, including signed brick coordinates.
+export function readGlow(pages: Bricks, hit: Target, n: Target) {
+  const f = [hit.x + n.x * 0.25, hit.z + n.z * 0.25, hit.y + n.y * 0.25].map((v) => v * 2)
+  const [x, z, y] = f.map((v) => Math.floor(v / 7))
+  const src = pages.get(lumenId(x, y, z))
+  if (!src) return
+  const [u, v, w] = f.map((v, i) => v - [x, z, y][i] * 7)
+  const mix = patterns.map(() => 0),
+    style = [0, 0, 0]
+  let coverage = 0
+  for (let j = 0; j < 8; j++) {
+    const a = Math.floor(u) + (j & 1),
+      b = Math.floor(v) + ((j >> 1) & 1),
+      d = Math.floor(w) + (j >> 2)
+    const weight = (1 - Math.abs(u - a)) * (1 - Math.abs(v - b)) * (1 - Math.abs(w - d))
+    const i = a + b * 8 + d * 64
+    let sum = 0
+    for (let c = 0; c < mix.length; c++) {
+      const part = weight * (src[index(i, c)] ?? 0)
+      mix[c] += part
+      sum += part
+    }
+    if (sum > 0) {
+      for (let k = 0; k < 3; k++) style[k] += weight * (src[extendedBytes + i * 3 + k] ?? 100)
+      coverage += weight
+    }
+  }
+  if (coverage > 0) return { mix, style: style.map((v) => Math.round(v / coverage)) }
+}
 export function stroke3D(
   pages: Bricks,
   a: Target,
@@ -48,6 +83,8 @@ export function stroke3D(
   erase: boolean,
 ) {
   const { radius: r, strength, hardness, square } = brush
+  const custom = !erase && brush.style?.some((v) => v !== 100)
+  const extra = !erase && (channel >= 4 || brush.mix?.some((v, i) => i >= 4 && v > 0))
   const changed: Bricks = new Map()
   const dx = b.x - a.x,
     dy = b.y - a.y,
@@ -69,7 +106,8 @@ export function stroke3D(
         const id = lumenId(bx, by, bz)
         const old = pages.get(id)
         if (erase && !old) continue
-        const extended = old?.length === extendedBytes || (!erase && channel >= 4)
+        const styled = old?.length === styledBytes || custom
+        const extended = styled || old?.length === extendedBytes || extra
         let bytes: Uint8Array | undefined
         for (let i = 0; i < 512; i++) {
           const x = (bx * 7 + (i & 7)) * 0.5 - a.x - normal.x * 0.25
@@ -89,20 +127,55 @@ export function stroke3D(
             erase && strength === 1
               ? 1
               : strength * smooth(1, hardness, distance / r) * smooth(reach, 0.27, axial)
+          let prior = 0,
+            total = 0
+          const dose =
+            !erase && brush.mix?.length && alpha * 255 < 8
+              ? faintMix(brush.mix, alpha, bx * 7 + (i & 7), bz * 7 + ((i >> 3) & 7), by * 7 + (i >> 6))
+              : undefined
           for (let c = 0; c < (extended ? patterns.length : 4); c++) {
-            const k = c < 4 ? i * 4 + c : lumenBytes + i * 3 + c - 4
+            const k = index(i, c)
             const was = old?.[k] ?? 0
-            const next = pigmentByte(was, alpha, c === channel, erase)
+            const next = dose
+              ? Math.min(255, Math.round(was * (1 - alpha)) + dose[c])
+              : pigmentByte(was, alpha, c === channel, erase, brush.mix?.[c])
+            prior += was
+            total += next
             if (next === was) continue
             if (!bytes) {
-              bytes = new Uint8Array(extended ? extendedBytes : lumenBytes)
+              bytes = new Uint8Array(styled ? styledBytes : extended ? extendedBytes : lumenBytes)
+              if (styled) bytes.fill(100, extendedBytes)
               if (old) bytes.set(old)
             }
             bytes[k] = next
           }
+          if (styled && (total || prior)) {
+            // Mix by the contributed pigment, so faint new artwork gets its
+            // full style. Erasing removes coverage without recolouring it.
+            const share = (255 * alpha) / (prior * (1 - alpha) + 255 * alpha || 1)
+            for (let j = 0; j < 3; j++) {
+              const k = extendedBytes + 3 * i + j
+              const was = old?.[k] ?? 100
+              const next = !total
+                ? 100
+                : erase
+                  ? was
+                  : Math.round(was + ((brush.style?.[j] ?? 100) - was) * share)
+              if (was === next) continue
+              if (!bytes) {
+                bytes = new Uint8Array(styledBytes)
+                bytes.fill(100, extendedBytes)
+                if (old) bytes.set(old)
+              }
+              bytes[k] = next
+            }
+          }
         }
         if (bytes) {
-          if (extended && !bytes.subarray(lumenBytes).some(Boolean)) bytes = bytes.slice(0, lumenBytes)
+          if (styled && !bytes.subarray(extendedBytes).some((v) => v !== 100))
+            bytes = bytes.slice(0, extendedBytes)
+          if (bytes.length === extendedBytes && !bytes.subarray(lumenBytes).some(Boolean))
+            bytes = bytes.slice(0, lumenBytes)
           changed.set(id, bytes)
         }
       }

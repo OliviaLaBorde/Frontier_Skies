@@ -173,6 +173,7 @@ void main(){
       vec2 q=abs(uv-brushStart.xy-line*sat(dot(uv-brushStart.xy,line)/max(dot(line,line),.001)));
       float d=mix(length(q),max(q.x,q.y),brushEnd.w)/brushStart.z;
       vec3 preview=brushStart.w<3.5?turf:brushStart.w<4.5?path:brushStart.w<5.5?beach:brushStart.w<6.5?grit:slate;
+      if(mixB.w>.5)preview=turf*mixA.r+path*mixA.g+beach*mixA.b+grit*mixA.a+slate*mixB.r;
       base=mix(base,preview,min(.42,lumenFace.w)*(1.-smoothstep(brushEnd.z,1.,d)));
     }
   }
@@ -301,7 +302,8 @@ void main(){
   if((lumenProbes>0. && dist<210.) || previewGlow){
     vec3 extra=vec3(0.);
     vec4 glow=vec4(0.);
-    if(lumenProbes>0.)glow=luminousPaint(pos+normalize(N)*.25,extra);
+    vec3 traits=vec3(1.);
+    if(lumenProbes>0.)glow=luminousPaint(pos+normalize(N)*.25,extra,traits);
     float rimLight=0.;
     if(previewGlow){
       float d=lumenStamp(pos);
@@ -311,12 +313,26 @@ void main(){
       if(brushStart.w<14.)previewInk[int(brushStart.w-10.)]=1.;
       vec3 previewExtra=vec3(0.);
       if(brushStart.w>=14. && brushStart.w<17.)previewExtra[int(brushStart.w-14.)]=1.;
-      float strength=(1.-smoothstep(brushEnd.z,1.,d))*min(.68,lumenFace.w);
+      float strength=(1.-smoothstep(brushEnd.z,1.,d))*lumenFace.w;
+      if(brushStart.w<17.){
+        if(mixB.w>.5){previewInk=mixA;previewExtra=mixB.rgb;}
+        float coverage=dot(glow,vec4(1.))+dot(extra,vec3(1.));
+        traits=mix(traits,mixStyle,strength/max(.0001,strength+coverage*(1.-strength)));
+      }
       glow=mix(glow,previewInk,strength);
       extra=mix(extra,previewExtra,strength);
     }
     if(dot(glow,vec4(1.))+dot(extra,vec3(1.))>.001){
-      vec3 emission=colony(glow,extra,pos,rock,plates,footprint,max(darkness,1.-access));
+      float shade=max(darkness,1.-access);
+      vec3 emission=colony(glow,extra,pos,rock,plates,footprint,shade,traits.y);
+      // Blend fixed world scales. Scaling world coordinates by a varying
+      // value would stretch the entire pattern at a brush boundary.
+      float amount=abs(traits.x-1.);
+      if(amount>.001){
+        float rate=traits.x<1.?2.:.5;
+        emission=mix(emission,colony(glow,extra,pos*rate,rock,plates,footprint*rate,shade,traits.y),amount);
+      }
+      emission*=traits.z;
       color+=emission*(1.-smoothstep(120.,210.,dist));
     }
     color=mix(color,brushStart.w>=17.?vec3(1.,.55,.21):vec3(.61,1.,.91),rimLight*.88);

@@ -47,7 +47,7 @@ function supported(site: Structures, p: XYZ & { rot: number; angle?: number }, w
     }
   return true
 }
-function worktops(p: Part) {
+export function worktops(p: Part) {
   if (p.kind === 'bench') return [0.95]
   if (furnishing(p.kind)) return stock[p.kind].levels
   return []
@@ -169,13 +169,18 @@ export function coveredHatch(site: Structures, host: Part) {
   return false
 }
 export function attached(site: Structures, host: Part, drop: Set<string>, next?: Part) {
+  return !dependents(site, host, drop, next).next().done
+}
+
+// Selection and support protection use the same geometric rules for old saves.
+export function* dependents(site: Structures, host: Part, drop: Set<string>, next?: Part) {
   const samePlace = next && host.x === next.x && host.y === next.y && host.z === next.z
-  if (samePlace && host.kind === next.kind && degrees(host) === degrees(next)) return false
+  if (samePlace && host.kind === next.kind && degrees(host) === degrees(next)) return
   for (const { part } of site.near(host.x, host.z, 9))
-    if (part.support === host.id && !drop.has(part.id)) return true
+    if (part.support === host.id && !drop.has(part.id)) yield part
   const tops = worktops(host)
   const panel = wall(host.kind)
-  if (!panel && !tops.length && !slab(host.kind)) return false
+  if (!panel && !tops.length && !slab(host.kind)) return
   for (const { part: p } of site.near(host.x, host.z, 8)) {
     if (drop.has(p.id)) continue
     if (
@@ -184,7 +189,7 @@ export function attached(site: Structures, host: Part, drop: Set<string>, next?:
       Math.abs(host.y - p.y) < 0.002 &&
       site.entries.get(host.id)?.boxes.some((b) => restsOn(p, b))
     )
-      return true
+      yield p
     if (!furnishing(p.kind)) continue
     const { fit, d } = stock[p.kind]
     if (panel && fit === 'wall' && degrees(p) % 180 === degrees(host) % 180) {
@@ -197,7 +202,7 @@ export function attached(site: Structures, host: Part, drop: Set<string>, next?:
         p.y >= host.y &&
         p.y < host.y + heightOf(host.kind)
       )
-        return true
+        yield p
     }
     if (fit === 'wall' || mat(host.kind)) continue
     if (!slab(host.kind) && fit !== 'small') continue
@@ -212,8 +217,10 @@ export function attached(site: Structures, host: Part, drop: Set<string>, next?:
       continue
     for (const b of site.entries.get(host.id)?.boxes ?? []) {
       if (slab(host.kind) && Math.abs(b.y + b.h / 2 - host.y) > 0.001) continue
-      if (restsOn(p, b)) return true
+      if (restsOn(p, b)) {
+        yield p
+        break
+      }
     }
   }
-  return false
 }

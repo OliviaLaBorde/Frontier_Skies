@@ -66,7 +66,9 @@ async function run(gl) {
   const fit = () => page.locator('#fit').textContent()
 
   const url =
-    vite.resolvedUrls.local[0] + '?world=kestrel&seed=71403&hour=17.8&day=0&weather=Clear' + (gl ? '&renderer=webgl' : '')
+    vite.resolvedUrls.local[0] +
+    '?world=kestrel&seed=71403&hour=17.8&day=0&weather=Clear' +
+    (gl ? '&renderer=webgl' : '')
   async function enter(location = url) {
     await page.goto(location)
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 60000 })
@@ -314,6 +316,19 @@ async function run(gl) {
       )
     await key('Tab')
     await page.click('#plans-tab')
+    await page.fill('#piece-search', 'North')
+    assert.equal(await page.locator('.use-plan').count(), 1)
+    await page.click('.star-plan')
+    await page.click('.rename-plan')
+    await page.fill('.plan-edit input', 'Beacon court')
+    await key('Enter')
+    await page.click('#plan-stars')
+    assert.match(await page.locator('.use-plan').innerText(), /Beacon court/)
+    await page.click('#plan-stars')
+    await page.fill('#piece-search', 'landing pad')
+    assert.equal(await page.locator('.use-plan').count(), 1)
+    await page.fill('#piece-search', '')
+    await photos('plans')
     const erase = page.locator('.erase-plan').first()
     await erase.click()
     assert.equal(await page.locator('.use-plan').count(), 2)
@@ -323,6 +338,64 @@ async function run(gl) {
     await save()
     await enter()
     assert.deepEqual(await parts(), restored)
+    await key('f')
+    await key('b')
+    await aimTop(pad.x + 2, pad.y + 8, pad.z)
+    await key('Alt+v')
+    await frame()
+    assert.equal(await fit(), '6 selected')
+    await key('Tab')
+    await page.click('#scope-none')
+    await page.check('#scope-types input[value=pad]')
+    await page.click('#surfaces button:nth-child(2)')
+    await photos('finish')
+    await page.click('#apply-style')
+    await lock()
+    const changed = await parts()
+    const tinted = changed.find((p) => p.id === pad.id)
+    assert.ok(tinted.outer)
+    assert.deepEqual({ ...tinted, outer: pad.outer }, { ...pad, outer: pad.outer })
+    for (const p of restored)
+      if (p.id !== pad.id)
+        assert.deepEqual(
+          changed.find((q) => q.id === p.id),
+          p,
+        )
+    await key('Control+z')
+    assert.deepEqual(
+      (await parts()).find((p) => p.id === pad.id),
+      pad,
+    )
+    await key('Control+y')
+    assert.deepEqual(
+      (await parts()).find((p) => p.id === pad.id),
+      tinted,
+    )
+    await key('Alt+v')
+    await frame()
+    await key('Tab')
+    await page.click('#scope-none')
+    await page.check('#scope-types input[value=mug]')
+    await page.click('#keep-types')
+    await lock()
+    await frame()
+    assert.equal(await fit(), '1 selected')
+    await key('Control+d')
+    await aimTop(pad.x + 2, pad.y + 8, pad.z)
+    await key('x')
+    await key('Shift+Enter')
+    await aimTop(pad.x + 3, pad.y + 8, pad.z)
+    await place()
+    const repeats = await parts()
+    assert.equal(repeats.length, restored.length + 2)
+    assert.equal(new Set(repeats.map((p) => p.id)).size, repeats.length)
+    for (const p of repeats.slice(-2)) {
+      assert.equal(p.kind, 'mug')
+      assert.ok(!p.angle)
+    }
+    await key('Control+z')
+    await key('Control+z')
+    assert.equal((await parts()).length, restored.length)
     await enter(url.replace('71403', '1618'))
     assert.equal((await parts()).length, 0)
     await key('b')

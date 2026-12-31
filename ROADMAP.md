@@ -33,8 +33,8 @@
 | 5D.1 · Freeform construction | Fine rotation, angled connections, cave cuts and aligned collision | Approved · `376e576` |
 | 5E · Frame pacing and simulation | Timed input, bounded recovery, flight collision costs and adaptive resolution | Approved · `95ac0f4` |
 | 5F · Loading, world management and recovery | Startup milestones, world photos, safe returns, backup rotation and favorite places | Approved · `e584bbd` |
-| 5G · Movement and aircraft refinement | Gentle motion, fine free camera, landing and view transitions | Ready for review |
-| 5H · Creative tools | Construction, terrain brushes and mixed paints | Planned |
+| 5G · Movement and aircraft refinement | Gentle motion, fine free camera, landing and view transitions | Approved |
+| 5H · Creative tools | Construction, terrain brushes and mixed paints | Ready for review |
 | 5I · Interface and accessibility | Menus, readability, focus and quiet HUD | Planned |
 | 5J · Environment and audio | Atmosphere, time and weather holds, adaptive audio | Planned |
 | 5J.1 · Asset Workshop | Blender workflow, local GLB library and placement authoring | Planned |
@@ -180,7 +180,7 @@ Approved on completion of the audio listening pass. Built on 4.9E commit `bef412
 
 ## 5 · Optimization and polish
 
-**5A through 5F and both cave follow-ups approved. 5G is the current pass.** Keep each pass as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
+**5A through 5G and both cave follow-ups approved. 5H is the current pass.** Keep each pass as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
 
 **A peaceful creative world to spend time in.** Protect the freedom to sit out a rainstorm, drift through a glowing cave, fly with no destination or spend an evening arranging a room. Keep goals voluntary. Avoid urgency, compulsory tutorials, repeated prompts, rewards for staying online or new resource chores. Preserve quiet stretches in the soundscape, true darkness, low-strength pigments and the sense of scale. Prefer steady motion, readable interfaces that recede and reversible actions. Keep creation tools deep without requiring the player to learn every control to enjoy a first flight.
 
@@ -272,7 +272,7 @@ Approved as `e584bbd` on `c23ffdd`. [My Worlds](README.md#manage-your-worlds) ad
 
 #### 5G · Movement and aircraft refinement
 
-Review the [movement controls](README.md#movement-and-camera), [gameplay film](public/showcase/frontier-skies.mp4) and [verification notes](STATUS.md). Walking now follows resolved movement, slow flight is opt-in per free camera session, and blocked cave exits keep their position. The Peregrine eases onto the skids and distinguishes a clear deck from natural terrain.
+Approved as `248eda5`. Review the [movement controls](README.md#movement-and-camera), [gameplay film](public/showcase/frontier-skies.mp4) and [verification notes](STATUS.md). Walking now follows resolved movement, slow flight is opt-in per free camera session, and blocked cave exits keep their position. The Peregrine eases onto the skids and distinguishes a clear deck from natural terrain.
 
 - Add independent explorer and flight mouse sensitivity, keeping current defaults. Reserve full remapping and controller integration for 5K.
 - Smooth steps, ramps, uneven rock and movement around furniture. Check transitions between walking, free camera, cockpit, chase and survey. Preserve responsive aiming and gentle cockpit motion.
@@ -282,6 +282,8 @@ Review the [movement controls](README.md#movement-and-camera), [gameplay film](p
 **Checkpoint** — Fly, land on rough ground and built pads, walk indoors and underground, then return to the aircraft without a camera jump, snag or disorienting handoff.
 
 #### 5H · Creative tools
+
+Ready for review on `248eda5`. [Selection and copying](README.md#edit-a-group) now support contents, filtering, selective finishes, group docking and repeat placement. The blueprint shelf supports search, renaming and favourites. Pin an excavation target, switch between cut and finish, and save local brush setups. [Paint recipes](README.md#paint-with-bioluminescence) combine swatches with sampled weights and optional glow controls. [Verification and limits](STATUS.md) cover legacy artwork and portable V3 files.
 
 - Improve selection and manipulation, multi-select, moving and duplicating groups, alignment feedback, irregular terrain placement, material replacement, blueprint organization, search and favourites. Keep previews honest and group edits reversible.
 - Improve brush targeting on uneven cave surfaces, undo/redo feedback, progress on pending edits, saved presets and switching between excavation and smoothing.

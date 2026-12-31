@@ -3,6 +3,10 @@ import {
   canTurn,
   capture,
   connected,
+  contents,
+  refinish,
+  channels,
+  type Channel,
   instantiate,
   relative,
   turn,
@@ -13,7 +17,6 @@ import { facilityPanel } from './facilityPanel'
 import type { Journal } from '../living/journal'
 import type { Climate } from '../living/climate'
 import type { navigation } from '../living/navigation'
-import { styled } from './materials'
 import { inspectLight } from './lighting/panel'
 import { addressable } from './lighting/rig'
 import { toggleLights } from './lighting/kit'
@@ -80,6 +83,16 @@ export async function builder(
       browse(false)
       start(plan.items, 'Blueprint', plan.name)
     },
+    (parts, keys) => {
+      browse(false)
+      if (keys) repaint(parts, keys)
+      else {
+        marked.clear()
+        for (const item of parts) marked.add(item.id)
+        view.highlight(marked)
+        until = 0
+      }
+    },
   )
   const project = await openProject(site, seed, (value) => {
     status = value
@@ -142,11 +155,11 @@ export async function builder(
     if (active && !document.pointerLockElement) input.capture()
   }
   const target = () => aim(site, camera.position, p.yaw, p.pitch, transfer?.ignore)
-  function mark(all: boolean) {
+  function mark(all: boolean, children = false) {
     const hit = target().hit
     if (!hit) return say('Aim at an existing piece')
     if (transfer) cancel()
-    if (all) for (const id of connected(site, hit)) marked.add(id)
+    if (all || children) for (const id of (children ? contents : connected)(site, hit)) marked.add(id)
     else if (!marked.delete(hit.id)) marked.add(hit.id)
     resetFine()
     until = 0
@@ -245,19 +258,19 @@ export async function builder(
       opts.angle = undefined
     }
     say(action)
+    return true
   }
-  function repaint() {
-    const parts = picked()
+  function repaint(parts = picked(), keys: Channel[] = [...channels]) {
     if (!parts.length) return say('Aim at a piece or select with V')
-    const painted = parts.map((p) => ({ ...styled(p, opts), finish: opts.finish }))
+    const painted = refinish(parts, opts, keys)
     // A finish-only edit cannot move a support or change a collider.
-    project.edit(parts, painted)
+    project.edit(parts, painted, 'finish')
     sync()
     cue('fit')
     cancel()
     say('Repainted · ' + parts.length)
   }
-  function execute(command: 'place' | 'remove' | 'replace') {
+  function execute(command: 'place' | 'remove' | 'replace', repeat = false) {
     if (transfer && command !== 'place') {
       cancel()
       return
@@ -271,7 +284,18 @@ export async function builder(
     if (command === 'place') {
       const c = preview()
       if (c.issue) return say(c.issue)
-      edit(transfer?.before ?? [], c.items, (transfer?.label ?? catalogue[selected][1]) + ' placed')
+      const batch = transfer,
+        angle = degrees(opts),
+        lift = opts.offset
+      const done = edit(batch?.before ?? [], c.items, (batch?.label ?? catalogue[selected][1]) + ' placed')
+      if (done && repeat && batch && !batch.before.length) {
+        const items = instantiate(batch.items, project.parts)
+        if (!items) return say('Placed · No free circuits for another copy')
+        transfer = { ...batch, items }
+        Object.assign(opts, turn(angle), { offset: lift })
+        ui.editing('transfer')
+        until = 0
+      }
       return
     }
     const hit = target().hit
@@ -552,7 +576,7 @@ export async function builder(
     until = 0
     switch (code) {
       case 'KeyV':
-        mark(e.shiftKey)
+        mark(e.shiftKey, e.altKey)
         break
       case 'KeyM':
         if (!transfer) start(picked(), 'Move')
@@ -598,13 +622,31 @@ export async function builder(
         paint(opts.finish + 1)
         break
       case 'KeyX':
-        execute('replace')
+        if (transfer) {
+          const hit = (pin ?? target()).hit
+          if (!hit) {
+            say('Aim at the heading to copy')
+            break
+          }
+          if (!canTurn(opts, transfer)) {
+            say('Use a quarter turn for this piece')
+            break
+          }
+          const first = transfer.items[0]
+          const follows =
+            transfer.items.length === 1 &&
+            opts.snap === 'Join' &&
+            !furnishing(first.kind) &&
+            !addressable(first)
+          Object.assign(opts, turn(follows ? 0 : degrees(hit) - degrees(first)))
+          until = 0
+        } else execute('replace')
         break
       case 'Delete':
         execute('remove')
         break
       case 'Enter':
-        execute('place')
+        execute('place', e.shiftKey)
         break
     }
     return true
@@ -620,7 +662,7 @@ export async function builder(
       cancel()
       return
     }
-    if (e.button === 0 || e.button === 2) execute(e.button === 0 ? 'place' : 'remove')
+    if (e.button === 0 || e.button === 2) execute(e.button === 0 ? 'place' : 'remove', e.shiftKey)
   })
   canvas.addEventListener('contextmenu', (e) => {
     if (active) e.preventDefault()
@@ -676,8 +718,8 @@ export async function builder(
       ui.fit(
         performance.now() < until ? feedback : marked.size + ' selected',
         false,
-        'Shift V  ·  Include connected pieces',
-        'Tab to choose materials, then P to repaint all. Esc clears the selection.',
+        'Alt V  ·  Contents     /     Shift V  ·  Connected',
+        'Tab  ·  Filter selection or replace finishes     /     Esc  ·  Clear',
       )
     } else if (active && !palette && !paused()) {
       const a = pin ?? target()
@@ -735,16 +777,18 @@ export async function builder(
         !!reason,
         opts.snap +
           '   /   ' +
-          (transfer && c.items.length > 1 ? degrees(opts) : degrees(c.items[0] ?? opts)) +
+          degrees(c.items[0] ?? opts) +
           '°   /   ' +
           (opts.offset >= 0 ? '+' : '') +
           opts.offset.toFixed(2) +
           ' m' +
+          (transfer ? ' / Y ' + c.y.toFixed(2) + ' m' : '') +
           (pin ? '   /   Pinned ' + dx.toFixed(2) + ' , ' + dz.toFixed(2) : focus),
         transfer
           ? c.items.length +
-              ' pcs   /   Click to confirm   ·   Esc to cancel' +
-              (canTurn(opts, transfer) ? '   [ ]  Fine turn' : '')
+              ' pcs   /   Enter to place' +
+              (!transfer.before.length ? '  ·  Shift Enter repeat' : '') +
+              (canTurn(opts, transfer) ? '  ·  X Align' : '')
           : a.hit && addressable(a.hit)
             ? 'I  ·  Adjust light or circuit'
             : tip +

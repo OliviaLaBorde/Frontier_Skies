@@ -100,7 +100,7 @@ Open **U → ★ Places** on foot or in free camera. Name the current view and p
 
 ### Back up and transfer
 
-**Rolling backups** is optional per world. Turning it on takes a copy immediately. During a visible session it checks every ten minutes for edits, keeping the newest three automatic copies alongside any manual backups. Switching it off keeps those copies. All local snapshots include favorite places. **Export** omits them and any linked course unless you check **Include favorite places in export**. The return point and thumbnail stay local. Use this build or newer to read V2 exports. Existing V1 files remain readable.
+**Rolling backups** is optional per world. Turning it on takes a copy immediately. During a visible session it checks every ten minutes for edits, keeping the newest three automatic copies alongside any manual backups. Switching it off keeps those copies. All local snapshots include favorite places. **Export** omits them and any linked course unless you check **Include favorite places in export**. The return point and thumbnail stay local. Custom glow settings use V3 exports and require Stage 5H or newer. Worlds without custom glow settings still export as V2. Both V1 and V2 remain readable.
 
 **Unsaved edits** means a write failed. Stay in the tab, free storage if necessary, then use **H → My Worlds → Retry saving**. A reload can recover only committed data. When a possible interruption is detected the game opens My Worlds so you can review backups. **Session only** means at least one save store could not be opened or read. Avoid making edits until storage is working. Startup errors offer Retry, WebGL 2 and a route back to My Worlds.
 
@@ -316,6 +316,12 @@ Open **9 → Tab** and select a brush under **Bioluminescence · 3D**. **C** cyc
 
 Try layering 3% Veil nebula, 2% Rift glass and 1% Spore lace on the same patch of stone. [See the mix](screenshots/lumen/subtle.jpg).
 
+**Mix a finish in one pass.** Open **9 → Tab**, choose ground or glow, then drag the [Pigment mix](screenshots/stage5h/recipe.jpg) sliders. They set relative amounts. Strength controls total coverage. To try [Moonlit reef](screenshots/stage5h/reef.jpg), start with Tide moss, add Star bloom and Veil nebula in roughly a 47 / 30 / 23 split, then try 2× pattern size, 45% points and 160% glow. Start with 3% strength for a subtle wash. The pictured chamber uses a strong 60% coat. **Reset** returns to one pigment and normal glow settings.
+
+- **Y** picks up the active layer's mix, local strength and luminous settings under the reticle. Use **Shift + C** to change layers. Sampling takes the result of all the strokes there, so feathered edges and faint paint can differ from the original recipe.
+- **Pattern size** blends between half, normal and double size. **Point density** affects the lights in Tide moss, Star bloom, Spore lace and Veil nebula. **Glow intensity** controls emission and nearby reflected colour. Each setting applies across the mix. A zero glow stroke still occupies paint coverage.
+- Give the brush a name and click **Save**. Select the name to recall it, or **×** and confirm to remove it. Recipes and excavation presets belong to this browser and site. Painted surfaces travel with your world. Custom luminous settings require Stage 5H or later to reopen. Those exports use V3. V1 and V2 remain readable.
+
 - Drag to follow a curved wall. **G** connects two clicks in a straight line up to 48 m. A line across open space shows only where it intersects terrain. Use shorter segments on uneven walls.
 - **Wheel** sets a 1–8 m glow radius. **Shift + wheel** adjusts strength in half-point steps up to 10% and five-point steps above it. The **9 → Tab** strength slider covers 0.5–100% in half-point steps for both ground and glow paint. **Alt + wheel** softens or hardens the edge. Select a glowing brush and right click to erase glow independently of ground paint. At full strength the eraser clears its whole footprint.
 - Patterns emit in daylight and stand out in darkness. Nearby rock in caves picks up color. For illuminating a building, use the construction lights. Paint stays at its original 3D position if you later excavate or fill the rock.
@@ -392,7 +398,9 @@ On Flatten, **+ / −** or Alt + wheel moves the plane by 10 cm. Positive values
 
 Box and Cylinder show the volume outline and the footprint on the rock. Click or press **Enter** once, or hold to extend a straight passage. Each segment overlaps the face by 0.5 m. Release to change direction. Right click backfills one segment. **R** reverses the primary action. Red means the cut is blocked. Step back before filling and finish the rock work before installing fixtures.
 
-In free camera, use **E/Q** for vertical movement while excavating. Ctrl is reserved for history. All six brushes share excavation history and automatic local saving. **Ctrl + Z / Y** reverses or reapplies one stroke. **Esc** during a stroke cancels it when safe. A reload restores the shape and resets the brush controls.
+In free camera, use **E/Q** for vertical movement while excavating. Ctrl is reserved for history. All six brushes share excavation history and automatic local saving. **Ctrl + Z / Y** reverses or reapplies one stroke. **Esc** during a stroke cancels it when safe. A reload restores the shape and resets the active brush.
+
+**X** alternates between the last cutting and finishing brushes. **Z** pins a manual brush to one spot while you move around to inspect the cut. Click to apply, then press **Z** to release it. This is separate from **C** on Flatten, which sets a working plane. Save and recall [named brush settings](screenshots/stage5h/rock-tools.jpg) in **8 → Tab**. Pins and world positions stay out of saved brushes. The HUD counts pending mesh sections during large edits.
 
 ![A rectangular passage with a cylindrical extension and daylight shaft](screenshots/stage45e/side.jpg)
 
@@ -490,6 +498,14 @@ Try [a rainy flight](http://127.0.0.1:5173/?world=kestrel&weather=Rain&hour=16&d
 - Try a Writing desk and an Enamel mug. Aim down at the desktop, or look between the boards of a Bookcase to place Reference books on a specific shelf. A red preview explains missing support or insufficient clearance.
 - Aim a print, curtain or instrument panel at a straight wall or window. It faces you automatically. Move the reticle to set its height.
 - Remove loose items before removing their support. Clear the lid before opening a hatch. Right-click or **Delete** removes the targeted part. **Ctrl + Z / Y** undo and redo. Wait for **Saved** before reloading. See [Use an outpost](#use-an-outpost) for working furniture and equipment.
+
+### Edit a group
+
+In **B**, aim at a workbench and press **Alt + V** to include its tools. **V** toggles one piece and **Shift + V** follows connected structures. Press **Tab** to [filter the selection](screenshots/stage5h/finish.jpg) by piece type. **Keep in selection** narrows the group. To replace finishes, tick only the surfaces to change, pick materials on the right and apply. **P** still repaints all channels. **Ctrl + Z** reverses a whole edit.
+
+**M** moves a selection and **Ctrl + D** copies it. Point at a piece and press **X** during the preview to match its heading. In **Join**, aim near a matching square deck edge to connect a group at the same height. Furniture needs even support across its footprint. For a group of small props, aim down at a worktop big enough for all of them. **Z** holds the target while you adjust with arrows. **Shift + Enter** or **Shift + click** places a copy and keeps another ready. **Enter** places the last copy and **Esc** cancels the preview.
+
+In [Blueprints](screenshots/stage5h/plans.jpg), search by name, piece or category, rename cards and star your favourites to bring them to the front. **Favourites only** filters the list.
 
 ### Copy a furnished outpost
 
@@ -615,6 +631,8 @@ npm.cmd run smoke:terrain
 npm.cmd run smoke:excavate
 npm.cmd run smoke:landscape
 npm.cmd run smoke:lumen
+npm.cmd run smoke:lumen -- --recipes
+npm.cmd run smoke:landscape -- gpu --recipes
 npm.cmd run smoke:underground
 npm.cmd run smoke:refine
 npm.cmd run smoke:botany

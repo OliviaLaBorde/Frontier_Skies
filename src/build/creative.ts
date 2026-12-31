@@ -8,11 +8,14 @@ import {
   overlap,
   radius,
   slab,
+  squareTile,
   type Part,
   type XYZ,
 } from './parts.ts'
 import { circuit, defaults, fitting } from './lighting/kit.ts'
-import { furnishing } from './furniture/inventory.ts'
+import { furnishing, stock } from './furniture/inventory.ts'
+import { arrange, dependents, worktops } from './furniture/fit.ts'
+import { abyss } from '../world/island.ts'
 import { proposal, terrainTop, type Aim, type Options } from './placement.ts'
 import type { Structures } from './structures.ts'
 
@@ -38,6 +41,25 @@ export function connected(site: Structures, first: Part) {
 }
 
 export { turn }
+
+export function contents(site: Structures, first: Part) {
+  const group = new Set([first.id])
+  for (const id of group) {
+    const host = site.entries.get(id)!.part
+    for (const item of dependents(site, host, group)) group.add(item.id)
+  }
+  return group
+}
+
+export const channels = ['outer', 'inner', 'tint', 'smoked', 'finish'] as const
+export type Channel = (typeof channels)[number]
+export function refinish(parts: Part[], source: Pick<Part, Channel>, keys: Channel[]) {
+  return parts.map((p) => {
+    const edited = { ...p }
+    for (const key of keys) Object.assign(edited, { [key]: source[key] })
+    return edited
+  })
+}
 
 function remap(parts: Part[], ids: Map<string, string>) {
   return parts.map((p) => ({
@@ -102,6 +124,35 @@ export function transform(parts: Part[], origin: XYZ, rotation: number) {
   return parts.map((p) => ({ ...p, ...local(pivot, p.x, p.y, p.z), ...turn(degrees(p) + rotation) }))
 }
 export type Transfer = { items: Part[]; before: Part[]; label: string; ignore: Set<string> }
+
+// Dock the leading tile of a copied floor to the indicated side of a
+// rotated host. Resolve ties towards the centre of the selected edge.
+function joinTiles(parts: Part[], a: Aim) {
+  const host = a.hit
+  if (!host || !squareTile(host.kind)) return
+  const cells = parts.filter((p) => squareTile(p.kind) && Math.abs(p.y) < 0.001)
+  if (!cells.length || cells.some((p) => (degrees(p) - degrees(host)) % 90 !== 0)) return
+  const localAxis = local(host, 1, 0, 0)
+  const c = localAxis.x - host.x,
+    s = host.z - localAxis.z
+  const x = a.x - host.x,
+    z = a.z - host.z,
+    u = x * c - z * s,
+    v = x * s + z * c
+  if (Math.max(Math.abs(u), Math.abs(v)) < 0.65) return
+  const edge = local(
+    host,
+    Math.abs(u) > Math.abs(v) ? 4 * Math.sign(u) : 0,
+    0,
+    Math.abs(v) >= Math.abs(u) ? 4 * Math.sign(v) : 0,
+  )
+  const dx = edge.x - host.x,
+    dz = edge.z - host.z
+  const score = (p: Part) => Math.round((p.x * dx + p.z * dz) * 1000) + Math.abs(p.x * dz - p.z * dx) * 0.01
+  const lead = cells.reduce((best, p) => (score(p) < score(best) ? p : best))
+  return { x: edge.x - lead.x, y: edge.y, z: edge.z - lead.z }
+}
+
 export function candidate(
   site: Structures,
   a: Aim,
@@ -112,13 +163,38 @@ export function candidate(
 ) {
   if (transfer && transfer.items.length > 1) {
     const { items, label } = transfer
-    const grid = (v: number) => (opt.snap === 'Free' ? Math.round(v * 100) / 100 : Math.round(v))
-    const x = grid(a.x) + dx,
-      z = grid(a.z) + dz
-    const placed = transform(items, { x, y: 0, z }, degrees(opt))
-    let y = a.y
+    const placed = transform(items, { x: 0, y: 0, z: 0 }, degrees(opt))
+    const dock = opt.snap === 'Join' ? joinTiles(placed, a) : undefined
+    const objects = placed.filter(
+      (p) => furnishing(p.kind) && Math.abs(p.y) < 0.001 && stock[p.kind].fit !== 'wall',
+    )
+    const table =
+      objects.length &&
+      a.hit &&
+      worktops(a.hit).length &&
+      objects.every((p) => furnishing(p.kind) && stock[p.kind].fit === 'small')
+    const hasFloor = placed.some((p) => slab(p.kind))
+    const step =
+      opt.snap === 'Free'
+        ? 0.01
+        : objects.length && !hasFloor
+          ? opt.snap === 'Grid'
+            ? 0.25
+            : table
+              ? 0.01
+              : 0.05
+          : 1
+    const grid = (v: number) => Math.round(v / step) * step
+    const x = (dock?.x ?? grid(a.x)) + dx,
+      z = (dock?.z ?? grid(a.z)) + dz
+    for (const p of placed) {
+      p.x += x
+      p.z += z
+    }
+    let y = dock?.y ?? a.y,
+      issue: string | undefined
     const decks = placed.filter(base)
-    if (decks.length) {
+    if (!dock && decks.length) {
       y = -Infinity
       for (const p of decks) {
         const top = terrainTop(
@@ -132,10 +208,59 @@ export function candidate(
         )
         y = Math.max(y, top + 0.38 - p.y)
       }
-    } else if (placed.some((p) => slab(p.kind))) y += 0.25
+    } else if (!dock && hasFloor) y += 0.25
+    else if (!dock && table) {
+      // Check every item against the same worktop. The single-piece fit
+      // clamps at the edges, which would deform a rigid arrangement.
+      for (const p of objects) {
+        if (!furnishing(p.kind)) continue
+        const target = arrange(
+          site,
+          { ...a, x: p.x, z: p.z },
+          { ...opt, snap: 'Free', rot: p.rot, angle: p.angle, offset: 0 },
+          p.kind,
+        )
+        y = target.y
+        if (target.issue || Math.hypot(target.x - p.x, target.z - p.z) > 0.008) {
+          issue = target.issue || 'Keep the group inside the worktop'
+          break
+        }
+      }
+    } else if (!dock && objects.length) {
+      // Lift the rigid assembly together. Reject a hanging corner rather
+      // than scattering the contents across different ground heights.
+      let high = -Infinity,
+        low = Infinity
+      for (const p of objects) {
+        if (!furnishing(p.kind)) continue
+        const { w, d } = stock[p.kind]
+        for (const i of [-0.43, 0, 0.43])
+          for (const j of [-0.43, 0, 0.43]) {
+            const pt = local(p, i * w, 0, j * d)
+            const top = site.surface(pt.x, pt.z, a.y + 0.14)
+            high = Math.max(high, top)
+            low = Math.min(low, top)
+          }
+      }
+      if (!Number.isFinite(high - low) || high <= abyss) issue = 'Aim at a floor or stable ground'
+      else if (high - low > 0.14) issue = 'Uneven support · ' + (high - low).toFixed(2) + ' m · use a deck'
+      else y = high
+    }
     y += opt.offset
     for (const p of placed) p.y += y
-    return { x, y, z, items: placed, rot: opt.rot, label, issue: undefined }
+    return {
+      x,
+      y,
+      z,
+      items: placed,
+      rot: opt.rot,
+      label: dock
+        ? label + (dx || dz || opt.offset ? ' · Edge offset' : ' · Edge joined')
+        : table
+          ? label + ' · Worktop'
+          : label,
+      issue,
+    }
   }
   const original = transfer?.items[0]
   // A single moved or copied wall should follow its new socket exactly.

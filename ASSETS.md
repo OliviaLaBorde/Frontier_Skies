@@ -1,5 +1,9 @@
 # Assets and licensing
 
+## Stage 5H
+
+The [creative tools captures](screenshots/stage5h/) are original in-engine images from isolated test worlds. Moonlit reef layers existing procedural pigments. This pass adds no external textures, models, sounds, fonts or dependencies.
+
 ## Stage 5G
 
 `screenshots/stage5g/`, `public/showcase/rift.jpg` and the film in `public/showcase/frontier-skies.mp4` are captures of this game. The preview and closing title use the existing Frontier Skies mark. The film combines scripted camera passes, time changes and gameplay actions in disposable Aether Rift and Kestrel Basin worlds, including a painted Luminous Vault. Its stereo sound comes from the game's own Web Audio mix with level adjustments and crossfades. No new third-party art, music or sound samples. The existing game asset credits below apply.

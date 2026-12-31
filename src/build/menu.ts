@@ -4,6 +4,7 @@ import { catalogue, fixture, colors, finishes, type Part, type Tool } from './pa
 import { surfaces, tints, type Style } from './materials'
 import { thumbnail } from './thumbnails'
 import { furnishing, stock } from './furniture/inventory'
+import { selectionPanel, type EditSelection } from './selection'
 import './menu.css'
 
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0')
@@ -14,6 +15,7 @@ export function constructionMenu(
   style: Style,
   current: () => Part[],
   use: (plan: Blueprint) => void,
+  apply: EditSelection,
 ) {
   const base = document.createElement('div')
   base.id = 'workshop'
@@ -30,7 +32,7 @@ export function constructionMenu(
         <div id="library"><kbd>Tab</kbd> Catalogue</div>
       </div>
       <div id="edit-keys" hidden></div>
-      <div id="keys"><b>Click</b> Place　<b>RMB</b> Remove　<b>R</b> Rotate　<b>±</b> Height　<b>G</b> Snap　<b>V</b> Select　<b>Shift V</b> Connected　<b>Y</b> Pick　<b>P</b> Paint　<b>Ctrl Z / Y</b> Undo / Redo　<b>B</b> Exit</div>
+      <div id="keys"><b>Click</b> Place　<b>RMB</b> Remove　<b>R</b> Rotate　<b>±</b> Height　<b>G</b> Snap　<b>V</b> Select　<b>Alt V</b> Contents　<b>Shift V</b> Connected　<b>Y</b> Pick　<b>P</b> Paint　<b>Ctrl Z / Y</b> Undo / Redo　<b>B</b> Exit</div>
     </div>
     <section id="catalogue" aria-label="Construction catalogue">
       <div id="kithead">
@@ -39,7 +41,8 @@ export function constructionMenu(
         <button id="kitclose">Return &nbsp; <kbd>Tab</kbd></button>
       </div>
       <div id="kit-nav">
-        <button id="parts-tab">Pieces</button><button id="stars-tab">★ Favourites</button><button id="plans-tab">Blueprints</button>
+        <button id="selection-tab" hidden>Selection</button><button id="parts-tab">Pieces</button><button id="stars-tab">★ Favourites</button><button id="plans-tab">Blueprints</button>
+        <button id="plan-stars" hidden>★ Favourites only</button>
         <span id="kit-alert" role="status"></span>
         <div id="fit-filter"><button>Any fit</button><button>Floor</button><button>Tabletop</button><button>Wall</button><button>Ceiling</button></div>
       </div>
@@ -49,12 +52,12 @@ export function constructionMenu(
         <input id="plan-name" maxlength="42" autocomplete="off" placeholder="Blueprint name" aria-label="Blueprint name">
         <button id="plan-save">Save blueprint</button>
         <h3>In the field</h3>
-        <p>Use <b>V</b> to add or remove a piece. <b>Shift V</b> adds the connected structure and contents. <b>Ctrl S</b> opens this panel.</p>
+        <p><b>V</b> toggles a piece. <b>Alt V</b> adds it with its contents. <b>Shift V</b> adds the connected structure. <b>Ctrl S</b> opens this panel.</p>
         <p>Select a card to preview. <b>R</b> turns 90°, <b>[ ]</b> turns 15° (Shift for 1°), <b>±</b> adjusts height and <b>Enter</b> builds. <b>Esc</b> cancels.</p>
-        <p>Copies get independent circuits. Blueprints stay in this browser across world seeds.</p></div>
+        <p><b>X</b> matches a heading. <b>Shift Enter</b> keeps a copy ready. Groups get independent circuits. Blueprints stay in this browser across world seeds.</p></div>
       </div>
       <div id="kitbody">
-        <div id="browse-kit"><div id="groups"><div id="build-groups"></div><div id="object-groups"></div></div><div id="options"></div>
+        <div id="scope" hidden></div><div id="browse-kit"><div id="groups"><div id="build-groups"></div><div id="object-groups"></div></div><div id="options"></div>
          <div id="description"></div>
          <div id="quick-help"><b>★</b> Right-click to favourite　 ·　Hover a piece and press <b>1–9</b> to assign a slot</div>
          <div id="quickbar"></div>
@@ -77,14 +80,29 @@ export function constructionMenu(
   let starred = false,
     fitFilter = 'Any fit'
   function page(section: string) {
-    const blue = section === 'plans'
+    const blue = section === 'plans',
+      scope = section === 'selection'
+    el('selection-tab').hidden = !current().length
+    el('scope').hidden = !scope
+    el('browse-kit').hidden = scope
+    el('plan-stars').hidden = !blue
+    search.value = ''
+    search.placeholder = blue ? 'Search blueprints or contents' : 'Search pieces'
+    search.setAttribute('aria-label', search.placeholder)
     starred = section === 'stars'
-    for (const id of ['parts', 'stars', 'plans']) el(id + '-tab').classList.toggle('selected', id === section)
-    el('kitbody').hidden = el('findpiece').hidden = el('fit-filter').hidden = blue
+    for (const id of ['parts', 'stars', 'plans', 'selection'])
+      el(id + '-tab').classList.toggle('selected', id === section)
+    el('kitbody').hidden = blue
+    el('findpiece').hidden = scope
+    el('fit-filter').hidden = blue || scope
     el('plans').hidden = !blue
     if (blue) {
       plans()
-      el('plan-name').focus()
+      if (current().length) el('plan-name').focus()
+      else search.focus()
+    } else if (scope) {
+      selectionPanel(el('scope'), current(), apply)
+      render()
     } else {
       group = 'All'
       search.value = ''
@@ -93,7 +111,7 @@ export function constructionMenu(
       render()
     }
   }
-  for (const id of ['parts', 'stars', 'plans']) el(id + '-tab').onclick = () => page(id)
+  for (const id of ['parts', 'stars', 'plans', 'selection']) el(id + '-tab').onclick = () => page(id)
   const filters = Array.from(el('fit-filter').querySelectorAll('button'))
   for (const b of filters)
     b.onclick = () => {
@@ -216,12 +234,18 @@ export function constructionMenu(
     showImages()
   }
   search.oninput = () => {
+    if (!el('plans').hidden) return plans()
     group = 'All'
     filter()
   }
   search.onkeydown = (e) => {
     if (e.code === 'Tab' || e.code === 'Escape') return
     e.stopPropagation()
+    if (!el('plans').hidden) {
+      if (e.code === 'Enter' && !e.repeat)
+        el('plan-list').querySelector<HTMLButtonElement>('.use-plan')?.click()
+      return
+    }
     if (/^Digit[1-9]$/.test(e.code) && tiles.some((b) => b.matches(':hover'))) {
       e.preventDefault()
       if (!e.repeat) assign(Number(e.code.slice(-1)) - 1)
@@ -293,6 +317,9 @@ export function constructionMenu(
   grid.onscroll = showImages
   function render() {
     showImages()
+    if (!el('scope').hidden)
+      el('spec').querySelector('p')!.textContent =
+        'Factory uses the original finish. Apply affects compatible surfaces only.'
     materials.forEach((b, i) =>
       b.classList.toggle('selected', surfaces[i][0] === (style[face] ?? 'original')),
     )
@@ -306,8 +333,8 @@ export function constructionMenu(
     })
   }
   function open(blue = false) {
-    page(blue ? 'plans' : 'parts')
-    if (!blue) tiles[selected].scrollIntoView({ block: 'nearest' })
+    page(blue ? 'plans' : current().length ? 'selection' : 'parts')
+    if (!blue && !current().length) tiles[selected].scrollIntoView({ block: 'nearest' })
   }
   function selection(index: number, color: number) {
     if (finish !== color) images.clear()
@@ -354,7 +381,7 @@ export function constructionMenu(
   }
   function assign(slot: number) {
     const i = tiles.findIndex((b) => !b.hidden && b.matches(':hover'))
-    if (i < 0 || !el('plans').hidden) return
+    if (i < 0 || !el('plans').hidden || !el('scope').hidden) return
     const j = slots().indexOf(i)
     if (j >= 0) kit.slots[j] = kit.slots[slot]
     kit.slots[slot] = catalogue[i][0]
@@ -367,7 +394,7 @@ export function constructionMenu(
     el('edit-keys').hidden = normal
     el('edit-keys').innerHTML =
       mode === 'select'
-        ? '<b>V</b> Toggle　 <b>Shift V</b> Connected　 <b>M</b> Move　 <b>Ctrl D</b> Duplicate　 <b>P</b> Paint　 <b>Ctrl S</b> Blueprint　 <b>Delete</b> Remove　 <b>RMB</b> Clear'
+        ? '<b>Tab</b> Filter　 <b>V</b> Toggle　 <b>Shift V</b> Connected　 <b>M</b> Move　 <b>Ctrl D</b> Duplicate　 <b>P</b> Paint　 <b>Ctrl S</b> Blueprint　 <b>Delete</b> Remove　 <b>RMB</b> Clear'
         : '<b>Enter</b> Confirm　 <b>R</b> Rotate　 <b>±</b> Height　 <b>G</b> Snap　 <b>Z</b> Pin　 <b>Arrows</b> Nudge　 <b>Shift</b> Fine　 <b>RMB</b> Cancel'
   }
   return { editing, assign, slots, redraw, selection, open, fit, save: el('save'), operate: el('operate') }

@@ -286,6 +286,10 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
           'lumenProbes',
           'lumenSpill',
           'lumenFace',
+          'styleShift',
+          'mixA',
+          'mixB',
+          'mixStyle',
           'selection',
           'caveOrigin',
           'caveEye',
@@ -323,6 +327,9 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
   }
   const lumen = lumenAtlas(scene)
   const face = new Vector4()
+  const mixA = new Vector4(),
+    mixB = new Vector4(),
+    mixStyle = new Vector3()
   const paint = paintAtlas(scene)
   const sandTex = load('sandy_gravel')
   const terrain = shader(
@@ -805,8 +812,11 @@ export function environment(scene: Scene, camera: FreeCamera, region: Region) {
     refreshShadows: () => shadow.resetRefreshCounter(),
     paint: paint.update.bind(null, terrain),
     luminous: lumen.update.bind(null, terrain),
-    paintFace(x: number, y: number, z: number, strength: number) {
+    paintFace(x: number, y: number, z: number, strength: number, mix?: number[], style?: number[]) {
       terrain.setVector4('lumenFace', face.set(x, y, z, strength))
+      if (mix?.length) terrain.setVector4('mixA', mixA.set(mix[0], mix[1], mix[2], mix[3]))
+      terrain.setVector4('mixB', mixB.set(mix?.[4] ?? 0, mix?.[5] ?? 0, mix?.[6] ?? 0, mix?.length ? 1 : 0))
+      if (style) terrain.setVector3('mixStyle', mixStyle.set(style[0] / 100, style[1] / 100, style[2] / 100))
     },
     highlight,
     brush,

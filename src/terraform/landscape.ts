@@ -1,5 +1,5 @@
-import { pigmentByte } from './pigment.ts'
-import { extendedBytes, lumenBytes, lumenLimit, stroke3D, type Bricks } from './lumen.ts'
+import { pigmentByte, faintMix } from './pigment.ts'
+import { extendedBytes, styledBytes, lumenBytes, lumenLimit, stroke3D, type Bricks } from './lumen.ts'
 import { HALF } from '../world/field.ts'
 import { clamp, smooth } from '../world/noise.ts'
 import { empty, include, type Target } from './field.ts'
@@ -42,7 +42,14 @@ function revision() {
   }
 }
 export type Revision = ReturnType<typeof revision>
-export type Stroke = { radius: number; hardness: number; strength: number; square: boolean }
+export type Stroke = {
+  radius: number
+  hardness: number
+  strength: number
+  square: boolean
+  mix?: number[]
+  style?: number[]
+}
 export class Landscape {
   readonly lumen: Bricks = new Map()
   readonly pages = new Map<number, Uint8Array>()
@@ -102,7 +109,8 @@ export class Landscape {
           id < 0 ||
           id >= 2048 ** 3 ||
           !(bytes instanceof Uint8Array) ||
-          (bytes.length !== lumenBytes && bytes.length !== extendedBytes)
+          (bytes.length !== lumenBytes && bytes.length !== extendedBytes && bytes.length !== styledBytes) ||
+          (bytes.length === styledBytes && bytes.subarray(extendedBytes).some((v) => v > 200))
         )
           throw Error('Invalid luminous brick')
       for (const [id, bytes] of data.lumen) this.lumen.set(id, bytes)
@@ -133,7 +141,7 @@ export class Landscape {
       255
     )
   }
-  // A capsule for dragged lines. Blend toward a one-hot material vector,
+  // A capsule for dragged lines. Blend toward a swatch or normalized mix,
   // or toward the unpainted biome. Channel 5 is independent grass clearing.
   paint(a: Target, b: Target, brush: Stroke, channel: number, erase: boolean) {
     const { radius: r, square, strength, hardness } = brush
@@ -160,9 +168,15 @@ export class Landscape {
           id = pageId(i, j),
           n = offset(i, j)
         let bytes = this.pages.get(id) ?? blank
+        const dose =
+          channel !== 5 && !erase && brush.mix?.length && alpha * 255 < 8
+            ? faintMix(brush.mix, alpha, x, z)
+            : undefined
         for (let c = channel === 5 ? 5 : 0; c < (channel === 5 ? 6 : 5); c++) {
           const old = bytes[n + c]
-          const next = pigmentByte(old, alpha, c === channel, erase)
+          const next = dose
+            ? Math.min(255, Math.round(old * (1 - alpha)) + dose[c])
+            : pigmentByte(old, alpha, c === channel, erase, channel === 5 ? undefined : brush.mix?.[c])
           if (next === old) continue
           const edit = (this.edit ??= revision())
           if (!edit.before.has(id)) edit.before.set(id, bytes.slice())

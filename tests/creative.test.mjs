@@ -7,6 +7,8 @@ import {
   turn,
   instantiate,
   connected,
+  contents,
+  refinish,
   candidate,
   canTurn,
 } from '../src/build/creative.ts'
@@ -115,9 +117,88 @@ test('connected selection spans deck, walls, furniture and trim and excludes oth
     other = make('foundation', 12)
   const site = siteFor(deck, wall, desk, lamp, next, other)
   assert.deepEqual(connected(site, wall), new Set([deck, wall, desk, lamp, next].map((p) => p.id)))
+  assert.deepEqual(contents(site, desk), new Set([desk.id, lamp.id]))
+  assert.deepEqual(contents(site, lamp), new Set([lamp.id]))
   assert.ok(attached(site, desk, new Set([desk.id]), { ...desk, x: 1 }))
   assert.ok(!attached(site, desk, new Set([desk.id]), { ...desk, finish: 3 }))
   assert.ok(attached(site, deck, new Set([deck.id]), { ...deck, x: 1 }))
+})
+test('a rotated group joins the outside of a floor and keeps relative offsets', () => {
+  const host = { ...make('floor', 1.7, 3, 9), ...turn(23) }
+  const site = siteFor(host),
+    first = make('floor'),
+    second = make('floor', 4)
+  const transfer = { items: relative([first, second]), before: [], ignore: new Set(), label: 'Copy' }
+  for (const side of [-1, 1]) {
+    const aim = { ...local(host, side * 1.8, 0, 0.2), hit: host }
+    const result = candidate(site, aim, { ...opt, ...turn(23) }, 0, 0, transfer)
+    assert.match(result.label, /Edge joined/)
+    for (const [i, p] of result.items.entries()) {
+      const expected = local(host, (side === 1 ? 4 : -8) + 4 * i, 0, 0)
+      assert.ok(Math.hypot(p.x - expected.x, p.z - expected.z) < 1e-6)
+      assert.equal(p.y, host.y)
+    }
+    assert.equal(validate(result.items, player(site), craft), '')
+  }
+})
+test('a desk and lamp travel together on a deck and reject unsupported corners', () => {
+  const pad = make('pad'),
+    desk = make('writingDesk'),
+    lamp = { ...make('deskLamp', 0, 1.76, 0), support: desk.id }
+  const site = siteFor(pad)
+  const items = instantiate(capture([desk, lamp]), [pad])
+  const place = (x) =>
+    candidate(site, { x, y: 1, z: 0, hit: pad }, opt, 0, 0, {
+      items,
+      before: [],
+      ignore: new Set(),
+      label: 'Copy',
+    })
+  const result = place(2.06)
+  assert.ok(!result.issue)
+  assert.equal(result.items[0].y, 1)
+  assert.equal(result.items[1].support, result.items[0].id)
+  assert.equal(validate(result.items, player(site), craft), '')
+  assert.match(place(5.98).issue, /Uneven support/)
+})
+test('two cups stay together on a rotated worktop and reject overhang', () => {
+  const desk = { ...make('writingDesk'), ...turn(36) }
+  const site = siteFor(desk),
+    box = blocks(desk, site.sample)[0]
+  const items = instantiate(capture([make('mug', -0.19), make('mug', 0.19)]), [desk])
+  const place = (x) =>
+    candidate(site, { ...local(desk, x, 0.76, 0), box, hit: desk }, { ...opt, ...turn(36) }, 0, 0, {
+      items,
+      before: [],
+      ignore: new Set(),
+      label: 'Copy',
+    })
+  const center = place(0)
+  assert.ok(!center.issue, center.issue)
+  assert.equal(center.y, 1.76)
+  assert.equal(validate(center.items, player(site), craft), '')
+  assert.match(place(0.71).issue, /worktop/)
+})
+test('selective refinish undo preserves live switches and untouched channels', () => {
+  const p = { ...make('inset'), inner: 'cedar', tint: 2, light: defaults('inset') },
+    site = siteFor()
+  const project = new Project(site, [p])
+  const edited = refinish([p], { outer: 'cedar', tint: 0, finish: 2 }, ['outer'])
+  assert.deepEqual(edited[0], { ...p, outer: 'cedar' })
+  project.edit([p], edited, 'finish')
+  project.setLights([{ ...edited[0], active: !p.active }])
+  const state = edited[0].active
+  assert.equal(
+    project.reverse(false, () => false),
+    'Undone',
+  )
+  assert.equal(project.parts[0].active, state)
+  assert.equal(project.parts[0].outer, undefined)
+  assert.equal(
+    project.reverse(true, () => false),
+    'Redone',
+  )
+  assert.equal(project.parts[0].outer, 'cedar')
 })
 test('move ignores only its originals, preserves IDs and refreshes shelter on undo', () => {
   const pad = make('pad'),

@@ -1,0 +1,126 @@
+#terraform #tf-menu:has(#recipes:not([hidden])) section {
+  width: min(1090px, 100%);
+  padding-block: 16px;
+}
+#terraform #tf-menu:has(#recipes:not([hidden])) h2 {
+  margin-bottom: 12px;
+}
+.tf-cols:has(#recipes:not([hidden])) {
+  grid-template-columns: minmax(220px, 1fr) minmax(342px, 1.15fr) minmax(280px, 1fr);
+  gap: 24px;
+}
+#recipes {
+  border-left: 1px solid var(--line);
+  padding-left: 22px;
+  min-width: 0;
+  font-size: 13px;
+}
+#recipes .tf-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#recipes p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #b4c9cd;
+  margin: 10px 0 16px;
+}
+#recipes #ink-strip {
+  height: 5px;
+  border-radius: 8px;
+  margin: 12px 0;
+}
+#tf-menu #recipes label {
+  display: grid;
+  grid-template-columns: 91px 1fr 40px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  margin: 0;
+  height: 25px;
+  color: #dfedf0;
+}
+#tf-menu #recipes input {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+#recipes output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #afdfda;
+}
+#ink-style {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin-top: 9px;
+}
+#recipes button {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+#recipes #keep-brush {
+  background: #f7ba69;
+  color: #11232a;
+  font-weight: 700;
+}
+#save-brush,
+#brush-list > div {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin: 6px 0;
+}
+#recipes #brush-name {
+  height: 34px;
+  cursor: text;
+  background: #091921;
+  border: 1px solid var(--line);
+  padding: 8px;
+  border-radius: 6px;
+  color: white;
+  font: inherit;
+}
+#brush-list {
+  max-height: 146px;
+  overflow: auto;
+}
+#brush-list button:first-child {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+}
+#brush-list b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#brush-list small {
+  color: #a7c7c7;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+#recipes [role='status'] {
+  font-size: 12px;
+  color: #ffcd87;
+}
+@media (max-width: 1000px) {
+  .tf-cols:has(#recipes:not([hidden])) {
+    grid-template-columns: 1fr 1.25fr;
+  }
+  #recipes {
+    grid-column: 1/-1;
+    border: 0;
+    padding: 0;
+  }
+}
+@media (max-height: 800px) {
+  #tf-menu #recipes label {
+    height: 21px;
+  }
+  #brush-list {
+    max-height: 90px;
+  }
+}

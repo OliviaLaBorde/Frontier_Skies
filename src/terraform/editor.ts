@@ -295,7 +295,7 @@ export function terraform(
     }
     // Ctrl is a history modifier in the excavation tool. Leave vertical
     // movement to E/Q so an undo chord cannot nudge the next brush target.
-    if (mining() && c === 'ControlLeft') return true
+    if ((mining() || site.active()) && c === 'ControlLeft') return true
     if (c === 'KeyF' || c === 'KeyH' || c === 'KeyU' || c === 'KeyP') {
       finish()
       anchor = undefined
@@ -311,6 +311,17 @@ export function terraform(
     }
     if (/^Digit[0-9]$/.test(c)) {
       if (!e.repeat) select(tools[(Number(c.at(-1)) + 9) % 10])
+      return true
+    }
+    if (brush.tool === 'Paint' && c === 'KeyY') {
+      if (!e.repeat) site.sample()
+      return true
+    }
+    if (mining() && (c === 'KeyX' || c === 'KeyZ')) {
+      if (!e.repeat) {
+        if (c === 'KeyX') rock.swap()
+        else rock.lock()
+      }
       return true
     }
     if (
@@ -471,12 +482,12 @@ export function terraform(
       ui.render(
         'Excavate',
         false,
-        'Wheel radius　·　Shift depth\nG Flat floor · K Build cuts',
+        'Wheel radius · Shift depth · G Floor\nX Smooth · Z Pin aim · K Build cuts',
         flash ? message : text,
         store.status + '　·　↶ ' + store.mine.undo.length + '　↷ ' + store.mine.redo.length,
         flash ? error : bad,
         '',
-        work,
+        patches.remaining ? 'Meshing · ' + patches.remaining + ' sections pending' : work,
         mode,
       )
       return

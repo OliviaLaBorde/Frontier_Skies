@@ -7,7 +7,7 @@ import { isRoom } from './furniture/inventory.ts'
 import { validStyle } from './materials.ts'
 import type { Structures } from './structures.ts'
 
-type Change = { before: Part[]; after: Part[] }
+type Change = { before: Part[]; after: Part[]; finishOnly: boolean }
 export type SaveStatus = 'Saved' | 'Saving…' | 'Session only' | 'Save failed'
 export class Project {
   parts: Part[]
@@ -39,8 +39,12 @@ export class Project {
     }
     this.save(this.parts)
   }
-  edit(before: Part[], after: Part[], history = true) {
-    const change = { before, after: after.map((p) => (p.id ? p : { ...p, id: crypto.randomUUID() })) }
+  edit(before: Part[], after: Part[], history: boolean | 'finish' = true) {
+    const change = {
+      finishOnly: history === 'finish',
+      before,
+      after: after.map((p) => (p.id ? p : { ...p, id: crypto.randomUUID() })),
+    }
     if (history) {
       this.past.push(change)
       if (this.past.length > 100) this.past.shift()
@@ -55,7 +59,18 @@ export class Project {
     if (!change) return redo ? 'Nothing to redo' : 'Nothing to undo'
     const drop = redo ? change.before : change.after,
       add = redo ? change.after : change.before
-    if (!allowed(drop, add)) return 'Move clear of this edit'
+    // Reapplying finishes has no spatial effect. Keep the current state of
+    // doors and lights even when the player has operated them since painting.
+    if (change.finishOnly) {
+      for (const item of add) {
+        const live = this.site.entries.get(item.id)?.part
+        if (live) {
+          item.active = live.active
+          if ('light' in live) item.light = live.light
+          if ('blind' in live) item.blind = live.blind
+        }
+      }
+    } else if (!allowed(drop, add)) return 'Move clear of this edit'
     this.apply(drop, add)
     dst.push(src.pop()!)
     return redo ? 'Redone' : 'Undone'

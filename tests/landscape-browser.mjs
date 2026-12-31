@@ -26,7 +26,10 @@ await vite.listen()
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 console.log('Chrome', browser.version())
 async function run(gl) {
-  const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
+  const page = await browser.newPage({
+    viewport:
+      gl && process.argv.includes('--recipes') ? { width: 1280, height: 720 } : { width: 1600, height: 900 },
+  })
   const prefix = (luminous ? 'tests/output/lumen-' : 'tests/output/grounds-') + (gl ? 'gl' : 'gpu') + '-'
   const errors = []
   page.on('pageerror', (e) => {
@@ -143,7 +146,7 @@ async function run(gl) {
           const sum = Array(7).fill(0)
           for (const block of w.lumen.values()) {
             for (let i = 0; i < 2048; i++) sum[i % 4] += block[i]
-            for (let i = 2048; i < block.length; i++) sum[4 + ((i - 2048) % 3)] += block[i]
+            for (let i = 2048; i < Math.min(block.length, 3584); i++) sum[4 + ((i - 2048) % 3)] += block[i]
           }
           return { bricks: w.lumen.size, pages: w.pages.size, sum }
         })
@@ -185,6 +188,120 @@ async function run(gl) {
           .fill(String(strength))
         await page.click('#tf-resume')
         await lock()
+      }
+      if (process.argv.includes('--recipes')) {
+        const resume = async () => {
+          await page.click('#tf-resume')
+          await lock()
+        }
+        const name = async (label) => {
+          await page.fill('#brush-name', label)
+          await page.click('#keep-brush')
+        }
+        const slider = (id, n) => page.locator('#' + id).fill(String(n))
+        await slider('pigment-1', 64)
+        await slider('pigment-6', 47)
+        await slider('ink-0', 200)
+        await slider('ink-1', 45)
+        await slider('ink-2', 160)
+        await page
+          .locator('#tf-menu label')
+          .filter({ hasText: 'Strength' })
+          .locator('input:visible')
+          .fill('60')
+        await page.locator('#tf-menu label').filter({ hasText: 'Radius' }).locator('input:visible').fill('6')
+        const fits = async () =>
+          assert.ok(
+            await page.locator('#tf-menu section').evaluate((el) => el.scrollWidth <= el.clientWidth + 2),
+          )
+        await fits()
+        await name('Moonlit reef')
+        await shot('recipe')
+        await resume()
+        await face(Math.PI / 2, 0, 4)
+        await stamp()
+        const first = await counts()
+        assert.ok(first.sum[0] > first.sum[1] && first.sum[1] > first.sum[6] && first.sum[6] > 0)
+        await press('Control+z')
+        await settle()
+        assert.equal((await counts()).bricks, 0)
+        await press('Control+y')
+        await settle()
+        assert.deepEqual(await counts(), first)
+        await press('c')
+        await press('y')
+        await wait(160)
+        assert.match(await txt('focus'), /Sampled/)
+        await press('Tab')
+        assert.equal(await page.inputValue('#ink-0'), '200')
+        assert.ok(Math.abs(Number(await page.inputValue('#pigment-1')) - 64) < 4)
+        await page.click('#ink-single')
+        await page.locator('#brush-list b', { hasText: 'Moonlit reef' }).click()
+        assert.equal(await page.inputValue('#ink-1'), '45')
+        await resume()
+        for (const [yaw, pitch] of [
+          [-Math.PI / 2, 0],
+          [0, -1.55],
+          [0, 1.55],
+          [0, -0.12],
+        ]) {
+          await face(yaw, pitch, 4)
+          await stamp()
+        }
+        await press('t')
+        await press('p')
+        await face(0, -0.08, -5)
+        await shot('reef')
+        await frames()
+        const saved = await counts()
+        await enter()
+        assert.deepEqual(await counts(), saved)
+        await press('f')
+        await face(Math.PI / 2, 0, 4)
+        await press('9')
+        await press('Tab')
+        await page.locator('#brush-list b', { hasText: 'Moonlit reef' }).click()
+        assert.equal(await page.inputValue('#ink-2'), '160')
+        await resume()
+        await press('t')
+        await press('p')
+        await shot('reef-restored')
+        await press('p')
+        await press('8')
+        await press('x')
+        await press('Tab')
+        await name('Gentle buff')
+        await fits()
+        await shot('rock-tools')
+        await resume()
+        await press('x')
+        await wait(150)
+        assert.match(await txt('tool'), /Excavate/)
+        await press('z')
+        await face(-Math.PI / 2, 0, 5)
+        assert.match(await txt('focus'), /Pinned/i)
+        // The camera now faces the opposite wall. Edit the original one.
+        const history = () => page.evaluate(() => window.sim.store.mine.undo.length)
+        const initial = await history()
+        await stamp()
+        assert.equal(await history(), initial + 1)
+        const bounds = await page.evaluate(() => window.sim.store.mine.undo.at(-1).bounds)
+        assert.ok((bounds.x0 + bounds.x1) * 0.5 > cave.x)
+        await press('Control+z')
+        await settle()
+        assert.equal(await history(), initial)
+        await press('Control+y')
+        await settle()
+        assert.equal(await history(), initial + 1)
+        await press('z')
+        await press('Tab')
+        await page.locator('#brush-list b', { hasText: 'Gentle buff' }).click()
+        await resume()
+        await wait(100)
+        assert.match(await txt('tool'), /Smooth/i)
+        assert.deepEqual(errors, [])
+        console.log(prefix, 'recipe, sample, style, undo/redo, reload and pinned target passed')
+        return
       }
       for (const i of [4, 5, 6, 0, 1]) {
         await choose(palette[i], 100)
@@ -434,6 +551,40 @@ async function run(gl) {
     await press('9')
     await press('Tab')
     await shot('materials')
+    if (process.argv.includes('--recipes')) {
+      await page.fill('#pigment-2', '50')
+      assert.ok(await page.locator('#ink-style').isHidden())
+      await page.fill('#brush-name', 'Warm shore')
+      await page.click('#keep-brush')
+      await page.click('#tf-resume')
+      await lock()
+      await press('Enter')
+      await settle()
+      const ground = await state()
+      assert.deepEqual(ground.paint, [0, 170, 85, 0, 0, 0])
+      await press('c')
+      await press('y')
+      await wait(120)
+      assert.match(await txt('focus'), /Sampled/)
+      await press('Tab')
+      assert.equal(await page.inputValue('#pigment-2'), '50')
+      await page.click('#ink-single')
+      await page.locator('#brush-list b', { hasText: 'Warm shore' }).click()
+      assert.equal(await page.inputValue('#pigment-2'), '50')
+      await shot('blend')
+      await page.click('#tf-resume')
+      await lock()
+      await press('Control+z')
+      await settle()
+      assert.equal((await state()).pages, 0)
+      await press('Control+y')
+      await settle()
+      await enter()
+      assert.deepEqual((await state()).paint, ground.paint)
+      assert.deepEqual(errors, [])
+      console.log(prefix, 'ground mix, recipe recall, sample, undo/redo and reload passed')
+      return
+    }
     await page.click('#tf-resume')
     await lock()
     await press('g')

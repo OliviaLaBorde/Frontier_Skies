@@ -48,7 +48,8 @@ async function run(gl) {
     await page.screenshot({ path: prefix + name + '.jpg', quality: 96 })
   }
   const lock = () => page.waitForSelector('body.locked', { state: 'attached', timeout: 3000 })
-  const url = vite.resolvedUrls.local[0] + '?world=kestrel&day=0&hour=12&weather=Clear' + (gl ? '&renderer=webgl' : '')
+  const url =
+    vite.resolvedUrls.local[0] + '?world=kestrel&day=0&hour=12&weather=Clear' + (gl ? '&renderer=webgl' : '')
   async function enter(suffix = '') {
     await page.goto(url + suffix)
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 30000 })
@@ -407,12 +408,30 @@ async function run(gl) {
     await pose(deck.x, deck.y + 2, deck.z - 1.8, Math.PI / 2, 0)
     await press('4')
     await tool('Smooth')
-    await page.waitForFunction(
-      () => /outpost/i.test(document.getElementById('tf-focus').textContent),
-      undefined,
-      { timeout: 5000 },
-    )
+    // Existing builds reserve their volume during backfill. They no longer
+    // block nearby excavation. Roughen this flat wall before smoothing.
+    const original = await parts()
+    const beforeCut = await metric(deck.z - 1.8)
+    // The previous cutter was a backfilling Box. 8 explicitly selects
+    // Drill, then X recalls the finishing setup.
+    await press('8')
+    await tool('Excavate')
     await apply()
+    const roughCut = await metric(deck.z - 1.8)
+    assert.ok(roughCut.wall > beforeCut.wall + 0.2)
+    assert.equal((await state()).history, 1)
+    await press('x')
+    await tool('Smooth')
+    await apply()
+    assert.equal((await state()).history, 2)
+    assert.deepEqual(await parts(), original)
+    await press('Control+z')
+    await settle()
+    assert.deepEqual(await metric(deck.z - 1.8), roughCut)
+    await press('Control+z')
+    await settle()
+    assert.deepEqual(await metric(deck.z - 1.8), beforeCut)
+    assert.deepEqual(await parts(), original)
     assert.equal((await state()).history, 0)
     await press('t')
     await pose(deck.x, deck.y + 1.85, deck.z - 1, 0, 0.07)

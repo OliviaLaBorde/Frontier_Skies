@@ -65,7 +65,9 @@ async function run(gl, room) {
   const fit = () => page.locator('#fit').textContent()
 
   const url =
-    vite.resolvedUrls.local[0] + '?world=kestrel&seed=71403&hour=9.3&day=0&weather=Clear' + (gl ? '&renderer=webgl' : '')
+    vite.resolvedUrls.local[0] +
+    '?world=kestrel&seed=71403&hour=9.3&day=0&weather=Clear' +
+    (gl ? '&renderer=webgl' : '')
   async function enter() {
     await page.goto(url)
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 60000 })
@@ -304,6 +306,44 @@ async function run(gl, room) {
       assert.equal(lower.kind, 'helmet')
       assert.ok(Math.abs(lower.y - rack.y - 0.14) < 0.001 && lower.rot === 1)
       console.log('individual shelf placement passed')
+      const bench = built.find((p) => p.kind === 'workbench')
+      await aimTop(bench.x - 0.25, bench.y + 2.45, bench.z - 0.32)
+      await key('Alt+v')
+      await frame()
+      assert.equal(await fit(), '5 selected')
+      await key('Control+d')
+      await aimTop(178.35, bench.y + 2.48, 790.35)
+      await key('r')
+      await frame()
+      assert.match(await fit(), /Move clear/)
+      await key('z')
+      await foot(0.06, -2.64, -0.39, 0.22)
+      await frame()
+      assert.match(await fit(), /Ready/)
+      await photos('pinned')
+      await key('Enter')
+      await save()
+      const copied = await parts()
+      assert.deepEqual(
+        copied
+          .slice(-5)
+          .map((p) => p.kind)
+          .sort(),
+        ['powerDrill', 'toolbox', 'vise', 'workbench', 'wrench'],
+      )
+      assert.equal(new Set(copied.map((p) => p.id)).size, copied.length)
+      await key('b')
+      await foot(0.06, -2.64, -0.39, 0.22)
+      await photos('double')
+      await key('b')
+      await key('Control+z')
+      assert.equal((await parts()).length, built.length + 1)
+      await key('Control+y')
+      assert.deepEqual(await parts(), copied)
+      await save()
+      await enter()
+      assert.deepEqual(await parts(), copied)
+      console.log('workbench and four tools copied, rotated, undone, redone and reloaded')
     }
     assert.deepEqual(errors, [])
   } catch (e) {

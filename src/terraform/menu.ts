@@ -1,4 +1,5 @@
 import { cutOptions, angles, cutPanel, display } from './cutPanel'
+import { recipes } from './recipes'
 import { solidBrush } from './refine'
 import type { Grounds } from './grounds'
 import { paintStep, paintPercent } from './pigment'
@@ -115,7 +116,9 @@ export function panel(
   )
   const sliders = [...root.querySelectorAll('input')].slice(0, 3)
   const cut = cutPanel(root, rock, profile)
+  const recipesPanel = recipes(root, brush, site, rock, profile)
   function profile() {
+    recipesPanel()
     const mine = brush.tool === 'Excavate'
     const paint = brush.tool === 'Paint'
     el('picks').hidden = !site.active()
@@ -135,7 +138,12 @@ export function panel(
       el('heading').textContent = paint ? (site.alien ? 'Aether ground' : 'Ground') : 'Clear filter'
       el('materials').hidden = !paint
       el('filters').hidden = paint
-      mats.forEach((b, i) => b.classList.toggle('selected', p.material === i))
+      mats.forEach((b, i) =>
+        b.classList.toggle(
+          'selected',
+          p.parts.length ? !!p.parts[i - (site.glowing() ? 5 : 0)] : p.material === i,
+        ),
+      )
       kinds.forEach((b, i) => b.classList.toggle('selected', clear.filter === i))
       modes.forEach((b, i) => {
         b.textContent = (paint ? ['Free paint', 'Straight path'] : ['Single object', 'Area brush'])[i]
@@ -235,7 +243,7 @@ export function panel(
     if (!mine || rock.settings.name === 'Drill') write('guide', guide)
     write('history', history)
     write('work', work)
-    write('focus', reading)
+    write('focus', mine && rock.locked ? 'Pinned · Z release · ' + reading : reading)
     focus.classList.toggle('bad', invalid)
     if (mine && rock.settings.name !== 'Drill') {
       const current = display(rock, backfill)

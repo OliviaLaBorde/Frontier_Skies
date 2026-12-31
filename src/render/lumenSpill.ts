@@ -1,5 +1,5 @@
 import { width, height, type Subsurface } from '../living/subsurface.ts'
-import { lumenBytes, type Bricks } from '../terraform/lumen.ts'
+import { lumenBytes, extendedBytes, type Bricks } from '../terraform/lumen.ts'
 
 const plane = width * width,
   count = plane * height
@@ -45,9 +45,11 @@ export function spillField() {
           0.81 * tide + 0.29 * bloom + 0.39 * ember + 0.13 * rose + 0.95 * lace + 0.59 * glass + 0.27 * veil
         const b = 0.76 * tide + bloom + 0.08 * ember + 0.37 * rose + 0.14 * lace + glass + 0.87 * veil
         const p = cell * 4
-        pixels[p] = Math.min(255, Math.max(pixels[p], Math.round(r)))
-        pixels[p + 1] = Math.min(255, Math.max(pixels[p + 1], Math.round(g)))
-        pixels[p + 2] = Math.min(255, Math.max(pixels[p + 2], Math.round(b)))
+        const gain = (block[extendedBytes + i * 3 + 2] ?? 100) / 100
+        if (!gain) continue
+        pixels[p] = Math.min(255, Math.max(pixels[p], Math.round(r * gain)))
+        pixels[p + 1] = Math.min(255, Math.max(pixels[p + 1], Math.round(g * gain)))
+        pixels[p + 2] = Math.min(255, Math.max(pixels[p + 2], Math.round(b * gain)))
         if (!active[cell]) {
           active[cell] = 1
           queue[used++] = cell

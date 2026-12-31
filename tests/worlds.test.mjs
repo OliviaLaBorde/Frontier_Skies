@@ -125,12 +125,25 @@ test('portable luminous paint round trips with legacy layers and rejects invalid
   a.changes.paint.lumen = new Map([
     [5114811387, new Uint8Array(2048).fill(73)],
     [5114811388, new Uint8Array(3584).fill(19)],
+    [5114811389, new Uint8Array(5120).fill(50)],
   ])
   const file = exportFile(a)
   assert.deepEqual(await importFile(file), a)
   const data = JSON.parse(await file.text())
+  assert.equal(data.version, 3)
+  const old = structuredClone(a)
+  old.changes.paint.lumen.delete(5114811389)
+  const legacy = exportFile(old)
+  assert.equal(JSON.parse(await legacy.text()).version, 2)
+  assert.deepEqual(await importFile(legacy), old)
+  const bad = structuredClone(a)
+  bad.changes.paint.lumen.get(5114811389)[5119] = 201
+  assert.throws(() => exportFile(bad))
   data.version = 1
   delete data.checksum
+  data.paint.lumen[2][1] = btoa('x'.repeat(5119) + String.fromCharCode(201))
+  await assert.rejects(importFile(new Blob([JSON.stringify(data)])))
+  data.paint.lumen.pop()
   data.paint.lumen[1][1] = btoa('x'.repeat(3583))
   await assert.rejects(importFile(new Blob([JSON.stringify(data)])))
   data.paint.lumen.pop()

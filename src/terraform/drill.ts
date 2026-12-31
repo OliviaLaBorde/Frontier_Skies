@@ -42,6 +42,53 @@ export function drill(
 ) {
   const { mine } = store
   const settings = profile()
+  // Remember the last cutting and finishing setups independently. Never
+  // carry a world-space point into a recalled brush or a different tool.
+  let cuttingProfile = profile(),
+    finishingProfile = { ...profile(), name: 'Smooth' as BrushName, radius: 1.5, strength: 0.45 }
+  let frozen: Reference | undefined
+  function restore(next: ReturnType<typeof profile>) {
+    const { name, align, radius, depth, level, fill, strength, length, height, offset, yaw, tilt } = next
+    finish()
+    releaseLevel()
+    Object.assign(settings, {
+      name,
+      align,
+      radius,
+      depth,
+      level,
+      fill,
+      strength,
+      length,
+      height,
+      offset,
+      yaw,
+      tilt,
+    })
+    samples = quantity = 0
+  }
+  function swap() {
+    if (finishBrush(settings.name)) {
+      finishingProfile = { ...settings }
+      restore(cuttingProfile)
+    } else {
+      cuttingProfile = { ...settings }
+      restore(finishingProfile)
+    }
+    say(settings.name + ' · X to switch back')
+  }
+  function lock() {
+    finish()
+    if (frozen) {
+      frozen = undefined
+      return say('Aim released')
+    }
+    if (preset) return say('G for manual cuts before pinning', true)
+    const hit = mine.ray(p, p.yaw, p.pitch, 0)?.hit
+    if (!hit) return say('Aim at rock to pin', true)
+    frozen = { point: hit, frame: orientation(mine, hit, p.yaw, p.pitch, settings) }
+    say('Aim pinned · Z to release')
+  }
   let cutting = false,
     backfill = false,
     delay = 0,
@@ -56,6 +103,7 @@ export function drill(
   let guides: Stamp[] = []
   function presetCut(toggle = false) {
     finish()
+    frozen = undefined
     if (toggle) {
       follow = !follow
       if (preset) {
@@ -95,17 +143,23 @@ export function drill(
   function target() {
     const fill = cutting ? backfill : settings.fill
     const level = settings.level && height !== undefined
-    const ray = mine.ray(
-      level ? { x: p.x, y: height!, z: p.z } : p,
-      p.yaw,
-      level ? 0 : p.pitch,
-      fill ? -Math.min(settings.depth, settings.radius * 0.4) : settings.depth,
-    )
+    const depth = fill ? -Math.min(settings.depth, settings.radius * 0.4) : settings.depth
+    const ray = frozen
+      ? {
+          point: along(frozen.point, frozen.frame.axis, depth),
+          hit: frozen.point,
+          distance: distance(p, frozen.point),
+        }
+      : mine.ray(level ? { x: p.x, y: height!, z: p.z } : p, p.yaw, level ? 0 : p.pitch, depth)
     if (!ray) return
     const point = ray.point
     const jump = previous ? Math.hypot(point.x - previous.x, point.y - previous.y, point.z - previous.z) : 0
     const issue =
-      jump > settings.radius * 2.4 ? 'Release and aim again' : problem(previous ?? point, point, fill)
+      ray.distance > 96
+        ? 'Pin out of reach · Z to release'
+        : jump > settings.radius * 2.4
+          ? 'Release and aim again'
+          : problem(previous ?? point, point, fill)
     return { point, issue, fill, distance: ray.distance, contact: ray.hit }
   }
   let pin: Reference | undefined, strokePlane: Reference | undefined, lastShape: Stamp | undefined
@@ -113,8 +167,13 @@ export function drill(
   let lastFinish: Stamp | undefined
   function choose(name: BrushName) {
     finish()
+    frozen = undefined
     preset = undefined
     if (name !== settings.name) {
+      if (finishBrush(name) !== finishBrush(settings.name)) {
+        if (finishBrush(name)) cuttingProfile = { ...settings }
+        else finishingProfile = { ...settings }
+      }
       settings.name = name
       settings.align = name === 'Box' ? 'Level' : name === 'Flatten' ? 'Surface' : 'Aim'
       settings.fill = false
@@ -124,6 +183,7 @@ export function drill(
   }
   function align(to?: Alignment) {
     finish()
+    frozen = undefined
     preset = undefined
     settings.align = to ?? alignments[(alignments.indexOf(settings.align) + 1) % alignments.length]
     pin = undefined
@@ -162,7 +222,7 @@ export function drill(
     let stamp: Stamp,
       contact: Target,
       issue = ''
-    if (lastShape && !fill) {
+    if (lastShape && !fill && !frozen) {
       // A held cut advances down the original axis. Stop at a breakthrough
       // instead of jumping across open air to a distant hillside.
       const { point, frame, halfLength: l } = lastShape
@@ -174,10 +234,10 @@ export function drill(
       stamp = constructionCut(p, preset, fill, follow)
       contact = stamp.point
     } else {
-      const hit = mine.ray(p, p.yaw, p.pitch, 0)
+      const hit = frozen?.point ?? mine.ray(p, p.yaw, p.pitch, 0)?.hit
       if (!hit) return
-      contact = hit.hit
-      const f = orientation(mine, contact, p.yaw, p.pitch, settings)
+      contact = hit
+      const f = frozen?.frame ?? orientation(mine, contact, p.yaw, p.pitch, settings)
       stamp = stampAt(contact, settings, f, fill, ref)
       if (
         settings.name === 'Flatten' &&
@@ -389,7 +449,12 @@ export function drill(
     changed(b, true, true)
     store.save(true)
     samples = quantity = 0
-    say(redo ? 'Excavation redone' : 'Excavation undone')
+    say(
+      (redo ? 'Excavation redone' : 'Excavation undone') +
+        ' · ' +
+        (redo ? mine.redo : mine.undo).length +
+        ' left',
+    )
   }
   function update(dt: number) {
     if (cutting && (delay -= dt) <= 0 && !patches.busy) {
@@ -431,11 +496,13 @@ export function drill(
   }
   function level() {
     finish()
+    frozen = undefined
     settings.level = !settings.level
     height = undefined
     say(settings.level ? 'Aim level for a flat floor' : 'Free drilling')
   }
   function releaseLevel() {
+    frozen = undefined
     preset = undefined
     pin = undefined
     settings.offset = 0
@@ -444,6 +511,12 @@ export function drill(
   }
   return {
     settings,
+    swap,
+    lock,
+    restore,
+    get locked() {
+      return !!frozen
+    },
     presetCut,
     get follow() {
       return follow

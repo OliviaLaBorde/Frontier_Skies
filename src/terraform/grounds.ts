@@ -1,6 +1,6 @@
 import { covers } from '../build/bounds.ts'
-import { paintPercent, wheelStrength } from './pigment'
-import { faceNormal, patterns } from './lumen'
+import { paintPercent, wheelStrength, ratios } from './pigment'
+import { faceNormal, patterns, neutral, readGlow } from './lumen'
 import { filters, finishes, alienFinishes, type Feature, type Revision } from './landscape'
 import { pickFeature, insideStroke } from './clearing'
 import { ground, HALF } from '../world/field'
@@ -29,7 +29,17 @@ export function grounds(
   env.luminous(world.lumen)
   const alien = !!store.mine.keel
   const materials = [...(alien ? alienFinishes : finishes), ...patterns]
-  const paint = { radius: 3, strength: 1, hardness: 0.62, square: false, line: false, material: 1 }
+  const paint = {
+    radius: 3,
+    strength: 1,
+    hardness: 0.62,
+    square: false,
+    line: false,
+    material: 1,
+    style: neutral(),
+    mix: [] as number[],
+    parts: [] as number[],
+  }
   const clear = { area: false, radius: 6, filter: 0 }
   const painting = () => brush.tool === 'Paint'
   const glowing = () => painting() && paint.material >= finishes.length
@@ -37,10 +47,44 @@ export function grounds(
     glowChoice: number = finishes.length
   function chooseMaterial(i: number) {
     paint.material = i
+    paint.mix = []
+    paint.parts = []
     if (glowing()) {
       glowChoice = i
       paint.radius = Math.min(8, paint.radius)
     } else groundChoice = i
+  }
+  function blend(parts: number[]) {
+    const max = Math.max(...parts)
+    if (max <= 0) return
+    const base = glowing() ? finishes.length : 0
+    chooseMaterial(base + parts.indexOf(max))
+    paint.parts = parts
+    paint.mix = ratios(parts)
+  }
+  function sample() {
+    reset()
+    const { at, reason } = aim()
+    if (!at || reason) return say(reason || 'Aim at paint first', true)
+    const read = glowing()
+      ? readGlow(world.lumen, at, faceNormal(store.mine, at, p))
+      : {
+          mix: finishes.map((_, c) =>
+            world.sample(Math.round((at.x + HALF) * 2), Math.round((at.z + HALF) * 2), c),
+          ),
+          style: neutral(),
+        }
+    if (!read || !read.mix.some(Boolean))
+      return say(glowing() ? 'No glow here · Shift C for ground' : 'No ground paint · Shift C for glow', true)
+    const max = Math.max(...read.mix)
+    blend(read.mix.map((v) => Math.round((v * 100) / max)))
+    paint.style = read.style
+    paint.strength = clamp(paintPercent(read.mix.reduce((a, b) => a + b, 0) / 255) / 100, 0.005, 1)
+    say('Sampled ' + mixName() + ' · ' + paintPercent(paint.strength) + '% · Tab to save')
+  }
+  function mixName() {
+    const names = paint.parts.flatMap((v, i) => (v ? [materials[i + (glowing() ? finishes.length : 0)]] : []))
+    return names.length > 2 ? names.length + ' pigments' : names.join(' + ') || materials[paint.material]
   }
   function preparePaint() {
     if (!glowing() && underground(store.mine, p)) chooseMaterial(glowChoice)
@@ -105,7 +149,8 @@ export function grounds(
     if (!edit) return say('Restoration blocked by pilot, aircraft or build', true)
     commit(edit)
     last = ''
-    say(redo ? 'Landscape redone' : 'Landscape undone')
+    const kind = edit.luminousBefore.size ? 'Glow' : edit.before.size ? 'Surface' : 'Landscape'
+    say(kind + (redo ? ' redone' : ' undone') + ' · ' + (redo ? world.redo : world.undo).length + ' left')
   }
   function cycle(switchRow = false) {
     reset()
@@ -310,7 +355,7 @@ export function grounds(
       const a = start ?? at
       if (a && at && glowing()) {
         const n = faceNormal(store.mine, at, p)
-        env.paintFace(n.x, n.y, n.z, paint.strength)
+        env.paintFace(n.x, n.y, n.z, paint.strength, paint.mix, paint.style)
         if (reason) env.brush()
         else
           env.brush(
@@ -326,7 +371,7 @@ export function grounds(
             at.y,
           )
       } else if (a && at) {
-        env.paintFace(0, 0, 0, paint.strength)
+        env.paintFace(0, 0, 0, paint.strength, paint.mix)
         env.brush(
           a.x,
           a.z,
@@ -343,7 +388,7 @@ export function grounds(
           ? 'End path　·　' + distance(at, start).toFixed(1) + ' m'
           : paint.line
             ? 'Set path start'
-            : materials[paint.material] + '　·　' + paint.radius.toFixed(1) + ' m'
+            : mixName() + '　·　' + paint.radius.toFixed(1) + ' m'
     } else if (clear.area) {
       if (!reason && at) {
         env.brush(at.x, at.z, clear.radius, 8, at.x, at.z, 0.96)
@@ -387,7 +432,7 @@ export function grounds(
       reading,
       bad: !!reason,
       last,
-      title: painting() ? materials[paint.material] : filter === 'All' ? 'Clear' : filter,
+      title: painting() ? mixName() : filter === 'All' ? 'Clear' : filter,
       mode: painting()
         ? paint.line
           ? 'Path'
@@ -408,12 +453,12 @@ export function grounds(
           ? clear.radius + ' m radius　·　' + filter
           : 'Direct aim　·　' + filter,
       guide: painting()
-        ? 'C Material · Shift C Ground / Glow\nG Path · R Shape · Wheel size'
+        ? 'C Swatch · Shift C Ground / Glow\nY Sample · G Path · R Shape'
         : 'C　Filter　·　G　Single / area\nWheel radius　·　Right click restore',
       tips: painting()
         ? paint.line
           ? 'Click start and end　 ·　 Right click cancel / erase'
-          : 'Drag to paint　 ·　 Right click erase'
+          : 'Drag paint　 ·　 Right erase　 ·　 Y sample'
         : 'Left click clear　 ·　 Right click restore',
       history: store.status + '　·　↶ ' + world.undo.length + '　↷ ' + world.redo.length,
     }
@@ -423,6 +468,8 @@ export function grounds(
     alien,
     materials,
     chooseMaterial,
+    blend,
+    sample,
     glowing,
     preparePaint,
     paint,

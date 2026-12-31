@@ -113,5 +113,8 @@ export async function caveMeshes(
     get busy() {
       return !!batch.length
     },
+    get remaining() {
+      return queue.size + batch.length
+    },
   }
 }
