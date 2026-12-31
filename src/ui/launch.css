@@ -1,0 +1,137 @@
+/* Linked from the HTML so the scene is visible while the game modules load. */
+body:not(.ready) {
+  overflow: hidden;
+}
+#loading {
+  position: fixed;
+  inset: 0;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color: white;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 65% 45% at 70% 100%, #ea9b67aa, transparent 70%),
+    linear-gradient(165deg, #04121f 8%, #11283c 49%, #366370 80%, #b9ab8f);
+  z-index: 8;
+  transition:
+    opacity 0.6s ease,
+    visibility 0.6s;
+}
+#loading::before,
+#loading::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 31%;
+  z-index: -1;
+  background: linear-gradient(#163144aa, #193142);
+  clip-path: polygon(
+    0 32%,
+    8% 40%,
+    14% 58%,
+    22% 62%,
+    30% 79%,
+    42% 72%,
+    51% 86%,
+    66% 84%,
+    75% 68%,
+    81% 65%,
+    87% 50%,
+    92% 57%,
+    100% 26%,
+    100% 100%,
+    0 100%
+  );
+}
+#loading::after {
+  transform: scaleX(-1);
+  height: 21%;
+  background: #0c2131;
+}
+#loading .orb {
+  position: absolute;
+  z-index: -2;
+  top: 10%;
+  left: 68%;
+  width: 18vmin;
+  height: 18vmin;
+  border-radius: 50%;
+  background: linear-gradient(215deg, #ffdda090, transparent 60%);
+  box-shadow: inset -2px 2px 2px #fce3bb55;
+  transform: rotate(15deg);
+}
+#loading .orb::after {
+  content: '';
+  position: absolute;
+  inset: 40% -62%;
+  border-radius: 50%;
+  border: 2px solid #ffdda038;
+  border-bottom: 4px solid #ffdda059;
+  transform: rotate(-35deg);
+}
+#loading img {
+  width: 88px;
+}
+#loading h1 {
+  letter-spacing: 7px;
+  font-size: 24px;
+  margin: 15px 0;
+}
+#loading h1 span {
+  font-weight: 350;
+}
+#journey {
+  appearance: none;
+  background: #d5e8f024;
+  border: 0;
+  width: 270px;
+  height: 2px;
+  margin: 14px 0 18px;
+  color: #ffc882;
+}
+#journey::-webkit-progress-bar {
+  background: transparent;
+}
+#journey::-webkit-progress-value {
+  background: #ffc882;
+  transition: width 0.2s;
+}
+#journey::-moz-progress-bar {
+  background: #ffc882;
+}
+#progress {
+  font-size: 14px;
+  color: #d6e8eb;
+  letter-spacing: 1.1px;
+  max-width: min(90vw, 550px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#recovery {
+  margin-top: 20px;
+}
+#recovery button {
+  border: 0;
+  color: white;
+  cursor: pointer;
+  padding: 10px 17px;
+  border-radius: 18px;
+  background: #091d2acc;
+  margin: 4px;
+}
+#recovery button:hover {
+  background: #356278;
+}
+.ready #loading {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  #loading {
+    transition: none;
+  }
+}

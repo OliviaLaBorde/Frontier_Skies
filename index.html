@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Frontier Skies · Aether Rift</title>
+    <link rel="stylesheet" href="/src/ui/launch.css" />
     <link rel="icon" href="/mark.svg" />
   </head>
   <body>
@@ -272,10 +273,43 @@
       <button id="resume">Explore</button>
     </aside>
     <div id="loading">
+      <div class="orb" aria-hidden="true"></div>
       <img src="/mark.svg" alt="" />
-      <h1>FRONTIER SKIES</h1>
-      <div id="progress">Surveying Aether Rift</div>
+      <h1>FRONTIER <span>SKIES</span></h1>
+      <progress id="journey" value="0" max="10" aria-label="World loading"></progress>
+      <div id="progress" role="status">Preparing for departure</div>
+      <div id="recovery" hidden>
+        <button id="retry">Retry</button><button id="try-gl">Use WebGL 2</button
+        ><button id="go-home">My Worlds</button>
+      </div>
     </div>
+    <script>
+      // These controls must still work if downloading the game fails.
+      {
+        const byId = (id) => document.getElementById(id)
+        byId('retry').onclick = () => location.reload()
+        byId('try-gl').onclick = () => {
+          const url = new URL(location.href)
+          url.searchParams.set('renderer', 'webgl')
+          location.assign(url)
+        }
+        byId('go-home').onclick = () => location.assign('?library=1&renderer=webgl')
+        const expose = () => {
+          if (!document.body.classList.contains('ready')) byId('recovery').hidden = false
+        }
+        window.addEventListener(
+          'error',
+          (event) => {
+            if (event.target instanceof HTMLScriptElement) {
+              byId('progress').textContent = 'Game download interrupted. Check the connection and retry.'
+              expose()
+            }
+          },
+          true,
+        )
+        window.setTimeout(expose, 45000)
+      }
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

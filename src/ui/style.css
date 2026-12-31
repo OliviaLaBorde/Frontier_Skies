@@ -10,8 +10,7 @@ body {
   user-select: none;
 }
 canvas,
-#hud,
-#loading {
+#hud {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -348,29 +347,6 @@ dd {
 }
 body:not(.ready) #game {
   pointer-events: none;
-}
-#loading {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  background: radial-gradient(ellipse at 50% 125%, #365264, #0d1e2a 72%);
-  z-index: 3;
-}
-#loading img {
-  width: 80px;
-}
-#loading h1 {
-  letter-spacing: 7px;
-  font-size: 24px;
-  margin: 15px 0;
-}
-#progress {
-  font-size: 14px;
-  color: #c4d6dd;
-  letter-spacing: 1.3px;
-}
-.ready #loading {
-  display: none;
 }
 @media (max-width: 950px) {
   #compass {

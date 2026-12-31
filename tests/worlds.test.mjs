@@ -3,6 +3,12 @@ import assert from 'node:assert/strict'
 import { address, countOutposts, direct, legacy, terrainURL, selection } from '../src/worlds/definition.ts'
 import { exportFile, importFile, validate } from '../src/worlds/archive.ts'
 import { recipe, resolveWorld, streams, defaults, identity } from '../src/world/recipe.ts'
+import { Journal } from '../src/living/journal.ts'
+import { remember, resume, returnTo, view } from '../src/worlds/places.ts'
+import { Mine, mines } from '../src/terraform/mine.ts'
+import { SIZE } from '../src/world/field.ts'
+import { Explorer } from '../src/sim/explorer.ts'
+import { Aircraft, PEREGRINE } from '../src/flight/aircraft.ts'
 import { part } from '../src/build/parts.ts'
 import { address as terrainKey } from '../src/terraform/field.ts'
 import { featureId, pageBytes } from '../src/terraform/landscape.ts'
@@ -74,6 +80,10 @@ test('portable records preserve edits, cleared trees, paint, zero bricks, cargo 
 })
 test('invalid imports are rejected before database access', async () => {
   const json = JSON.parse(await exportFile(sample()).text())
+  // Exercise validation independently of the new integrity envelope.
+  json.version = 1
+  delete json.checksum
+  assert.deepEqual(await importFile(new Blob([JSON.stringify(json)])), sample())
   for (const change of [
     (x) => (x.version = 7),
     (x) => (x.format = 'Unknown'),
@@ -119,9 +129,91 @@ test('portable luminous paint round trips with legacy layers and rejects invalid
   const file = exportFile(a)
   assert.deepEqual(await importFile(file), a)
   const data = JSON.parse(await file.text())
+  data.version = 1
+  delete data.checksum
   data.paint.lumen[1][1] = btoa('x'.repeat(3583))
   await assert.rejects(importFile(new Blob([JSON.stringify(data)])))
   data.paint.lumen.pop()
   data.paint.lumen[0][0] = -1
   await assert.rejects(importFile(new Blob([JSON.stringify(data)])))
+})
+
+test('file checksum catches plausible edits, personal places and their course stay local by default', async () => {
+  const a = sample()
+  const favorite = { id: '1', name: 'North window', x: 1, y: 2, z: 3, yaw: -0.2, pitch: 0.7 }
+  a.changes.book.places = [favorite]
+  a.changes.book.pin = { x: 1, z: 3, altitude: 2, label: favorite.name, place: favorite.id }
+  const shared = exportFile(a)
+  assert.doesNotMatch(await shared.text(), /North window/)
+  const book = (await importFile(shared)).changes.book
+  assert.equal(book.pin, null)
+  assert.equal(book.places, undefined)
+  const included = exportFile(a, true)
+  assert.deepEqual(await importFile(included), a)
+  await assert.rejects(
+    importFile(new Blob([(await included.text()).replace('North window', 'East window')])),
+    /Integrity/,
+  )
+  favorite.pitch = Infinity
+  assert.throws(() => validate(a))
+})
+
+test('favorite changes follow the selected course without affecting another world', () => {
+  let saved
+  const a = new Journal([], (value) => (saved = value))
+  const place = { id: '1', name: 'Vault', x: 1, y: 2, z: 3, pitch: 0.2, yaw: 0.5 }
+  a.changePlaces([place])
+  a.mark({ x: 1, z: 3, place: place.id, label: 'Vault' })
+  a.changePlaces([{ ...place, name: 'Sun room' }])
+  assert.equal(saved.pin.label, 'Sun room')
+  const copy = new Journal([], undefined, saved)
+  a.changePlaces([])
+  assert.equal(saved.pin, null)
+  assert.equal(saved.places, undefined)
+  assert.equal(copy.places[0].name, 'Sun room')
+  assert.equal(new Journal([]).places.length, 0)
+})
+test('excavated views remain reachable until a wall or filled tunnel blocks them', () => {
+  const h = new Float32Array(SIZE * SIZE).fill(65)
+  const m = new Mine(h)
+  mines.set(h, m)
+  const p = new Explorer(h)
+  const a = new Aircraft(PEREGRINE, h, {}, p.contacts)
+  const target = { x: 1, y: 45, z: 0, pitch: 0.32, yaw: 1.25 }
+  m.stamp(target, 3, false)
+  m.finish()
+  assert.equal(returnTo(p, a, target), true)
+  assert.deepEqual(view(p), target)
+  assert.ok(p.airborne && !p.noClip)
+  p.reset()
+  const before = view(p)
+  p.structures.set([part('floor', 1, 45, 0)])
+  assert.equal(returnTo(p, a, target), false)
+  p.structures.set([])
+  m.stamp(target, 3, true)
+  m.finish()
+  assert.equal(returnTo(p, a, target), false)
+  assert.deepEqual(view(p), before)
+  assert.equal(p.airborne, false)
+})
+test('resume restores the parked ship and pilot together or keeps both at launch', () => {
+  const h = new Float32Array(SIZE * SIZE).fill(65)
+  const p = new Explorer(h)
+  const a = new Aircraft(PEREGRINE, h, {}, p.contacts)
+  const launch = [view(p), view(a)]
+  p.x = 12
+  a.x = 25
+  const stop = remember(p, a, 7)
+  p.reset()
+  a.reset()
+  assert.ok(resume(p, a, stop))
+  assert.equal(p.x, 12)
+  assert.equal(a.x, 25)
+  p.reset()
+  a.reset()
+  p.structures.set([part('floor', 12, stop.view.y, p.z)])
+  assert.equal(resume(p, a, stop), false)
+  assert.deepEqual([view(p), view(a)], launch)
+  a.occupied = true
+  assert.equal(remember(p, a, 7), undefined)
 })

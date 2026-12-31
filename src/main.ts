@@ -1,5 +1,7 @@
 import { resolveWorld, type Recipe } from './world/recipe'
-import { selectedSlot } from './worlds/catalog'
+import { remember, resume } from './worlds/places'
+import { photograph, session } from './worlds/session'
+import { find, selectedSlot } from './worlds/catalog'
 import { definition, direct, selection, type Card } from './worlds/definition'
 import { manager } from './worlds/manager'
 import { worldSettings } from './ui/worlds'
@@ -58,7 +60,14 @@ function regionData(seed: number, floating: boolean, recipe?: Recipe): Promise<R
   })
 }
 
+function phase(step: number, label: string) {
+  element('#progress').textContent = label
+  element<HTMLProgressElement>('#journey').value = step
+  performance.mark('frontier-' + step)
+}
+
 async function start() {
+  phase(1, 'Opening local saves')
   let url = new URLSearchParams(location.search)
   let card: Card | undefined, warning: string | undefined
   if (url.has('slot')) {
@@ -74,7 +83,8 @@ async function start() {
     }
   }
   const selected = card ? { ...selection(card.terrain), saveKey: card.id } : resolveWorld(url)
-  const currentWorld = card ?? direct(definition(selected))
+  const fallback = direct(definition(selected))
+  const currentWorld = card ?? (await find(fallback.id).catch(() => undefined)) ?? fallback
   const { seed, floating, recipe, saveKey } = selected
   worldSettings(selected)
   const name = card
@@ -86,18 +96,19 @@ async function start() {
         : 'Kestrel Basin'
   document.title = 'Frontier Skies · ' + name
   element('#world-name').textContent = name
-  element('#progress').textContent = 'Surveying ' + name
+  phase(2, 'Surveying ' + name)
   element('#game').setAttribute('aria-label', 'Explore ' + name)
   const [engine, region, hk] = await Promise.all([
     graphics(element('#game'), url.get('renderer') === 'webgl'),
     regionData(seed, floating, recipe),
     Havok({ locateFile: () => wasmURL }),
   ])
-  element('#progress').textContent = 'Growing the forest'
+  phase(3, 'Reading terrain edits')
   if (region.keel) keels.set(region.heights, region.keel)
   if (region.formation) waters.set(region.heights, region.formation.lakes)
   const store = await openEarth(region.heights, saveKey, region.formation)
   if (store.earth.offsets.size) refreshRelief(region)
+  phase(4, 'Preparing terrain and light')
   const cavern = new Subsurface(store.mine)
   const scene = new Scene(engine)
   const stats = new SceneInstrumentation(scene)
@@ -114,10 +125,12 @@ async function start() {
   const land = terrain(scene, region, env)
   if (store.earth.offsets.size) land.invalidate()
   const body = flightBody(hk, region.heights, PEREGRINE)
+  phase(5, 'Opening caves and vaults')
   const patches = await caveMeshes(scene, store.mine, land, env, body.invalidateTerrain)
   const aircraft = new Aircraft(PEREGRINE, region.heights, body, player.contacts)
   const view = flightView(scene, camera, env, aircraft)
   const audio = sound(aircraft, player, seed)
+  phase(6, 'Assembling outposts')
   const build = await builder(scene, camera, env, player, aircraft, saveKey, audio.construction)
   const baseline = { ...region, heights: store.earth.original }
   const sites = installSites(scene, baseline, player.structures, build)
@@ -126,7 +139,15 @@ async function start() {
   body.sync(player.structures)
   const book = await openJournal(saveKey, sites)
   const plants = vegetation(scene, region, env, player.contacts, store.earth.original, store.landscape)
-  const requested = Number(url.get('hour') ?? book.restHour ?? 15.75)
+  phase(7, 'Checking the arrival point')
+  const stop = currentWorld.stop
+  const available = () => ![book.storage, store.status, build.saveStatus].includes('Session only')
+  const restored = stop && !warning && available() && resume(player, aircraft, stop)
+  if (stop && !warning && available() && !restored)
+    warning =
+      'The saved view or parking spot is blocked. Starting at the launch site. Your return point is unchanged.'
+  camera.position.set(player.x, player.y, player.z)
+  const requested = Number(url.get('hour') ?? (restored ? stop.hour : book.restHour) ?? 15.75)
   const climate = new Climate(
     region.formation?.seeds.climate ?? seed,
     Number.isFinite(requested) ? clamp(requested, 0, 24) : 15.75,
@@ -188,19 +209,12 @@ async function start() {
     audio.desk,
     profile,
   )
-  const worlds = manager(
-    currentWorld,
-    baseline,
-    () => {
-      const states = [book.storage, store.status, build.saveStatus]
-      if (states.includes('Saving…')) return 'Finishing a save. Please retry in a moment.'
-      if (states.includes('Save failed'))
-        return 'A save failed. Check available browser storage before leaving.'
-      return ''
-    },
-    warning,
+  const saves = session(currentWorld, available, () =>
+    build.seat || document.body.matches('.building,.terraform')
+      ? undefined
+      : remember(player, aircraft, climate.hour),
   )
-  if (warning) worlds.show()
+  const worlds = manager(currentWorld, baseline, saves, warning)
   const renderer = engine.isWebGPU ? 'WebGPU' : 'WebGL 2'
   const previous = camera.position.clone()
   const current = previous.clone()
@@ -212,7 +226,7 @@ async function start() {
     frames = 0,
     period = 0,
     first = true
-  element('#progress').textContent = 'Preparing the light'
+  phase(8, 'Warming up shaders')
   function suspend() {
     clock.suspend()
     budget.interrupt()
@@ -233,6 +247,11 @@ async function start() {
   function frame() {
     if ((worlds.dialog.open || !focused || document.hidden) && document.body.classList.contains('ready')) {
       if (clock.interval) suspend()
+      if (worlds.capture && focused && !document.hidden) {
+        const done = worlds.photograph()
+        scene.render()
+        engine.onEndFrameObservable.addOnce(() => photograph(engine.getRenderingCanvas()!, done))
+      }
       return
     }
     // A resize invalidates the WebGPU canvas texture. Wait until the
@@ -344,6 +363,10 @@ async function start() {
     plants.draw(camera.position, reflection)
     trace?.mark('plants', true)
     scene.render()
+    if (worlds.capture && document.body.classList.contains('ready')) {
+      const done = worlds.photograph()
+      engine.onEndFrameObservable.addOnce(() => photograph(engine.getRenderingCanvas()!, done))
+    }
     trace?.mark('render')
     ui.update(cavern.listener.shelter > 0.65)
     atlas.update()
@@ -480,7 +503,12 @@ async function start() {
   scene.executeWhenReady(() => {
     // Render the cached shadow map once more with all cutout textures resident.
     first = true
-    scene.onAfterRenderObservable.addOnce(() => document.body.classList.add('ready'))
+    phase(9, 'Settling the light')
+    scene.onAfterRenderObservable.addOnce(() => {
+      phase(10, 'Ready')
+      document.body.classList.add('ready')
+      if (warning || saves.recovery || url.has('library')) worlds.show()
+    })
   })
   window.addEventListener('pagehide', (e) => {
     if (!e.persisted) {
@@ -494,7 +522,15 @@ async function start() {
     }
   })
 }
-start().catch((error) => {
+function failed(error: unknown) {
+  if (document.body.classList.contains('ready')) return
   console.error(error)
-  element('#progress').innerText = 'Unable to start · ' + error.message
+  element('#progress').textContent =
+    'Unable to start · ' + (error instanceof Error ? error.message : 'Check the connection and try again.')
+  element('#journey').hidden = true
+  element('#recovery').hidden = false
+}
+window.addEventListener('error', (e) => {
+  if (e.error) failed(e.error)
 })
+start().catch(failed)

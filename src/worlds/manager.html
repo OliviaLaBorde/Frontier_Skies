@@ -4,6 +4,8 @@
     <h1 id="wm-title">My Worlds</h1>
   </div>
   <div class="wm-row" id="wm-tools">
+    <span id="wm-status" role="status"></span>
+    <button id="wm-retry" hidden>Retry saving</button>
     <input type="file" id="wm-file" accept=".json,application/json" hidden />
     <button id="wm-import">Import file</button>
     <button class="gold" id="wm-new">＋ &nbsp; New world</button>
@@ -11,14 +13,26 @@
   <button id="wm-close" aria-label="Close world manager">×</button>
 </div>
 <div class="wm-body">
-  <div id="wm-chart">
-    <div class="wm-grid"></div>
-    <img id="wm-image" alt="North-up terrain survey" hidden />
-    <div class="wm-north"><b>N</b><i></i></div>
-    <div id="wm-stamp">AETHER RIFT &nbsp; / &nbsp; V2</div>
-    <div id="wm-loader">Surveying terrain…</div>
-    <div class="wm-scale">500 m</div>
-    <div class="wm-legend">Launch site</div>
+  <div id="wm-visual">
+    <div id="wm-chart">
+      <div class="wm-grid"></div>
+      <img id="wm-image" alt="North-up terrain survey" hidden />
+      <div class="wm-north"><b>N</b><i></i></div>
+      <div id="wm-stamp">AETHER RIFT &nbsp; / &nbsp; V2</div>
+      <div id="wm-loader">Surveying terrain…</div>
+      <div class="wm-scale">500 m</div>
+      <div class="wm-legend">Launch site</div>
+      <div id="wm-landscape" hidden>
+        <img id="wm-photo" alt="View from the last session" /><span>LAST VIEW</span>
+      </div>
+      <button id="wm-view" hidden>Terrain map</button>
+    </div>
+    <div id="wm-session" hidden>
+      <button id="wm-remember"><strong>Resume here</strong><span>View, time and parked ship</span></button>
+      <button id="wm-rolling">
+        <strong>Rolling backups</strong><span>Keep 3 · check every 10 min</span>
+      </button>
+    </div>
   </div>
   <div id="wm-side">
     <section id="wm-saves">
@@ -26,6 +40,20 @@
         <button data-list="worlds">Worlds</button><button data-list="backups">Backups</button
         ><button data-list="archive">Archive</button>
       </nav>
+      <div class="wm-row" id="wm-filter">
+        <input
+          type="search"
+          id="wm-search"
+          aria-label="Filter worlds"
+          placeholder="Find by name, region or seed"
+          autocomplete="off"
+        />
+        <select id="wm-sort" aria-label="Sort worlds">
+          <option value="recent">Recent</option>
+          <option value="name">Name</option>
+          <option value="created">Newest</option>
+        </select>
+      </div>
       <div id="wm-cards"></div>
       <div id="wm-detail">
         <div class="wm-row">
@@ -41,6 +69,9 @@
           <button id="wm-backup">Back up</button><button id="wm-archive">Archive</button
           ><button id="wm-remove">Delete</button>
         </div>
+        <label id="wm-private"
+          ><input type="checkbox" id="wm-include" />Include favorite places in export</label
+        >
         <button id="wm-open" class="gold wm-wide">Explore</button>
       </div>
     </section>

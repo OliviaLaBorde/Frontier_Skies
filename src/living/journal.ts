@@ -1,8 +1,10 @@
+import { saving } from '../worlds/writes.ts'
 import { openStorage } from '../worlds/database.ts'
 import type { Site } from './sites.ts'
 import { HALF } from '../world/field.ts'
 import type { XYZ } from '../build/parts.ts'
-export type Pin = { x: number; z: number; label: string; altitude?: number }
+import { validPlaces, type Place } from '../worlds/places.ts'
+export type Pin = { place?: string; x: number; z: number; label: string; altitude?: number }
 export type Cargo = { id: string; name: string; box?: string }
 export type RecordBook = {
   visited: string[]
@@ -10,6 +12,7 @@ export type RecordBook = {
   pin: Pin | null
   cargo?: Cargo[]
   restHour?: number
+  places?: Place[]
 }
 export function bearing(from: { x: number; z: number }, to: { x: number; z: number }) {
   const x = to.x - from.x,
@@ -25,6 +28,7 @@ export class Journal {
   readonly sites: Site[]
   readonly cargo = new Map<string, Cargo>()
   restHour?: number
+  places: Place[] = []
   pin: Pin | null = null
   storage = 'Saved locally'
   save: (value: RecordBook) => void
@@ -52,6 +56,7 @@ export class Journal {
         this.cargo.set(bag.id, { ...bag })
       }
     for (const site of sites) if (this.samples.has(site.id)) this.addSample(site)
+    if (data?.places && validPlaces(data.places)) this.places = data.places
     const p = data?.pin
     if (
       p &&
@@ -88,11 +93,21 @@ export class Journal {
     if (id.startsWith('sample:')) return
     if (this.cargo.delete(id)) this.record()
   }
+  changePlaces(list: Place[]) {
+    if (!validPlaces(list)) throw Error('Invalid favorite places.')
+    this.places = list
+    if (this.pin?.place) {
+      const target = list.find((v) => v.id === this.pin?.place)
+      this.pin = target ? { ...this.pin, label: target.name } : null
+    }
+    this.record()
+  }
   private record() {
     this.save({
       visited: [...this.visited],
       samples: [...this.samples],
       pin: this.pin,
+      ...(this.places.length ? { places: this.places } : {}),
       ...(this.cargo.size ? { cargo: [...this.cargo.values()] } : {}),
       ...(this.restHour !== undefined ? { restHour: this.restHour } : {}),
     })
@@ -147,24 +162,22 @@ export async function openJournal(seed: number | string, sites: Site[]) {
       if (!e.persisted) db.close()
     })
     db.onversionchange = () => db.close()
-    let sequence = 0
     const book: Journal = new Journal(
       sites,
-      (next) => {
-        book.storage = 'Saving…'
-        const seq = ++sequence
-        try {
-          const tx = db.transaction('journal', 'readwrite')
-          tx.oncomplete = () => {
-            if (seq === sequence) book.storage = 'Saved locally'
-          }
-          tx.onabort = () => {
-            if (seq === sequence) book.storage = 'Save failed'
-          }
-          tx.objectStore('journal').put(next, key)
-        } catch {
-          book.storage = 'Save failed'
-        }
+      function persist(next) {
+        saving(
+          seed,
+          'journal',
+          (s) => {
+            book.storage = s === 'Saved' ? 'Saved locally' : s
+          },
+          () => persist(next),
+          () => {
+            const tx = db.transaction('journal', 'readwrite')
+            tx.objectStore('journal').put(next, key)
+            return tx
+          },
+        )
       },
       value,
     )

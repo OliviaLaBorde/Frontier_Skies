@@ -34,6 +34,14 @@ try {
       await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 60000 })
       await page.waitForSelector('body.ready', { state: 'attached', timeout: 90000 })
       assert.ok((await page.locator('#diagnostics').textContent()).includes(renderer))
+      if (!live) {
+        const readyTime = () =>
+          page.evaluate(() => Math.round(performance.getEntriesByName('frontier-10')[0].startTime))
+        const cold = await readyTime()
+        await page.reload({ waitUntil: 'domcontentloaded' })
+        await page.waitForSelector('body.ready', { state: 'attached', timeout: 90000 })
+        console.log(renderer, 'local production ready ms · fresh context', cold, 'reload', await readyTime())
+      }
       await page.click('#play')
       await page.waitForSelector('body.locked', { state: 'attached' })
       for (const key of ['b', 'Tab']) await page.keyboard.press(key)

@@ -1,3 +1,4 @@
+import { saving } from '../worlds/writes.ts'
 import { openStorage } from '../worlds/database.ts'
 import { validLight } from './lighting/kit.ts'
 import { catalogue, fixture, type Part } from './parts.ts'
@@ -106,24 +107,16 @@ export async function openProject(site: Structures, seed: number | string, repor
     window.addEventListener('pagehide', (e) => {
       if (!e.persisted) db?.close()
     })
-    let revision = 0
     report('Saved')
-    return new Project(site, records, (parts) => {
-      report('Saving…')
-      const token = ++revision
-      try {
+    const project: Project = new Project(site, records, persist)
+    function persist() {
+      saving(seed, 'build', report, persist, () => {
         const tx = db!.transaction('outposts', 'readwrite')
-        tx.oncomplete = () => {
-          if (token === revision) report('Saved')
-        }
-        tx.onabort = () => {
-          if (token === revision) report('Save failed')
-        }
-        tx.objectStore('outposts').put(parts, key)
-      } catch {
-        report('Save failed')
-      }
-    })
+        tx.objectStore('outposts').put(project.parts, key)
+        return tx
+      })
+    }
+    return project
   } catch {
     db?.close()
     report('Session only')

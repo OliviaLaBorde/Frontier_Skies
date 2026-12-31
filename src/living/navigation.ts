@@ -1,3 +1,4 @@
+import { favorites } from './favorites'
 import { shelf } from '../world/island'
 import { habitatName } from '../world/habitats'
 import { ground, type Region } from '../world/field'
@@ -39,7 +40,13 @@ export function navigation(
      <div id="map-title"><div><small>FRONTIER　/　FIELD ATLAS</small><h1>${region.formation?.recipe.type ?? (region.keel ? 'Aether Rift' : 'Kestrel Basin')}</h1></div><button id="map-close" title="Resume exploration">×</button></div>
      <div id="meteo"></div>
      <div id="destination"><div><small id="pin-name"></small><button id="clear-pin">Clear</button></div><div id="distance"></div></div>
-     <div id="journal-title"><b>Field notes</b><span id="count"></span></div>
+     <div id="journal-title"><button id="notes-tab" aria-pressed="true">Field notes</button><button id="places-tab" aria-pressed="false">★ Places</button><span id="count"></span></div>
+     <div id="places" hidden>
+       <form id="place-form"><input maxlength="40" placeholder="Name this view" aria-label="Name this view" autocomplete="off"><button>Save view</button><button id="place-cancel" type="button" hidden>×</button></form>
+       <div id="place-message" role="status"></div>
+       <div id="place-list"></div>
+       <p>Return opens the view in free camera.</p>
+     </div>
      <div id="records"></div>
      <div id="legend">
        <button id="signals" aria-pressed="true">?　Signals</button><span>▲　Pilot</span><span>■　Outpost</span>
@@ -57,7 +64,21 @@ export function navigation(
     expires = 0
   const me = () => (aircraft.occupied ? aircraft : p)
   const map = chart(el('chart') as HTMLCanvasElement, region, book, p, aircraft, refresh)
+  const places = favorites(
+    layer,
+    book,
+    p,
+    aircraft,
+    (v) => {
+      book.mark({ x: v.x, z: v.z, altitude: v.y, label: v.name, place: v.id })
+      map.locate(v.x, v.z)
+      refresh()
+    },
+    () => show(false),
+    refresh,
+  )
   function refresh() {
+    places.draw()
     map.draw()
     const pin = book.pin
     el('pin-name').textContent = pin?.label ?? 'NAVIGATION'
@@ -212,6 +233,7 @@ export function navigation(
     classes.toggle('mapping', open)
     if (open) {
       if (document.pointerLockElement) document.exitPointerLock()
+      places.reset()
       refresh()
     } else input.capture()
   }
@@ -259,7 +281,7 @@ export function navigation(
       )
       if (world.textContent !== label) world.textContent = label
     }
-    if (book.pin?.label === 'Peregrine') {
+    if (!book.pin?.place && book.pin?.label === 'Peregrine') {
       if (aircraft.occupied) book.mark(null)
       else if (bearing(book.pin, aircraft).distance > 1)
         book.mark({ x: aircraft.x, z: aircraft.z, label: 'Peregrine' })
@@ -272,7 +294,7 @@ export function navigation(
     ) {
       const found = book.discover(pos)
       if (found) {
-        if (book.pin?.label === 'Unknown signal' && bearing(book.pin, found).distance < 1)
+        if (!book.pin?.place && book.pin?.label === 'Unknown signal' && bearing(book.pin, found).distance < 1)
           book.mark({ x: found.x, z: found.z, label: found.name })
         flash('LANDMARK DISCOVERED', found.name, found.type + '   /   U for field notes')
       }

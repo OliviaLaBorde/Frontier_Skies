@@ -1,3 +1,4 @@
+import { validPlaces } from './places.ts'
 import { valid } from '../build/project.ts'
 import type { Part } from '../build/parts.ts'
 import type { RecordBook } from '../living/journal.ts'
@@ -32,7 +33,9 @@ function journal(b: RecordBook) {
         list.every((k) => ids.includes(k)) &&
         new Set(list).size === list.length,
     )
+  if (b.places !== undefined) check(validPlaces(b.places))
   const p = b.pin
+  if (p?.place !== undefined) check(text(p.place, 64) && b.places?.some((v) => v.id === p.place))
   check(
     p === null ||
       (p && within(p.x) && within(p.z) && text(p.label) && (p.altitude === undefined || within(p.altitude))),
@@ -130,32 +133,55 @@ function tiles(list: [number, string][], size: number, alternate?: number) {
   }
   return map
 }
-export function exportFile(a: Archive) {
-  validate(a)
+// CRC-32 detects accidental changes to the portable payload. Schema checks
+// still run on both file generations and every local restore.
+const table = Uint32Array.from({ length: 256 }, (_, i) => {
+  let n = i
+  for (let j = 0; j < 8; j++) n = (n >>> 1) ^ (n & 1 ? 0xedb88320 : 0)
+  return n
+})
+function crc(text: string) {
+  let n = -1
+  for (const byte of new TextEncoder().encode(text)) n = table[(n ^ byte) & 255] ^ (n >>> 8)
+  return ((n ^ -1) >>> 0).toString(16).padStart(8, '0')
+}
+function portable(a: Archive, includePlaces = true) {
   const { parts, book, ground, rocks, paint } = a.changes
-  const file = new Blob(
-    [
-      JSON.stringify({
-        format: 'Frontier Skies',
-        version: 1,
-        exported: new Date().toISOString(),
-        name: a.name,
-        terrain: a.terrain,
-        parts: parts ?? [],
-        book: book ?? null,
-        ground: ground ? { indices: Array.from(ground.indices), offsets: Array.from(ground.offsets) } : null,
-        rocks: rocks ? tileList(rocks) : [],
-        paint: paint
-          ? {
-              pages: tileList(paint.pages),
-              removed: [...paint.removed],
-              lumen: paint.lumen ? tileList(paint.lumen) : undefined,
-            }
-          : null,
-      }),
-    ],
-    { type: 'application/json' },
-  )
+  const notes = book ? { ...book } : null
+  if (notes && !includePlaces) {
+    delete notes.places
+    if (notes.pin?.place) notes.pin = null
+  }
+  return {
+    name: a.name,
+    terrain: a.terrain,
+    parts: parts ?? [],
+    book: notes,
+    ground: ground ? { indices: Array.from(ground.indices), offsets: Array.from(ground.offsets) } : null,
+    rocks: rocks ? tileList(rocks) : [],
+    paint: paint
+      ? {
+          pages: tileList(paint.pages),
+          removed: [...paint.removed],
+          lumen: paint.lumen ? tileList(paint.lumen) : undefined,
+        }
+      : null,
+  }
+}
+export function checksum(a: Archive) {
+  return crc(JSON.stringify(portable(a)))
+}
+export function exportFile(a: Archive, includePlaces = false) {
+  validate(a)
+  const data = {
+    format: 'Frontier Skies',
+    version: 2,
+    exported: new Date().toISOString(),
+    ...portable(a, includePlaces),
+  }
+  const file = new Blob([JSON.stringify({ ...data, checksum: crc(JSON.stringify(data)) })], {
+    type: 'application/json',
+  })
   if (file.size > maxBytes) throw Error('World exceeds the 64 MiB portable file limit. Use a local backup.')
   return file
 }
@@ -171,7 +197,11 @@ export async function importFile(file: Blob): Promise<Archive> {
     throw Error('Unreadable world file. Choose a Frontier Skies export.')
   }
   check(data?.format === 'Frontier Skies')
-  if (data.version !== 1) throw Error('Unsupported world file version.')
+  if (data.version === 2) {
+    const { checksum, ...body } = data
+    if (checksum !== crc(JSON.stringify(body)))
+      throw Error('Integrity check failed. Choose another export or restore a local backup.')
+  } else if (data.version !== 1) throw Error('Unsupported world file version.')
   const { name, terrain, parts, book, ground, paint, rocks } = data
   check(Array.isArray(parts) && book !== undefined && ground !== undefined && paint !== undefined)
   const changes: Changes = { parts }

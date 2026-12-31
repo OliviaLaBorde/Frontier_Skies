@@ -1,3 +1,4 @@
+import { saving } from '../worlds/writes.ts'
 import { openStorage } from '../worlds/database.ts'
 import { vaults, differential, compose } from '../world/vaults'
 import type { Formation } from '../world/formation'
@@ -14,8 +15,7 @@ export async function openEarth(heights: Float32Array, seed: number | string, fo
   mines.set(heights, mine)
   const key = 'kestrel:v1:' + seed
   const store = 'surfaces'
-  let db: IDBDatabase | undefined,
-    sequence = 0
+  let db: IDBDatabase | undefined
   let status = 'Saved locally'
   try {
     db = await openStorage(seed, 'surfaces')
@@ -68,30 +68,29 @@ export async function openEarth(heights: Float32Array, seed: number | string, fo
   }
   function save(volume: boolean | 'landscape' = false) {
     if (!db) return
-    status = 'Saving…'
-    const n = ++sequence
-    try {
-      const tx = db.transaction(store, 'readwrite')
-      tx.oncomplete = () => {
-        if (sequence === n) status = 'Saved locally'
-      }
-      tx.onabort = () => {
-        if (sequence === n) status = 'Save failed'
-      }
-      if (volume === 'landscape') {
-        const name = 'landscape:v1:' + seed
-        if (landscape.pages.size || landscape.removed.size || landscape.lumen.size)
-          tx.objectStore(store).put(landscape.snapshot(), name)
-        else tx.objectStore(store).delete(name)
-      } else if (volume) {
-        const changes = base ? differential(mine, base) : mine.snapshot()
-        if (changes.size) tx.objectStore(store).put(changes, 'rock:v1:' + seed)
-        else tx.objectStore(store).delete('rock:v1:' + seed)
-      } else if (earth.offsets.size) tx.objectStore(store).put(earth.snapshot(), key)
-      else tx.objectStore(store).delete(key)
-    } catch {
-      status = 'Save failed'
-    }
+    saving(
+      seed,
+      'terrain.' + volume,
+      (s) => {
+        status = s === 'Saved' ? 'Saved locally' : s
+      },
+      () => save(volume),
+      () => {
+        const tx = db!.transaction(store, 'readwrite')
+        if (volume === 'landscape') {
+          const name = 'landscape:v1:' + seed
+          if (landscape.pages.size || landscape.removed.size || landscape.lumen.size)
+            tx.objectStore(store).put(landscape.snapshot(), name)
+          else tx.objectStore(store).delete(name)
+        } else if (volume) {
+          const changes = base ? differential(mine, base) : mine.snapshot()
+          if (changes.size) tx.objectStore(store).put(changes, 'rock:v1:' + seed)
+          else tx.objectStore(store).delete('rock:v1:' + seed)
+        } else if (earth.offsets.size) tx.objectStore(store).put(earth.snapshot(), key)
+        else tx.objectStore(store).delete(key)
+        return tx
+      },
+    )
   }
   return {
     earth,

@@ -4,6 +4,7 @@ import { controls, defaults, recipe, seedCharacters, seedLimit, types, type Reci
 import { address, countOutposts, managed, terrainName, terrainURL, type Card } from './definition'
 import { create, duplicate, library, parts, recent, remove, snapshot, update } from './catalog'
 import { exportFile, importFile } from './archive'
+import type { Session } from './session'
 import { previews } from './preview'
 import type { Region } from '../world/field'
 
@@ -26,7 +27,12 @@ function failure(e: unknown) {
   if (e instanceof DOMException && e.name === 'QuotaExceededError') return quota
   return e instanceof Error ? e.message : 'Storage unavailable.'
 }
-export function manager(current: Card, base: Region, status: () => string, warning?: string) {
+export function manager(current: Card, base: Region, session: Session, warning?: string) {
+  const { status } = session
+  let capture = false
+  const recovery =
+    'The previous save may have been interrupted. Loaded the last committed edits. Check Backups to restore a separate copy.'
+  if (session.recovery) warning ??= recovery
   const dialog = document.createElement('dialog')
   dialog.id = 'worlds'
   dialog.setAttribute('aria-labelledby', 'wm-title')
@@ -54,6 +60,34 @@ export function manager(current: Card, base: Region, status: () => string, warni
     el('message').textContent = s
     el('message').classList.toggle('error', error)
   }
+  function savingState() {
+    const s = status()
+    const label = el('status')
+    label.textContent = session.canRetry()
+      ? 'Unsaved edits'
+      : s
+        ? s.startsWith('Finishing')
+          ? 'Saving…'
+          : 'Session only'
+        : session.warning
+          ? 'Backup failed'
+          : 'Saved locally'
+    label.classList.toggle('error', !!s || !!session.warning)
+    button('retry').hidden = !session.canRetry()
+  }
+  window.addEventListener('frontier-status', savingState)
+  savingState()
+  button('retry').onclick = () => {
+    session.retrySaves()
+    say('Retrying pending edits…')
+    function done() {
+      if (status().startsWith('Finishing')) return
+      window.removeEventListener('frontier-status', done)
+      say(status() || 'All pending edits saved locally.', !!status())
+    }
+    window.addEventListener('frontier-status', done)
+    done()
+  }
   function safe() {
     const problem = status()
     if (problem) throw Error(problem)
@@ -61,6 +95,7 @@ export function manager(current: Card, base: Region, status: () => string, warni
   async function run(action: () => Promise<void>) {
     if (busy) return
     busy = true
+    el('session').inert = true
     el('side').inert = true
     el('tools').inert = true
     try {
@@ -69,12 +104,13 @@ export function manager(current: Card, base: Region, status: () => string, warni
       say(failure(e), true)
     } finally {
       busy = false
-      el('side').inert = el('tools').inert = false
+      el('session').inert = el('side').inert = el('tools').inert = false
     }
   }
   function visit() {
     if (visited) return
     visited = true
+    if (!current.photo && !session.recovery && !status()) capture = true
     current.played = Date.now()
     update(current, { played: current.played }).catch((e) => {
       warning = failure(e)
@@ -97,7 +133,10 @@ export function manager(current: Card, base: Region, status: () => string, warni
       .catch(() => {})
   }
   function travel(c: Card) {
-    if (status()) {
+    if (status().startsWith('Session only') && c.id !== current.id) {
+      if (!window.confirm('Some changes could not be saved. Leave this session and open the selected world?'))
+        return
+    } else if (status() && c.id !== current.id) {
       if (!dialog.open) show()
       say(status(), true)
       return
@@ -132,6 +171,7 @@ export function manager(current: Card, base: Region, status: () => string, warni
     el('title').textContent = title
     for (const section of [saves, form, review]) section.hidden = section !== target
     el('tools').hidden = target !== saves
+    el('session').hidden = el('landscape').hidden = button('view').hidden = true
     target.scrollTop = 0
     selected++
     say()
@@ -140,16 +180,44 @@ export function manager(current: Card, base: Region, status: () => string, warni
     for (const url of urls.splice(0)) URL.revokeObjectURL(url)
   }
   function thumbnail(row: HTMLElement, c: Card) {
-    if (!c.preview) return
+    const image = c.photo ?? c.preview
+    if (!image) return
     const icon = row.querySelector('.wm-thumb')
     if (!icon) return
     const img = new Image()
     img.alt = ''
-    img.src = URL.createObjectURL(c.preview)
+    if (c.photo) img.className = 'photo'
+    img.src = URL.createObjectURL(image)
     urls.push(img.src)
     icon.replaceWith(img)
   }
+  function displayPhoto(c: Card) {
+    const image = el<HTMLImageElement>('photo')
+    image.removeAttribute('src')
+    el('landscape').hidden = button('view').hidden = !c.photo
+    if (c.photo) {
+      image.src = URL.createObjectURL(c.photo)
+      urls.push(image.src)
+      button('view').textContent = 'Terrain map'
+    }
+  }
+  button('view').onclick = () => {
+    const photo = el('landscape')
+    photo.hidden = !photo.hidden
+    button('view').textContent = photo.hidden ? 'Last view' : 'Terrain map'
+  }
   function select(c: Card) {
+    field('include').checked = false
+    displayPhoto(c)
+    el('session').hidden = c.id !== current.id
+    button('rolling').ariaPressed = String(!!current.rolling)
+    button('remember').ariaPressed = String(!!current.stop)
+    button('remember').querySelector('strong')!.textContent = current.stop
+      ? 'Clear return point'
+      : 'Resume here'
+    button('remember').querySelector('span')!.textContent = current.stop
+      ? 'Saved for next visit'
+      : 'View, time and parked ship'
     active = c
     const token = ++selected
     const row = Array.from(cardList.querySelectorAll('button')).find((b) => b.dataset.id === c.id)
@@ -209,16 +277,23 @@ export function manager(current: Card, base: Region, status: () => string, warni
     dialog
       .querySelectorAll<HTMLElement>('[data-list]')
       .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.list === tab)))
-    const rows = cards.filter((c) =>
-      tab === 'backups' ? c.backup : tab === 'archive' ? c.archived : !c.backup && !c.archived,
-    )
+    const query = field('search').value.trim().toLowerCase()
+    const order = el<HTMLSelectElement>('sort').value
+    const rows = cards
+      .filter((c) => (c.name + ' ' + desc(c)).toLowerCase().includes(query))
+      .filter((c) =>
+        tab === 'backups' ? c.backup : tab === 'archive' ? c.archived : !c.backup && !c.archived,
+      )
+    if (order === 'name') rows.sort((a, b) => a.name.localeCompare(b.name))
+    if (order === 'created') rows.sort((a, b) => b.created - a.created)
     if (!rows.length) {
       preview.empty()
       el('detail').hidden = true
       const blank = document.createElement('p')
       blank.className = 'wm-empty'
-      blank.textContent =
-        tab === 'backups'
+      blank.textContent = query
+        ? 'No matching saves. Try a different name or seed.'
+        : tab === 'backups'
           ? 'No backups yet. Choose Back up on a world to save a local snapshot.'
           : 'No archived worlds. Only named worlds can be archived.'
       cardList.append(blank)
@@ -234,8 +309,9 @@ export function manager(current: Card, base: Region, status: () => string, warni
       row.querySelector('b')!.textContent =
         (c.terrain.version === 1 ? 'Classic' : c.terrain.type) + ' · ' + c.terrain.seed
       const date = c.backup || c.played || c.created
-      row.querySelector('.wm-when')!.textContent =
-        c.id === current.id
+      row.querySelector('.wm-when')!.textContent = c.automaticFor
+        ? 'Auto · ' + new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : c.id === current.id
           ? 'In session'
           : date
             ? new Date(date).toLocaleDateString()
@@ -250,12 +326,16 @@ export function manager(current: Card, base: Region, status: () => string, warni
     select(rows.find((c) => c.id === id) ?? rows[0])
     cardList.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
   }
+  field('search').oninput = () => browse()
+  el('sort').onchange = () => browse()
   async function refresh(tab: Shelf, id?: string) {
+    field('search').value = ''
     cards = await library(current)
     browse(tab, id)
   }
   function show() {
     if (document.pointerLockElement) document.exitPointerLock()
+    capture = visited && document.body.classList.contains('ready') && !status() && !warning
     dialog.showModal()
     page('My Worlds', saves)
     cardList.textContent = 'Reading local saves…'
@@ -268,7 +348,7 @@ export function manager(current: Card, base: Region, status: () => string, warni
         browse('worlds')
         throw e
       }
-      if (warning || status()) say(warning || status(), true)
+      if (warning || status() || session.warning) say(warning || status() || session.warning, true)
     })
   }
   dialog.onkeydown = (e) => e.stopPropagation()
@@ -276,6 +356,9 @@ export function manager(current: Card, base: Region, status: () => string, warni
     if (busy) e.preventDefault()
   }
   dialog.onclose = () => {
+    capture = false
+    if (session.recovery) session.acknowledge()
+    warning = undefined
     preview.cancel()
     release()
     selected++
@@ -290,9 +373,13 @@ export function manager(current: Card, base: Region, status: () => string, warni
   }
   document.getElementById('open-worlds')!.onclick = show
   document.getElementById('manage-worlds')!.onclick = show
-  dialog
-    .querySelectorAll<HTMLElement>('[data-list]')
-    .forEach((b) => (b.onclick = () => browse(b.dataset.list as Shelf)))
+  dialog.querySelectorAll<HTMLElement>('[data-list]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        field('search').value = ''
+        browse(b.dataset.list as Shelf)
+      }),
+  )
   dialog.querySelectorAll<HTMLElement>('[data-back]').forEach((b) => (b.onclick = () => browse()))
   function ask(
     title: string,
@@ -374,6 +461,28 @@ export function manager(current: Card, base: Region, status: () => string, warni
       },
     )
   }
+  button('remember').onclick = () =>
+    void run(async () => {
+      safe()
+      await session.remember()
+      select(current)
+      say(
+        current.stop
+          ? 'Return saved. Next visit will start here if the view and parked ship are clear.'
+          : 'Return cleared. Next visit starts at the launch site.',
+      )
+    })
+  button('rolling').onclick = () =>
+    void run(async () => {
+      if (!current.rolling) safe()
+      await session.rolling()
+      await refresh('worlds', current.id)
+      say(
+        current.rolling
+          ? 'First backup saved. Keep the latest three automatic copies, checking for edits every 10 minutes.'
+          : 'Rolling backups off. Existing copies are still available.',
+      )
+    })
   button('save-as').onclick = () => {
     const c = active
     ask(
@@ -384,9 +493,9 @@ export function manager(current: Card, base: Region, status: () => string, warni
       'New world name',
       c.name.slice(0, 54) + ' · Copy',
       async (name) => {
-        safe()
+        if (c.id === current.id) safe()
         const a = await snapshot(c)
-        const copy = await create(name, c.terrain, c.preview, a.changes)
+        const copy = await create(name, c.terrain, c.preview, a.changes, false, c.photo)
         await refresh('worlds', copy.id)
         say('Saved an independent copy. The original is unchanged.')
       },
@@ -394,7 +503,7 @@ export function manager(current: Card, base: Region, status: () => string, warni
   }
   button('backup').onclick = () =>
     void run(async () => {
-      safe()
+      if (active.id === current.id) safe()
       const c = await duplicate(active, true)
       await refresh('backups', c.id)
       say('Local backup saved. Export a file for protection outside this browser.')
@@ -410,16 +519,22 @@ export function manager(current: Card, base: Region, status: () => string, warni
   }
   button('export').onclick = () =>
     void run(async () => {
-      safe()
+      if (active.id === current.id) safe()
       const c = active
-      const file = exportFile(await snapshot(c))
+      const personal = field('include').checked
+      const file = exportFile(await snapshot(c), personal)
+      field('include').checked = false
       const a = document.createElement('a')
       const url = URL.createObjectURL(file)
       a.href = url
       a.download = c.name.replace(/[^a-z0-9_-]+/gi, '-') + '.frontier.json'
       a.click()
       window.setTimeout(() => URL.revokeObjectURL(url), 30000)
-      say('World export prepared. Shared blueprints and device settings stay on this device.')
+      say(
+        personal
+          ? 'Export prepared with favorite places.'
+          : 'Export prepared without favorite places. Local return points stay on this device.',
+      )
     })
   button('import').onclick = () => field('file').click()
   field('file').onchange = () =>
@@ -436,13 +551,14 @@ export function manager(current: Card, base: Region, status: () => string, warni
         a.changes.rocks && 'excavation',
         a.changes.paint && 'surface changes',
         a.changes.book && 'journal',
+        a.changes.book?.places?.length && 'favorite places',
       ]
         .filter(Boolean)
         .join(' · ')
       let map: Blob | undefined
       ask(
         'Import copy',
-        'PORTABLE WORLD   /   V1',
+        'PORTABLE WORLD   /   IMPORT',
         a.name,
         terrainName(a.terrain) +
           ' · ' +
@@ -546,5 +662,27 @@ export function manager(current: Card, base: Region, status: () => string, warni
       travel(card)
     })
   }
-  return { dialog, show }
+  return {
+    dialog,
+    show,
+    get capture() {
+      return capture
+    },
+    photograph() {
+      capture = false
+      return (photo: Blob) => {
+        current.photo = photo
+        void update(current, { photo }).catch(() => {})
+        const card = cards.find((c) => c.id === current.id)
+        if (!card) return
+        card.photo = photo
+        if (active.id === current.id && !saves.hidden && !el('detail').hidden) displayPhoto(card)
+        for (const row of cardList.querySelectorAll<HTMLElement>('.wm-card')) {
+          if (row.dataset.id !== current.id) continue
+          row.querySelector('img')?.setAttribute('class', 'wm-thumb')
+          thumbnail(row, card)
+        }
+      }
+    },
+  }
 }

@@ -32,7 +32,8 @@
 | 5D · Construction, objects and lighting | Local batches, repeated furnishings, cave visibility and fixture shadows | Approved |
 | 5D.1 · Freeform construction | Fine rotation, angled connections, cave cuts and aligned collision | Approved · `376e576` |
 | 5E · Frame pacing and simulation | Timed input, bounded recovery, flight collision costs and adaptive resolution | Approved · `95ac0f4` |
-| 5F–5L · Optimization and polish | Loading, controls, saves, usability and final visual polish | Awaiting authorization |
+| 5F · Loading, world management and recovery | Startup milestones, world photos, safe returns, backup rotation and favorite places | Approved |
+| 5G–5L · Optimization and polish | Controls, usability and final visual polish | Awaiting authorization |
 
 Free camera supports everyday exploration and an optional pass-through mode for inspection. Keep a separate authorization checkpoint after every stage.
 
@@ -173,7 +174,7 @@ Approved on completion of the audio listening pass. Built on 4.9E commit `bef412
 
 ## 5 · Optimization and polish
 
-**5A through 5E approved. Cave flooring and excavation follow-ups in review. 5F awaits authorization.** Keep each pass as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
+**5A through 5F and both cave follow-ups approved. The next pass awaits authorization.** Keep each pass as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
 
 **A peaceful creative world to spend time in.** Protect the freedom to sit out a rainstorm, drift through a glowing cave, fly with no destination or spend an evening arranging a room. Keep goals voluntary. Avoid urgency, compulsory tutorials, repeated prompts, rewards for staying online or new resource chores. Preserve quiet stretches in the soundscape, true darkness, low-strength pigments and the sense of scale. Prefer steady motion, readable interfaces that recede and reversible actions. Keep creation tools deep without requiring the player to learn every control to enjoy a first flight.
 
@@ -254,6 +255,8 @@ The 5A grove mirror refresh accounted for roughly 125 of 259 average draw submis
 ### Phase 2 · Player experience
 
 #### 5F · Loading, world management and recovery
+
+Implemented locally on `c23ffdd`. [My Worlds](README.md#manage-your-worlds) adds gameplay thumbnails, filters, rolling backups and an explicit parked return point. [Places](README.md#favorite-places) lives in the per-world journal. New exports include an integrity check and exclude personal views by default. Automated checks use fresh Chrome profiles and simulated storage failures. See [the checkpoint](STATUS.md) before 5G.
 
 - Improve startup with calm transitions, meaningful loading progress, shader preparation and clear feedback on errors. Add gameplay thumbnails and better world organization to My Worlds.
 - Extend existing backup, restore-as-copy and file transfer workflows with integrity checks, optional bounded rolling backups, recovery after interruption and clearer saving state. Explore safe resume of player, aircraft, orientation and time with a fallback if the saved location is obstructed.

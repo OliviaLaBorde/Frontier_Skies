@@ -1,5 +1,5 @@
 import { openStorage, stores, result, commit, type Domain } from './database.ts'
-import { type Archive, type Changes, validate } from './archive.ts'
+import { type Archive, type Changes, checksum, validate } from './archive.ts'
 import { direct, legacy, dataKey, managed, type Card, type Terrain } from './definition.ts'
 import { DEFAULT_SEED } from '../world/field.ts'
 import type { Part } from '../build/parts.ts'
@@ -55,7 +55,10 @@ export async function library(current: Card) {
   for (const c of await list()) add(c)
   return [...cards.values()].sort((a, b) => (b.played || b.created) - (a.played || a.created))
 }
-export function update(c: Card, patch: Partial<Pick<Card, 'name' | 'played' | 'preview' | 'archived'>>) {
+export function update(
+  c: Card,
+  patch: Partial<Pick<Card, 'name' | 'played' | 'preview' | 'archived' | 'photo' | 'rolling' | 'stop'>>,
+) {
   return opened((db) => {
     const tx = db.transaction('worlds', 'readwrite')
     return commit(tx, () => {
@@ -106,7 +109,10 @@ export async function snapshot(c: Card): Promise<Archive> {
         opened((db) => take(db.transaction('journal'), 'journal', k.main), key, 'journal'),
         opened((db) => surface(db.transaction('surfaces')), key, 'surfaces'),
       ])
-  return { name: c.name, terrain: c.terrain, changes: { parts, book, ground, rocks, paint } }
+  const a = { name: c.name, terrain: c.terrain, changes: { parts, book, ground, rocks, paint } }
+  if (c.backup && c.checksum !== undefined && checksum(a) !== c.checksum)
+    throw Error('Backup integrity check failed. Choose a different backup.')
+  return a
 }
 // Published only if every record fits. add() also protects against any key collision.
 export async function create(
@@ -115,6 +121,8 @@ export async function create(
   preview?: Blob,
   changes: Changes = {},
   backup = false,
+  photo?: Blob,
+  automaticFor?: string,
 ) {
   name = name.trim()
   validate({ name, terrain, changes })
@@ -127,13 +135,25 @@ export async function create(
     created: now,
     played: 0,
     preview,
-    ...(backup ? { backup: now } : {}),
+    photo,
+    ...(backup ? { backup: now, checksum: checksum({ name, terrain, changes }), automaticFor } : {}),
   }
   const k = records(id)
   await opened((db) => {
     const tx = db.transaction(stores, 'readwrite')
     return commit(tx, () => {
-      tx.objectStore('worlds').add(card, id)
+      const cards = tx.objectStore('worlds')
+      // Rotate within the same write transaction. A quota failure rolls
+      // back the entire replacement, including any evictions.
+      if (automaticFor) {
+        const read = cards.getAll()
+        read.onsuccess = () => {
+          const prior: Card[] = read.result.filter((c: Card) => c.backup && c.automaticFor === automaticFor)
+          prior.sort((a, b) => b.created - a.created)
+          for (const old of prior.slice(2)) erase(tx, old.id)
+        }
+      }
+      cards.add(card, id)
       const { parts, book, ground, rocks, paint } = changes
       if (parts) tx.objectStore('outposts').add(parts, k.main)
       if (book) tx.objectStore('journal').add(book, k.main)
@@ -145,9 +165,24 @@ export async function create(
   })
   return card
 }
-export async function duplicate(c: Card, backup: boolean) {
+export async function duplicate(c: Card, backup: boolean, automatic = false) {
   const { changes } = await snapshot(c)
-  return create(backup ? c.name : c.name.slice(0, 54) + ' · Copy', c.terrain, c.preview, changes, backup)
+  return create(
+    backup ? c.name : c.name.slice(0, 54) + ' · Copy',
+    c.terrain,
+    c.preview,
+    changes,
+    backup,
+    c.photo,
+    automatic && backup ? c.id : undefined,
+  )
+}
+function erase(tx: IDBTransaction, id: string) {
+  const k = records(id)
+  tx.objectStore('worlds').delete(id)
+  tx.objectStore('outposts').delete(k.main)
+  tx.objectStore('journal').delete(k.main)
+  for (const key of Object.values(k)) tx.objectStore('surfaces').delete(key)
 }
 export function remove(c: Card) {
   if (!managed(c) || !(c.backup || c.archived)) throw Error('Archive a world before removing it.')
@@ -161,11 +196,7 @@ export function remove(c: Card) {
           tx.abort()
           return
         }
-        const k = records(c.id)
-        store.delete(c.id)
-        tx.objectStore('outposts').delete(k.main)
-        tx.objectStore('journal').delete(k.main)
-        for (const id of Object.values(k)) tx.objectStore('surfaces').delete(id)
+        erase(tx, c.id)
       }
     })
   })

@@ -66,9 +66,11 @@ See [the 5A measurements and repeatable tests](PERFORMANCE.md) for the baseline 
 
 ## Manage your worlds
 
-Click **My Worlds** on the launch screen or use **H → My Worlds** during play. **Continue** reopens your last played world. Like a reload, it starts you and the Peregrine at the launch site. It does not resume a flight midair.
+Click **My Worlds** on the launch screen or use **H → My Worlds** during play. Search by name, region or seed and sort by recent activity, name or creation date. Switch between **Last view** and **Terrain map**. The gameplay image updates when you open My Worlds during play.
 
-![My Worlds and the map of Pale Horizon](screenshots/stage49e/session.jpg)
+**Continue** reopens your last played world. The default start is beside the Peregrine at launch. To choose another starting point, park and disembark, then select **Resume here** on the current world. It remembers your position, viewing direction, walking or free camera mode, hour and parked ship until you use **Clear return point**. If the spot is blocked, the game starts at launch. A URL hour takes priority. Flight, seat and tool state stay out of the return point.
+
+![My Worlds with a view of the Glasslands](screenshots/stage5f/library.jpg)
 
 1. Choose **New world**, enter a name, select a terrain type and type a seed or roll a random one. Adjust fragmentation, ruggedness, vegetation, biome diversity and water coverage. Each slider starts at 50, which keeps the original 4.9D settings.
 2. The north-up preview uses the generated terrain and vegetation. The gold marker is the launch site. Previewing creates no save. Choose **Create & explore** to start. Worlds with matching settings get identical starting terrain and independent saves.
@@ -77,7 +79,17 @@ Click **My Worlds** on the launch screen or use **H → My Worlds** during play.
 
 ![Terrain controls and shaded relief preview](screenshots/stage49e/create.jpg)
 
+### Favorite places
+
+Open **U → ★ Places** on foot or in free camera. Name the current view and press **Enter** to save it. Each world holds up to 64 views. **Course** gives you directions. **Return** moves you into collision-enabled free camera at the saved heading and pitch, leaving your parked ship where it is. If you built across a view or filled a tunnel, you stay in place. **Rename** updates the linked course. **Remove** asks for confirmation. Use **F** to return to walking over a suitable floor.
+
+[Field Atlas](screenshots/stage5f/places.jpg) · [Returning at dawn](screenshots/stage5f/arrival.jpg) · [After remodeling](screenshots/stage5f/obstructed.jpg)
+
 ### Back up and transfer
+
+**Rolling backups** is optional per world. Turning it on takes a copy immediately. During a visible session it checks every ten minutes for edits, keeping the newest three automatic copies alongside any manual backups. Switching it off keeps those copies. All local snapshots include favorite places. **Export** omits them and any linked course unless you check **Include favorite places in export**. The return point and thumbnail stay local. Use this build or newer to read V2 exports. Existing V1 files remain readable.
+
+**Unsaved edits** means a write failed. Stay in the tab, free storage if necessary, then use **H → My Worlds → Retry saving**. A reload can recover only committed data. When a possible interruption is detected the game opens My Worlds so you can review backups. **Session only** means at least one save store could not be opened or read. Avoid making edits until storage is working. Startup errors offer Retry, WebGL 2 and a route back to My Worlds.
 
 Wait until saving finishes. **Back up** creates a local snapshot. In **Backups**, choose **Restore as new world** to make a playable copy. Archived worlds can be returned to the list. To permanently delete an archived world or backup, type its full name. Direct terrain saves stay in place.
 
@@ -606,6 +618,7 @@ npm.cmd run smoke:geology
 npm.cmd run smoke:mixer
 npm.cmd run smoke:immersion
 npm.cmd run smoke:worlds
+npm.cmd run smoke:worlds -- recovery
 npm.cmd run smoke:generation
 npm.cmd run smoke:habitats
 npm.cmd run bench:dense

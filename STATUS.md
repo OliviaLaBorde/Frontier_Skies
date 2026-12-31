@@ -1,18 +1,29 @@
+# Stage 5F · Loading, world management and recovery
+
+**Approved.** Built on `c23ffdd`, which commits both approved cave improvements. [Launch locally](http://127.0.0.1:5173/) · [World guide](README.md#manage-your-worlds) · [Loading](screenshots/stage5f/loading.jpg) · [Library](screenshots/stage5f/library.jpg) · [Field Atlas](screenshots/stage5f/places.jpg) · [Glasslands at dawn](screenshots/stage5f/arrival.jpg).
+
+- **H → My Worlds** adds gameplay photos, map switching, search and ordering. **Resume here** records one explicit local start with the parked aircraft and hour. Clear it to return to launch. **U → ★ Places** keeps up to 64 named views per journal. Return checks terrain and construction before moving into free camera. [A blocked view](screenshots/stage5f/obstructed.jpg) leaves you in place.
+- **Rolling backups** takes an immediate copy and checks for edits every ten minutes while visible. Three automatic copies per world, independent manual copies and restore-as-copy. [Retry saving](screenshots/stage5f/retry.jpg) keeps failed layers separate. [Interrupted save](screenshots/stage5f/interrupted.jpg) opens the manager on the last committed data. V2 file checksums and local backup checks detect accidental corruption. V1 imports still work. Exporting places is optional.
+- All 191 Node tests, TypeScript, root and Pages builds passed. Chrome 159, Windows, GTX 1660 Ti, disposable contexts. Local production Pages preview at 1280 × 720 measured 5.04 s fresh and 6.20 s reload on WebGPU, 5.79 s and 3.19 s on WebGL 2. One navigation per condition, through the final ready draw. Browser and driver caches were not purged. Both renderers exercised the catalogue, movement, reset, preview worker and named world switch. Separate root preview probes recovered an unsupported link to My Worlds and exposed retry after blocking the entry script.
+- `npm.cmd run smoke:worlds -- gpu` exercised legacy storage, two origins, save isolation, transfer, import rollback, archive and missing slot recovery. A 120-frame moving free camera sample at 1600 × 900 averaged 60 FPS with 18.4 ms p95 on hardware WebGPU. `npm.cmd run smoke:worlds -- recovery` passed on both renderers with real IndexedDB, injected abort and quota errors, an accelerated backup timer, a damaged backup copy, view controls, safe resume and a rebuilt floor blocking return. The filled cave case also passed in Node.
+- **Limitations.** Edits waiting in memory cannot survive a closed tab. The interruption marker depends on localStorage. Do not edit the same world in two tabs. Local snapshots share browser storage with the original. Checksum work for very large saves can pause the main thread. Return probes use live terrain and construction plus available nearby contacts. Distant vegetation can still stream in after arrival. No personal saves were used or migrated.
+- **Next pass.** Confirm the order of the remaining Stage 5 passes before starting work.
+
 # Excavation around existing builds
 
-**In review.** Press **8** to cut around player construction, including the ceiling above a deck. Pieces stay fixed and can appear unsupported. Fill, Smooth, Polish and Flatten preserve a small band around their collision boxes when adding rock. Parked aircraft, launch sites, landmarks and the surface sculpting rules retain their protections.
+**Approved · `c23ffdd`.** Press **8** to cut around player construction, including the ceiling above a deck. Pieces stay fixed and can appear unsupported. Fill, Smooth, Polish and Flatten preserve a small band around their collision boxes when adding rock. Parked aircraft, launch sites, landmarks and the surface sculpting rules retain their protections.
 
 187 tests and the production build passed. In a fresh WebGPU world, `npm.cmd run smoke:infrastructure -- gpu rim` reloaded a nine-tile floor, drilled the side wall, undid and redid the cut, then widened the bore at 37°. A second reload confirmed the changed rock and identical construction records. [Original bore](screenshots/stage5e/floor-finished.jpg) · [Wider bore](screenshots/stage5e/tunnel-wider.jpg).
 
 # Cave flooring follow-up
 
-**In review.** [Green edge preview](screenshots/stage5e/floor-preview.jpg) · [Finished bore](screenshots/stage5e/floor-finished.jpg). Floor, Triangular floor, Radius deck and Raised floor can extend into excavated rock wherever a sampled part of the top remains exposed. The full tile persists behind the rock. A very thin sliver can miss the samples. Player, aircraft, built structures, trees and boulders keep their clearance rules.
+**Approved · `c23ffdd`.** [Green edge preview](screenshots/stage5e/floor-preview.jpg) · [Finished bore](screenshots/stage5e/floor-finished.jpg). Floor, Triangular floor, Radius deck and Raised floor can extend into excavated rock wherever a sampled part of the top remains exposed. The full tile persists behind the rock. A very thin sliver can miss the samples. Player, aircraft, built structures, trees and boulders keep their clearance rules.
 
 All 184 tests and the production build passed. `npm.cmd run smoke:infrastructure -- gpu rim` placed nine tiles in a 37° bore, checked exposed deck height on both edges despite buried tile centres, undid and redid the last placement, and verified the saved count after reload.
 
 # Stage 5E · Frame pacing and simulation
 
-**Approved.** Committed as `95ac0f4` after Stage 5D.1 (`376e576`). Stage 5F (loading, world management and recovery) awaits explicit approval.
+**Approved.** Committed as `95ac0f4` after Stage 5D.1 (`376e576`).
 
 - [Play locally](http://127.0.0.1:5173/) · [Measurements and reproduction](PERFORMANCE.md) · [Aether Rift](screenshots/stage5e/approach.jpg) · [Cockpit](screenshots/stage5e/cockpit.jpg) · [F3 diagnostics](screenshots/stage5e/pacing.jpg).
 - The 90 Hz clock retains unfinished steps and samples held movement at the matching time. Focus loss freezes play, mutes sound and clears inputs. Short taps still get a tick. Teleports bypass interpolation. F3 shows completed versus elapsed seconds, whole ticks owed in milliseconds and skipped time. Controls, save formats, quality choices and flight tuning are unchanged.

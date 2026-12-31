@@ -118,6 +118,13 @@ async function run(gl) {
       await page.waitForSelector('#wm-open:has-text("Explore")')
       await page.waitForSelector('#wm-side:not([inert])', { state: 'attached' })
     }
+    if (process.argv.includes('recovery')) {
+      const { recovery } = await import('./recovery.mjs')
+      await recovery({ page, url, ready, click, open, photos, pose, key, hour, lock, nav, inserted })
+      assert.deepEqual(errors, [])
+      console.log('Recovery passed')
+      return
+    }
     await page.goto(url)
     await ready()
     await photos('start')

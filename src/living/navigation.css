@@ -203,8 +203,91 @@ body:not(.mapping).clean #survey-ui,
 #journal-title {
   margin: 23px 0 9px;
 }
-#journal-title b {
-  font-size: 17px;
+#journal-title button {
+  font-size: 14px;
+  padding: 4px 0;
+  color: #a1bfc2;
+  font-weight: 600;
+}
+#journal-title button[aria-pressed='true'] {
+  color: #ffd08a;
+}
+#places:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+#places p {
+  line-height: 1.5;
+  font-size: 12px;
+  color: #a8c4c8;
+  margin: 10px 0 0;
+}
+#place-form,
+#place-list article div {
+  display: flex;
+  gap: 5px;
+}
+#place-form input {
+  min-width: 0;
+  flex: 1;
+  background: #081a24;
+  border: 1px solid #cee7e42e;
+  border-radius: 6px;
+  color: white;
+  font: inherit;
+  padding: 8px;
+  user-select: text;
+}
+#places button {
+  font-size: 12px;
+  padding: 7px 8px;
+  border-radius: 5px;
+  color: #c0dedf;
+  background: #acdfe410;
+}
+#places button:hover {
+  background: #bbf7ef27;
+}
+#place-form button:first-of-type {
+  color: #10282e;
+  background: #bde2db;
+  font-weight: 600;
+}
+#place-message {
+  font-size: 12px;
+  color: #ffcf92;
+  margin-top: 6px;
+}
+#place-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#place-list article {
+  padding: 12px 0;
+  border-bottom: 1px solid #dceef122;
+  overflow-wrap: anywhere;
+}
+#place-list strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+#place-list small {
+  margin: 5px 0 9px;
+  letter-spacing: 1.2px;
+}
+#place-list button:nth-child(2) {
+  color: #ffcf8c;
+}
+#place-list button:last-child {
+  margin-left: auto;
+  color: #e2b7ac;
+}
+#records[hidden] {
+  display: none;
 }
 #count,
 #journal-status {

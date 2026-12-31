@@ -24,7 +24,11 @@ for (const x of [-0.15, 0.15])
 
 // Gather nearby solid pieces once per tick, including authored landmarks.
 // Surface markings and leaves don't stop the eye.
-function surroundings(p: Explorer, distance: number, craft?: Aircraft) {
+function surroundings(
+  p: Pick<Explorer, 'structures' | 'contacts' | 'heights' | 'x' | 'y' | 'z'>,
+  distance: number,
+  craft?: Aircraft,
+) {
   const reach = distance + radius
   const boxes: Block[] = []
   const site = p.structures
@@ -113,6 +117,11 @@ function cylinder(x: number, y: number, z: number, r: number, base: number, top:
   if (cap <= 0 || x * x + z * z >= (r + radius) ** 2) return
   if (cap < r + radius - Math.hypot(x, z)) return { x: 0, y: y > (top + base) / 2 ? 1 : -1, z: 0 }
   return { x, y: 0, z }
+}
+
+export function clearAt(p: Explorer, { x, y, z }: XYZ, craft?: Aircraft) {
+  const { structures, contacts, heights } = p
+  return !surroundings({ structures, contacts, heights, x, y, z }, 0, craft)(x, y, z)
 }
 
 export function cameraClear(p: Explorer, craft?: Aircraft) {

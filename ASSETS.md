@@ -1,5 +1,9 @@
 # Assets and licensing
 
+## Stage 5F
+
+The loading screen uses original CSS scenery and the existing mountain mark. My Worlds generates local JPEG thumbnails from the game canvas. The images in `screenshots/stage5f/` are local Chrome captures on Aether Rift, seed 71403. No new external assets.
+
 ## Stage 5E
 
 `screenshots/stage5e/` contains local Chrome captures from Aether Rift and Kestrel Basin, seed 71403. These use the existing game assets. No new dependencies or external content.

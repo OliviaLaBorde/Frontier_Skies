@@ -9,6 +9,11 @@ import {
 } from '../world/recipe.ts'
 export type Terrain = Recipe | { version: 1; world: 'aether' | 'kestrel'; seed: number }
 export type Card = {
+  photo?: Blob
+  rolling?: boolean
+  automaticFor?: string
+  checksum?: string
+  stop?: import('./places.ts').Stop
   id: string
   name: string
   terrain: Terrain
