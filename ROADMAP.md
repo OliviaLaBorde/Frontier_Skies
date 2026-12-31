@@ -42,7 +42,8 @@
 | 5L · Stability and release candidate | Regression routes, performance and packaging | Planned |
 | [6A · Veyra terrain](#6a--planetary-terrain) | Opt-in V3 world, lowlands, range, fracture faces and detached land | Approved |
 | [6B · Historical geography](#6b--historical-geography-and-surface-evidence) | District placement, surface clues and a road across a fracture | First pass ready for review |
-| [6C–6G · Archaeology](#6--the-meridian-archives) | Buried rooms, sediment, hand tools, survey and archives | Planned |
+| [6C · Buried structures](#6c--buried-structures-and-protection) | Greenhouse excavation and protection | Prototype ready for review |
+| [6D–6G · Archaeology](#6--the-meridian-archives) | Sediment, precision tools, survey and archives | Planned |
 | [6H–6J · The Meridian Archives](#the-twelve-sites-and-their-tablets) | Gardener’s Residence, horticulture, eleven further sites and ATLAS | Planned |
 
 Free camera supports everyday exploration and an optional pass-through mode for inspection. Keep a separate authorization checkpoint after every stage.
@@ -386,9 +387,13 @@ Replace most prominent ground crystals in this world with weathered pipes, ceram
 
 The survey compares the surviving surface to the pre-fracture terrain. It checks dry ground and rock thickness over 32 m plots and scores likely routes, slope and distance to water. The twelve sites have exterior evidence, including one station on the underside. Only four leads appear in the atlas. Old builds and excavated anchors can suppress individual traces. Veyra replaces scattered crystal outcrops with basalt and keeps the dedicated mineral sites. Run `npm.cmd run smoke:generation -- --traces` to check the courses and capture both renderers. The generation tests also check site depth and road alignment across open sky.
 
-**Still to do.** Validate entrances and approaches against the final room layouts, add fallback leads for conflicts, and tie diagrams and written references to the generated geography. Add finer burial and erosion detail with the sediment pass. The current terrain tools reserve the footprints of the remains. They do not yet support careful excavation through a site.
+**Still to do.** Validate approaches against the remaining room layouts, add fallback leads for conflicts, and tie diagrams and written references to the generated geography. Most sites should be buried with only a small clue visible. Keep a few exposed landmarks such as the broken road and reserve completely hidden sites for later leads.
 
 ### 6C · Buried structures and protection
+
+**[Greenhouse prototype and excavation gallery](screenshots/greenhouse/README.md).** Use **Broken frames** on Veyra. Two roof ribs emerge from the meadow. The downhill bay is filled with earth and the uphill benches survive in an air pocket. On seed 71403, clearing the eastern approach lets the player walk in and out before clearing the entire roof. Try retaining some cover over the back of the room.
+
+This first pass uses the existing 50 cm mine grid. **8** switches to Hand dig on site with a 1–2 m radius and up to 0.9 m per downward pass. The floor and approach limit the cut. Large terrain operations and backfill are blocked across the footprint. Fine sediment, movable finds, seeds, tablets and repair interactions are still planned. Run `npm.cmd run smoke:generation -- --dig` to capture the stages and check undo, redo, walking access and reload in both renderers.
 
 - Generate authored structural assemblies, intact air spaces and collision against pristine terrain, drawing on the existing generated vaults. Homes were buried by soil, floods and collapses. Deep facilities were built underground. Accept entry from a window, exposed underside, roof, broken wall or service passage.
 - Give each site broad bounds, structural protection, irregular sediment deposits, interior air and interaction regions. Heavy edits clip against protected material over their entire swept volume, even from behind, beneath or beyond a wall. Keep cutting ordinary ground around it. Cover surface lowering, grading, terraces, smoothing, restore, box cuts, cylindrical bores, construction tools, backfill and history. Current build protection for rock additions alone cannot do this.

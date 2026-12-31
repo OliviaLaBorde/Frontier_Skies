@@ -472,6 +472,11 @@ export function vegetation(
       for (let i = 0; i < batch.length; i += 16) {
         const x = batch[i + 12],
           z = batch[i + 14]
+        const bay = contacts.structures?.glasshouse
+        if (bay && batch === herbs && Math.abs(x - bay.x) < 9 && Math.abs(z - bay.z) < 9) {
+          const { a, c } = bay.local(x, z)
+          if (Math.abs(a) < 3.5 && c > -6.6 && c < -1.4) batch[i + 5] *= 0.48
+        }
         // Leave the broken approach overgrown and keep intact paving clear.
         if (
           nearbyTraces?.length &&

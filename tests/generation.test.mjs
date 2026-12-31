@@ -10,6 +10,7 @@ import { habitatName, habitats } from '../src/world/habitats.ts'
 import { ancientSites } from '../src/world/ancients.ts'
 import { vaults, compose, differential } from '../src/world/vaults.ts'
 import { Mine } from '../src/terraform/mine.ts'
+import { glasshouse, pocket, uncover } from '../src/terraform/glasshouse.ts'
 import { locate } from '../src/living/sites.ts'
 
 const generateRecipe = (r) => generate(streams(r).ecology, true, r)
@@ -59,6 +60,28 @@ function check(r) {
           assert.ok(top >= 3 && top - ground(b, x + i, z + j) >= depth + 32, t.kind)
         }
     }
+    const greenhouse = p.traces.find((t) => t.kind === 'glasshouse')
+    const site = glasshouse(greenhouse, h)
+    const bay = new Mine(h)
+    const air = pocket(h, site)
+    bay.load(air)
+    const { x, z, dx, dz } = greenhouse
+    const front = { x: x - 4 * dx, z: z - 4 * dz }
+    const top = () => bay.top(front.x, front.z)
+    const surface = top()
+    const room = bay.span(x, site.floor + 1.7, z)
+    assert.ok(!room.solid && room.ceiling < greenhouse.y && room.ceiling - room.floor > 2)
+    assert.ok(bay.span(front.x, site.floor + 1.7, front.z).solid)
+    for (let i = 0; i < 10; i++) {
+      uncover(bay, site, { ...front, y: top() })
+      bay.finish()
+      if (!i) assert.ok(surface - top() > 0.65 && surface - top() < 1.05)
+    }
+    assert.ok(Math.abs(top() - site.floor) < 0.18)
+    const restored = new Mine(h)
+    restored.load(compose(air, differential(bay, air)))
+    assert.equal(restored.top(front.x, front.z), top())
+    assert.deepEqual(restored.span(x, site.floor + 1.7, z), room)
     const road = p.traces.find((t) => t.kind === 'road')
     const far = p.traces.find((t) => t.kind === 'across')
     const span = Math.hypot(far.x - road.x, far.z - road.z)

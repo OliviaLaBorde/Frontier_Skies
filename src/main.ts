@@ -134,6 +134,11 @@ async function start() {
   const build = await builder(scene, camera, env, player, aircraft, saveKey, audio.construction)
   const baseline = { ...region, heights: store.earth.original }
   const sites = installSites(scene, baseline, player.structures, build)
+  const bay = player.structures.glasshouse
+  if (bay) {
+    store.openGlasshouse(bay)
+    patches.update({ x0: bay.x - 6, x1: bay.x + 6, z0: bay.z - 6, z1: bay.z + 6 })
+  }
   region.trees = baseline.trees
   env.beacon(sites.find((s) => s.lamp)?.lamp)
   body.sync(player.structures)

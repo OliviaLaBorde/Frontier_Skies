@@ -34,7 +34,8 @@ async function run(gl) {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (v) => (window.link = v) } })
   })
   const traces = process.argv.includes('--traces')
-  const veyra = traces || process.argv.includes('--veyra')
+  const dig = process.argv.includes('--dig')
+  const veyra = traces || dig || process.argv.includes('--veyra')
   const world = veyra ? 'aether-v3' : 'aether-v2'
   const terrain = veyra ? 'Veyra' : 'Archipelago'
   const prefix = 'tests/output/' + (veyra ? 'v3-' : 'v2-') + (gl ? 'gl' : 'gpu') + '-'
@@ -95,6 +96,135 @@ async function run(gl) {
     await wait(850)
   }
   try {
+    if (dig) {
+      await enter(url + '&hour=10.6')
+      await key('f')
+      const site = await page.evaluate(() => {
+        const { player, region } = window.sim
+        const { x, y, z, dx, dz } = region.formation.traces.find((t) => t.kind === 'glasshouse')
+        return { x, y, z, dx, dz, floor: player.structures.glasshouse.floor }
+      })
+      const { x, y, z, dx, dz, floor } = site
+      const view = (a, b, c, turn, tilt) =>
+        pose(x + a * dz + c * dx, floor + b, z - a * dx + c * dz, Math.atan2(dx, dz) + turn, tilt)
+      const ready = () => page.waitForFunction(() => !window.sim.patches.busy)
+      const top = () =>
+        page.evaluate(({ x, z, dx, dz }) => window.sim.store.mine.top(x - 4 * dx, z - 4 * dz), site)
+      const reveal = async (name, shots) => {
+        await ready()
+        await key('p')
+        for (const [suffix, ...camera] of shots) {
+          await view(...camera)
+          await photos('dig-' + name + suffix)
+        }
+        await key('p')
+      }
+      const angle = ['', -5.5, 9.3, -13.8, 0.43, 0.45]
+      await reveal('found', [angle, ['-near', -3.8, 6.45, -9.7, 0.54, 0.24]])
+      await view(0, 11, -4, 0, Math.PI / 2)
+      await key('8')
+      await frame()
+      assert.equal(await page.locator('#tf-tool').textContent(), 'Hand dig')
+      await photos('dig-tool')
+      const before = await top()
+      await key('Enter')
+      await ready()
+      const after = await top()
+      assert.ok(before - after > 0.5 && before - after < 1.1)
+      await key('Control+z')
+      await ready()
+      assert.equal(await top(), before)
+      await key('Control+y')
+      await ready()
+      assert.equal(await top(), after)
+      // Repeat real tool clicks from free camera. No changes to the mine or mesh outside gameplay.
+      const clear = async (passes, points) => {
+        await page.evaluate(
+          async ({ site, passes, points }) => {
+            const { player, patches } = window.sim,
+              { x, y, z, dx, dz } = site
+            const canvas = document.querySelector('#game')
+            const tick = () => new Promise((r) => requestAnimationFrame(r))
+            for (let j = 0; j < passes; j++)
+              for (const [a, c] of points) {
+                Object.assign(player, {
+                  x: x + a * dz + c * dx,
+                  y: y + 6,
+                  z: z - a * dx + c * dz,
+                  pitch: Math.PI / 2,
+                })
+                canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0 }))
+                document.dispatchEvent(new MouseEvent('mouseup', { button: 0 }))
+                while (patches.busy) await tick()
+              }
+          },
+          { site, passes, points },
+        )
+      }
+      const rows = (aa, cc) => cc.flatMap((c) => aa.map((a) => [a, c]))
+      await clear(1, rows([-3, -1, 1, 3], [-5, -3]))
+      await reveal('shallow', [angle, ['-near', -4.8, 7.7, -10, 0.63, 0.44]])
+      await clear(1, rows([-3, -1, 1, 3], [-1]))
+      await clear(1, rows([-2, 0, 2], [-6, -4, -2]))
+      await reveal('ribs', [angle, ['-near', -5.4, 7.55, -10.1, 0.65, 0.46]])
+      await clear(2, rows([-2, 0, 2], [-8, -6, -4, -2]))
+      await clear(3, rows([0], [-11, -9, -7, -5, -3, -1]))
+      await reveal('door', [
+        angle,
+        ['-near', -1.3, 4.8, -9.4, 0.19, 0.39],
+        ['-aisle', 0, 1.78, -4.58, 0, 0.03],
+      ])
+      await key('t')
+      await view(0, 8, -13, 0, 0.05)
+      await key('f')
+      assert.ok(await page.evaluate(() => !window.sim.player.airborne))
+      const walk = async (direction, end) => {
+        await page.keyboard.down(direction)
+        try {
+          await page.waitForFunction(
+            ({ site, end }) => {
+              const { x, z, dx, dz } = site
+              const p = window.sim.player
+              const c = (p.x - x) * dx + (p.z - z) * dz
+              return end > 0 ? c > end : c < end
+            },
+            { site, end },
+            { timeout: 7500 },
+          )
+        } finally {
+          await page.keyboard.up(direction)
+          console.log(
+            'Foot position',
+            await page.evaluate(() => {
+              const { x, y, z } = window.sim.player
+              return [x, y, z]
+            }),
+          )
+        }
+      }
+      await walk('w', 1)
+      await walk('s', -12)
+      await key('f')
+      await key('8')
+      await clear(4, rows([-4, -2, 0, 2, 4], [-6, -4, -2, 0, 2, 4]))
+      await clear(2, rows([-2, 0, 2], [-9, -7, -5, -3, -1, 1, 3]))
+      await reveal('open', [
+        angle,
+        ['-above', -7, 13, -9, 0.67, 0.78],
+        ['-inside', -0.6, 1.83, -4.15, 0.12, 0.09],
+        ['-pots', 0.35, 1.73, -2.35, -0.55, 0.13],
+      ])
+      assert.ok((await top()) < floor + 0.2)
+      await page.waitForFunction(() => window.sim.store.status === 'Saved locally')
+      const low = await top()
+      await enter(url + '&hour=10.6')
+      await ready()
+      assert.ok(await page.evaluate(() => !!window.sim.player.structures.glasshouse))
+      assert.equal(await top(), low)
+      assert.deepEqual(errors, [])
+      console.log('Glasshouse saved and reloaded', site)
+      return
+    }
     const parts = () => page.evaluate(() => window.project.parts)
     await enter(url.replace(world, 'aether'))
     await key('h')

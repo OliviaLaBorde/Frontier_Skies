@@ -26,6 +26,7 @@ import type { Environment } from '../render/environment'
 import { empty, include, extent, type Target, type Bounds } from './field'
 import { fits } from './contact'
 import { protect } from './target'
+import { uncover, spadeDepth, spadeRadius } from './glasshouse'
 import { blocksHistory, fillMask, rememberBuilds } from './outpost'
 import { clamp } from '../world/noise'
 import type { caveMeshes } from './patches'
@@ -89,6 +90,7 @@ export function drill(
     frozen = { point: hit, frame: orientation(mine, hit, p.yaw, p.pitch, settings) }
     say('Aim pinned · Z to release')
   }
+  let handDig = false
   let cutting = false,
     backfill = false,
     delay = 0,
@@ -152,6 +154,17 @@ export function drill(
         }
       : mine.ray(level ? { x: p.x, y: height!, z: p.z } : p, p.yaw, level ? 0 : p.pitch, depth)
     if (!ray) return
+    const site = p.structures.glasshouse
+    if (site?.contains(ray.hit)) {
+      const contact = ray.hit
+      const radius = Math.min(spadeRadius, settings.radius)
+      const issue = fill
+        ? 'Use Ctrl Z to restore soil here'
+        : ray.distance > 96
+          ? 'Move closer'
+          : protect(p, craft, extent(contact, contact, radius + 1), 'spade')
+      return { point: contact, contact, fill, issue, distance: ray.distance, site, radius }
+    }
     const point = ray.point
     const jump = previous ? Math.hypot(point.x - previous.x, point.y - previous.y, point.z - previous.z) : 0
     const issue =
@@ -160,7 +173,15 @@ export function drill(
         : jump > settings.radius * 2.4
           ? 'Release and aim again'
           : problem(previous ?? point, point, fill)
-    return { point, issue, fill, distance: ray.distance, contact: ray.hit }
+    return {
+      point,
+      issue,
+      fill,
+      distance: ray.distance,
+      contact: ray.hit,
+      site: undefined,
+      radius: settings.radius,
+    }
   }
   let pin: Reference | undefined, strokePlane: Reference | undefined, lastShape: Stamp | undefined
   let samples = 0
@@ -351,6 +372,7 @@ export function drill(
       : 'Aim at rock within 96 m'
     return {
       text,
+      spade: undefined,
       bad: !!hit?.issue,
       mode: fill,
       work: patches.busy
@@ -369,6 +391,24 @@ export function drill(
     if (!hit || hit.issue) {
       if (hit?.issue) say(hit.issue, true)
       finish()
+      return
+    }
+    // A stroke that breaks through into open air must never switch back
+    // to the full-sized drill on the far wall.
+    if (handDig && !hit.site) return finish()
+    if (hit.site) {
+      handDig = true
+      const edit = uncover(mine, hit.site, hit.contact, hit.radius)
+      previous = undefined
+      if (!edit) {
+        say('Firm ground · Move along the edge')
+        finish()
+        return
+      }
+      delay = 0.36
+      quantity += edit.count * 0.125
+      changed(edit.bounds, false, true)
+      effect(hit.contact, hit.radius, false)
       return
     }
     const { point: b } = hit,
@@ -420,6 +460,7 @@ export function drill(
     advance()
   }
   function finish(cancel = false) {
+    handDig = false
     strokePlane = lastShape = lastFinish = undefined
     cutting = false
     previous = undefined
@@ -440,7 +481,7 @@ export function drill(
     finish()
     const edit = (redo ? mine.redo : mine.undo).at(-1)
     if (!edit) return say(redo ? 'Nothing to redo' : 'Nothing to undo')
-    const why = protect(p, craft, edit.bounds, 'excavate')
+    const why = protect(p, craft, edit.bounds, 'history')
     if (why) return say(why, true)
     if (blocksHistory(p.structures, edit, redo))
       return say('Move the newer build before restoring rock', true)
@@ -458,8 +499,8 @@ export function drill(
   }
   function update(dt: number) {
     if (cutting && (delay -= dt) <= 0 && !patches.busy) {
-      advance()
       delay = solidBrush(settings.name) ? Math.max(0.2, settings.length / 16) : 0.16
+      advance()
     }
     if (settings.name !== 'Drill') return formPreview()
     const hit = target()
@@ -468,22 +509,26 @@ export function drill(
       env.brush(
         x,
         z,
-        settings.radius,
+        hit.radius,
         hit.issue ? -1 : 1,
         x,
         z,
         0.55,
         false,
         y,
-        hit.fill ? -100 : bed(y),
+        hit.site ? y - spadeDepth : hit.fill ? -100 : bed(y),
         false,
         hit.fill ? -1 : 1,
       )
     } else env.brush()
     const text = hit
-      ? hit.issue || hit.distance.toFixed(1) + ' m away　·　' + hit.point.y.toFixed(1) + ' m elevation'
+      ? hit.issue ||
+        (hit.site
+          ? 'Clear soil around the ribs · Floor protected'
+          : hit.distance.toFixed(1) + ' m away　·　' + hit.point.y.toFixed(1) + ' m elevation')
       : 'Aim at rock within 96 m'
     return {
+      spade: hit?.site ? hit.radius : undefined,
       text,
       bad: !!hit?.issue,
       work:

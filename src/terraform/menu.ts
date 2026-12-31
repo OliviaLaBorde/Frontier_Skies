@@ -4,6 +4,7 @@ import { solidBrush } from './refine'
 import type { Grounds } from './grounds'
 import { paintStep, paintPercent } from './pigment'
 import { filters } from './landscape'
+import { spadeDepth } from './glasshouse'
 import type { drill } from './drill'
 import './terrain.css'
 import { tools, type Brush, type Tool } from './field'
@@ -230,6 +231,7 @@ export function panel(
     work = '',
     backfill = false,
     landscape?: ReturnType<Grounds['update']>,
+    spade?: number,
   ) {
     el('study').hidden = !study
     root.classList.toggle('inspecting', !!study)
@@ -245,6 +247,14 @@ export function panel(
     write('work', work)
     write('focus', mine && rock.locked ? 'Pinned · Z release · ' + reading : reading)
     focus.classList.toggle('bad', invalid)
+    if (spade) {
+      write('tool', 'Hand dig')
+      write('grid', 'Site')
+      write('scale', spade.toFixed(2) + ' m radius　/　' + spadeDepth + ' m layer')
+      write('guide', 'Wheel radius · Hold to dig\nSweep along the soil edge')
+      write('tips', 'Click to clear a layer　 ·　 Ctrl Z undo　 ·　 T exit')
+      return
+    }
     if (mine && rock.settings.name !== 'Drill') {
       const current = display(rock, backfill)
       write('tool', current.name)

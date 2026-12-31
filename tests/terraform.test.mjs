@@ -6,6 +6,7 @@ import { tileData } from '../src/world/mesh.ts'
 import { SIZE, ground, indexAt } from '../src/world/field.ts'
 import { Explorer } from '../src/sim/explorer.ts'
 import { protect, aim } from '../src/terraform/target.ts'
+import { glasshouse } from '../src/terraform/glasshouse.ts'
 import { part } from '../src/build/parts.ts'
 
 const flat = () => new Float32Array(SIZE * SIZE).fill(48)
@@ -81,6 +82,20 @@ test('flatten, terraces, smooth, square footprint and two-point grade', () => {
   assert.equal(protect(p, craft, edit.bounds, edit), '')
   p.structures.set([part('platform', 0, 53, 0)])
   assert.match(protect(p, craft, edit.bounds, edit), /outpost/)
+})
+test('glasshouse reserves the whole room while permitting hand digging and its history', () => {
+  const h = flat()
+  const p = new Explorer(h)
+  const craft = { x: 500, z: 500 }
+  const site = glasshouse({ ...center, dx: -1, dz: 0 }, h)
+  p.structures.glasshouse = site
+  const b = { x0: -10, x1: 5, z0: -3, z1: 3 }
+  assert.match(protect(p, craft, b), /Buried/)
+  assert.match(protect(p, craft, b, 'excavate'), /Buried/)
+  assert.equal(protect(p, craft, b, 'spade'), '')
+  assert.equal(protect(p, craft, b, 'history'), '')
+  assert.equal(protect(p, center, b, 'spade'), 'Parked aircraft')
+  assert.equal(protect(p, craft, { ...b, x1: -8 }, 'excavate'), '')
 })
 test('surface traces protect distant slabs but leave adjacent earth editable', () => {
   const f = new Earth(flat())

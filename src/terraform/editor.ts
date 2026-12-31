@@ -477,7 +477,7 @@ export function terraform(
       return
     }
     if (mining()) {
-      const { text, bad, work, mode } = rock.update(dt)
+      const { text, bad, work, mode, spade } = rock.update(dt)
       const flash = performance.now() < until
       ui.render(
         'Excavate',
@@ -489,6 +489,8 @@ export function terraform(
         '',
         patches.remaining ? 'Meshing · ' + patches.remaining + ' sections pending' : work,
         mode,
+        undefined,
+        spade,
       )
       return
     }

@@ -7,6 +7,7 @@ import { Geometry, TAU, type Point } from '../render/geometry'
 import { ground, type Region } from '../world/field'
 import { hash, random } from '../world/noise'
 import type { Trace } from '../world/district'
+import { glasshouse } from '../terraform/glasshouse'
 
 const chalk = 0xdcd5bc,
   enamel = 0x407d7a,
@@ -239,33 +240,122 @@ function remains(t: Trace, h: Float32Array) {
     sign(3.95, 2.86, 0)
     serviceBox(-3, terrain(-3, 1), 1)
   } else if (kind === 'glasshouse') {
-    for (const side of [-1, 1]) {
-      tube([side * 4, 3, -5], [side * 4, 3, 5.7], 0.13, steel)
-      tube([side * 2.6, 4.4, -5], [side * 2.6, 4.4, 2], 0.09, enamel)
-      tube([side * 4, 0, -4.95], [side * 4, 2.95, -2.85], 0.075, rust)
-      for (let j = 0; j < 9; j++) {
-        const c = -3.29 + j * 0.82
-        panel(2 * side, 0.51, c, 1.14, 0.11, 0.75, 0x584638)
-        if (j % 3 !== 1) tube([side * 2, 0.57, c], [side * 2, 0.65, c], 0.27, rust, 12)
-      }
+    // The floor is the datum here. Only the crowns of the two downhill
+    // ribs break the surface. The remaining roof has buckled under the soil.
+    const hoop = (j: number, i: number, inset = 0): Point => {
+      const c = -5 + 2 * j
+      const a = (Math.PI * i) / 24
+      const crown = terrain(0, c) + (j === 0 ? 0.5 : j === 1 ? 0.38 : -0.62 - 0.16 * Math.cos(j))
+      return [(4 - inset) * Math.cos(a), 2.28 + (crown - 2.28 - inset) * Math.sin(a), c]
     }
-    cable([-4, 3, -5], [4, 3, -5], 0.55)
-    cable([-4, 3, 1.42], [4, 3, 1.42], 1.05)
     for (let j = 0; j < 6; j++) {
-      const c = j * 2.14 - 5
-      for (const side of [-1, 1]) {
-        const a = side * 4
-        if ((side === 1 && j === 1) || j === 4) continue
-        panel(a, 0.6, c, 0.18, 4.8, 0.2, enamel, true)
-        tube([a, 3, c], [side * 2.6, 4.4, c], 0.125, chalk)
-        tube([side * 2.6, 4.4, c], [j === 2 ? side * 1.3 : 0, 5, c], 0.1, steel)
-        if (j === 0) panel(a, -0.42, 0, 0.41, 1.95, 11, cement, true)
+      const c = -5 + 2 * j
+      for (let i = 0; i < 24; i++) {
+        if (j === 2 && i >= 7 && i < 14) continue
+        const p = hoop(j, i),
+          q = hoop(j, i + 1)
+        if (i % 2 === 0) {
+          const end = hoop(j, i === 6 && j === 2 ? i + 1 : i + 2)
+          proxy(
+            (p[0] + end[0]) / 2,
+            (p[1] + end[1]) / 2,
+            c,
+            Math.abs(p[0] - end[0]) + 0.18,
+            Math.abs(p[1] - end[1]) + 0.18,
+            0.22,
+          )
+        }
+        tube(p, q, 0.116, j === 4 ? enamel : chalk, 12)
+        tube(hoop(j, i, 0.26), hoop(j, i + 1, 0.26), 0.052, enamel)
+        if (i % 2 === 0) tube(p, hoop(j, i + 1, 0.26), 0.037, steel)
+        if (i % 4 === 0) {
+          const join = hoop(j, i + 0.32)
+          tube(p, join, 0.153, rust)
+          tube(p, hoop(j, i + 0.11), 0.16, brass)
+          tube(p, hoop(j, i, 0.26), 0.056, steel)
+        }
+        if (j > 0 && i % 4 === 0 && (i < 8 || i > 15 || j >= 4))
+          tube(hoop(j - 1, i, 0.21), hoop(j, i, 0.21), 0.069, enamel)
+        // A few opaque, mineral-stained panes remain on the uphill side.
+        if (j >= 3 && (i < 5 || i >= 19 || (j === 4 && i >= 12)) && rng() > 0.16) {
+          const face: Point[] = [
+            hoop(j, i, 0.09),
+            hoop(j, i + 1, 0.09),
+            hoop(j + 1, i + 1, 0.09),
+            hoop(j + 1, i, 0.09),
+          ]
+          const shade = rng() > 0.48 ? 0x538c8c : 0x38676c
+          const [a, b, d, e] = face
+          g.quad(a, b, d, e, shade, 0.775)
+          g.quad(e, d, b, a, shade, 0.775)
+        }
+      }
+      for (const s of [-1, 1]) {
+        panel(s * 4, 1.06, c, 0.18, 2.52, 0.19, enamel, true)
+        panel(s * 4, 2.22, c, 0.3, 0.3, 0.31, brass)
+        tube([s * 4, 1.4, c], hoop(j, s === 1 ? 4 : 20, 0.23), 0.064, rust)
       }
     }
-    for (const a of [-2.6, -1.4, 1.4, 2.6]) {
-      panel(a, 0.18, 0, 0.22, 0.95, 7, enamel, true)
-      tube([a, 0.73, -3.5], [a, 0.73, 3.5], 0.065, rust)
+    // A salvaged tile floor, a clear central aisle and a wide entrance.
+    proxy(0, -0.25, 0, 8.3, 0.5, 10.4)
+    for (let j = 0; j < 10; j++)
+      for (let i = 0; i < 8; i++) {
+        const a = i - 3.5,
+          c = j - 4.5
+        panel(a, -0.16, c, 0.987, 0.32, 0.987, i === 3 || i === 4 ? 0xb4a27c : cement)
+        if (i === 3 || i === 4) panel(Math.sign(a) * 0.92, 0.01, c, 0.063, 0.017, 0.94, enamel)
+      }
+    for (const s of [-1, 1]) {
+      panel(4 * s, 0.22, 0, 0.3, 0.96, 10.4, cement, true)
+      panel(4 * s, 2.28, 0, 0.19, 0.19, 10.4, enamel)
+      panel(s * 2.63, 0.37, -5, 2.72, 1.05, 0.29, cement, true)
+      panel(s * 1.26, 1.26, -5, 0.21, 2.73, 0.31, enamel, true)
+      panel(s * 1.26, 2.37, -5, 0.24, 0.22, 0.34, brass)
+      tube([s * 1.26, 2.54, -5], hoop(0, s === 1 ? 6 : 18, 0.24), 0.083, steel)
+      tube([s * 3.96, 1.42, -5], [s * 1.26, 1.42, -5], 0.067, steel)
     }
+    panel(0, 2.64, -5, 3.62, 0.19, 0.33, enamel, true)
+    // Ceramic irrigation risers feed the two troughs from a rear manifold.
+    for (const s of [-1, 1]) {
+      const a = s * 2.17
+      panel(a, 0.77, 0, 1.28, 0.17, 7.66, enamel)
+      proxy(a, 0.47, 0, 1.3, 0.94, 7.66)
+      for (const side of [-1, 1]) {
+        const u = a + side * 0.61
+        panel(u, 0.92, 0, 0.073, 0.21, 7.7, steel)
+        for (const c of [-3.62, 0, 3.62]) panel(u, 0.38, c, 0.1, 0.75, 0.1, steel)
+      }
+      tube([a + s * 0.56, 1.27, -3.7], [a + s * 0.56, 1.27, 4.52], 0.073, brass)
+      for (let i = 0; i < 9; i++) {
+        const c = i * 0.82 - 3.3
+        tube([a + s * 0.56, 1.27, c], [a + s * 0.36, 1.27, c], 0.04, rust)
+        if (i % 4 === 1) continue
+        const u = a + 0.17 * (rng() - 0.5)
+        const pot = i % 3 === 0 ? 0xb5683d : 0xce8550
+        g.tube([u, 0.85, c], [u, 1.16, c], 0.174, pot, 0.704, 0.27, 16)
+        tube([u, 1.12, c], [u, 1.2, c], 0.294, pot, 16)
+        tube([u, 1.2, c], [u, 1.205, c], 0.242, 0x362b24, 16)
+        if (i % 3 === 0) panel(u, 1.26, c + 0.11, 0.17, 0.25, 0.031, chalk)
+      }
+    }
+    panel(0, 1.22, 5, 8.04, 2.65, 0.25, enamel, true)
+    for (let i = -9; i <= 9; i++) panel(i * 0.41, 1.23, 4.85, 0.049, 2.5, 0.07, steel)
+    sign(0, 2.02, 4.73)
+    serviceBox(-2.75, 0, 4.29)
+    tube([-3.4, 1.27, 4.48], [3.4, 1.27, 4.48], 0.11, rust)
+    tube([2.76, 0.03, 4.36], [2.76, 2.37, 4.36], 0.144, chalk)
+    tube([2.76, 1.6, 4.42], [2.76, 1.6, 3.94], 0.08, brass)
+    const wheel = (i: number): Point => [
+      2.76 + 0.34 * Math.sin((i * TAU) / 16),
+      1.6 + 0.34 * Math.cos((i * TAU) / 16),
+      3.91,
+    ]
+    for (let i = 0; i < 16; i++) {
+      tube(wheel(i), wheel(i + 1), 0.055, 0xd25226)
+      if (i % 4 === 0) tube(wheel(i), [2.76, 1.6, 3.91], 0.034, rust)
+    }
+    cable(hoop(2, 20, 0.23), hoop(2, 4, 0.23), 0.44)
+    cable(hoop(1, 20, 0.23), hoop(4, 20, 0.23), 0.86)
   } else if (kind === 'monitor') {
     panel(0, 1.6, 0, 10, 7, 7, cement, true)
     panel(0, -2.13, 0, 9.6, 0.51, 6.8, brass, true)
@@ -334,7 +424,8 @@ export function installRemains(scene: Scene, region: Region, structures: Structu
     const { x, y, z, kind, dx, dz } = t
     const road = kind === 'road' || kind === 'across'
     const reach = road ? 37 : kind === 'rail' ? 15 : 9
-    const { g, boxes } = remains(t, region.heights)
+    const site = kind === 'glasshouse' ? glasshouse(t, region.heights) : undefined
+    const { g, boxes } = remains(site ? { ...t, y: site.floor } : t, region.heights)
     // Old V3 saves take priority. Do not bury a player's construction or
     // materialise a surface clue above a previously cleared excavation.
     const mine = structures.mine
@@ -344,7 +435,9 @@ export function installRemains(scene: Scene, region: Region, structures: Structu
         if (kind === 'monitor' && region.keel)
           return mine.value(p.x, ground(region.keel, p.x, p.z) + 0.25, p.z) > 0
         const base = ground(region.heights, p.x, p.z)
-        return Math.abs(ground(mine.h, p.x, p.z) - base) > 0.1 || mine.value(p.x, base - 0.25, p.z) > 0
+        return (
+          Math.abs(ground(mine.h, p.x, p.z) - base) > 0.1 || (!site && mine.value(p.x, base - 0.25, p.z) > 0)
+        )
       })
     )
       continue
@@ -356,10 +449,11 @@ export function installRemains(scene: Scene, region: Region, structures: Structu
       continue
     const mesh = g.mesh('Veyra · ' + kind, scene, build.materials.solid)
     mesh.rotation.y = Math.atan2(dx, dz)
-    mesh.position.set(x, y, z)
+    mesh.position.set(x, site?.floor ?? y, z)
     mesh.freezeWorldMatrix()
     build.materials.attach(mesh)
-    structures.features.set('trace:' + kind, { x, z, boxes, trace: true })
+    if (site) structures.glasshouse = site
+    structures.features.set('trace:' + kind, { x, z, boxes, trace: site ? 'glasshouse' : true })
     placed.push(t)
   }
   plan.traces = placed

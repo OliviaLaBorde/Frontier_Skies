@@ -120,7 +120,7 @@ On this seed, turn north from launch and follow the low pass to the lake. Look n
 
 [Explore the ruins on GitHub Pages](https://olivialaborde.github.io/Frontier_Skies/?world=aether-v3&type=veyra&seed=71403&hour=9.7&weather=Clear). Press **U** and scroll down in **Field notes** to **Surface traces**. Choose **Severed road** and press **U** to follow the course. Stand between the yellow lines and look across the gap. Where else can you find the mark on the building?
 
-For a quieter walk try **Paired drains**, **Two rails** or **Broken frames**. These are the first exterior clues. The [buried rooms, tools and tablets](ROADMAP.md#6--the-meridian-archives) are still in development.
+For a quieter walk try **Paired drains** or **Two rails**. To excavate the [greenhouse prototype](screenshots/greenhouse/README.md), choose **Broken frames**. On seed 71403 approach the two arches from the east. Press **8** and aim at the soil to switch to **Hand dig**. Click to clear one layer or hold and sweep. Work from the ribs downhill to clear the entrance slope. **Ctrl Z** undoes a stroke and **T** puts the tool away. The [other buried rooms, tools and tablets](ROADMAP.md#6--the-meridian-archives) are still in development.
 
 ### V2 terrain types
 

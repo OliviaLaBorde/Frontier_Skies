@@ -19,10 +19,11 @@ import { clamp } from '../world/noise.ts'
 export type Entry = { part: Part; boxes: Block[] }
 const key = (x: number, z: number) => x + z * 1024
 export class Structures {
+  glasshouse?: import('../terraform/glasshouse.ts').Glasshouse
   // Immutable world features are indexed separately from player edits.
   readonly features = new Map<
     string,
-    { x: number; z: number; boxes: Block[]; sample?: XYZ; ancient?: boolean; trace?: boolean }
+    { x: number; z: number; boxes: Block[]; sample?: XYZ; ancient?: boolean; trace?: boolean | 'glasshouse' }
   >();
   *scenery(x: number, z: number, r: number) {
     for (const entry of this.features.values())
