@@ -1,6 +1,20 @@
+# Stage 5E · Frame pacing and simulation
+
+**Review checkpoint.** Stage 5D.1 approved and committed as `376e576`. Stage 5E remains uncommitted. Stage 5F (loading, world management and recovery) awaits explicit approval.
+
+- [Play locally](http://127.0.0.1:5173/) · [Measurements and reproduction](PERFORMANCE.md) · [Aether Rift](screenshots/stage5e/approach.jpg) · [Cockpit](screenshots/stage5e/cockpit.jpg) · [F3 diagnostics](screenshots/stage5e/pacing.jpg).
+- The 90 Hz clock retains unfinished steps and samples held movement at the matching time. Focus loss freezes play, mutes sound and clears inputs. Short taps still get a tick. Teleports bypass interpolation. F3 shows completed versus elapsed seconds, whole ticks owed in milliseconds and skipped time. Controls, save formats, quality choices and flight tuning are unchanged.
+- A two-second free-camera run at 200 ms per frame recovered from 41.95 m to 84.00 m. A 250 ms interruption recovered from 77.93 m to 84.00 m. Slow rendering can still delay input feedback. Overload beyond the bounded backlog can still lose time. A callback gap of 750 ms or more intentionally skips ahead without replaying movement.
+- The Peregrine uses a continuous 96 m collision window with near-detail triangles, no lighting normals and direct excavation lookups. The first two legs of the flight route took about half the total terrain synchronization time. Over all six legs, 5,134 frames on WebGPU at 1080p averaged about 60 FPS with 16.8 ms p95. JS heap settled near 77 MiB after forced collection. The run covered 85.51 s of measured flight, excluding between-leg checks.
+
+- Adaptive resolution ignores one slow frame per window and waits longer before increasing resolution in a nearly stationary view. The 3200 × 1800 stress test held 76% scale for 18 s without a change after settling. The native 1440p cabin averaged 57.69 FPS in the final pass, with 1% lows around 30 FPS. High pixel cost and differences between runs remain.
+- **Verification.** 183 Node tests passed, including identical timed Havok trajectories, all 32 uneven landing sites and reloading edited collision columns. TypeScript, root production build and Pages build passed. An initial Pages test caught a missing renderer label during startup. The first draw now publishes scene information before FPS is known. Local Pages retests passed WebGPU and WebGL 2, including preview workers and named saves. WebGPU production checks covered walking, jumping, running, the free camera, [copying F3 data](screenshots/stage5e/diagnostics.jpg), graphics changes, [flight over Kestrel Basin](screenshots/stage5e/lake.jpg), landing, exit, reboarding and water lockout. Tests used temporary browser contexts.
+
+- **Flight regressions.** Relaxed night flight, hillside landing, reboarding, takeoff and the saved control preference passed. The WebGPU [37° hangar check](screenshots/stage5e/hangar.jpg) flew in, landed and exited onto the deck. Walking the connected passage after reload kept the expected floor height. The 120-frame approach check at 1600 × 900 averaged 53.6 FPS with an 18.5 ms p95.
+
 # Stage 5D.1 · Freeform construction
 
-**Review checkpoint.** Stage 5D approved and committed locally as `e1bd98e`. Stage 5D.1 is uncommitted. Nothing pushed or deployed. Wait for approval before 5E.
+**Approved.** Committed as `376e576` after Stage 5D (`e1bd98e`).
 
 - [Play locally](http://127.0.0.1:5173/) · [Cave controls](README.md#freeform-construction-in-a-cave) · [Pinned foundation](screenshots/stage5d1/pin.jpg) · [Room](screenshots/stage5d1/cavern.jpg) · [Landed](screenshots/stage5d1/parked.jpg) · [Passage](screenshots/stage5d1/tube.jpg).
 - Press **B**, cycle **G** to Free, then **Z** to pin. **Shift + R** matches your heading in Free or Grid. **R** turns 90°, brackets turn 15°, Shift with brackets turns 1°. Arrow keys move 5 cm or 1 cm with Shift. Return to Join to continue along the new axes. In **8 → K** construction cuts, **Shift + K** switches between cardinal and view heading.

@@ -3,11 +3,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import Havok from '@babylonjs/havok'
 import { generate } from '../src/world/generate.ts'
-import { DEFAULT_SEED, APRON } from '../src/world/field.ts'
+import { DEFAULT_SEED, APRON, SIZE } from '../src/world/field.ts'
+import { Mine, mines, column } from '../src/terraform/mine.ts'
 import { Explorer, DT } from '../src/sim/explorer.ts'
 import { Aircraft, PEREGRINE } from '../src/flight/aircraft.ts'
 import { CabinMotion } from '../src/flight/cabinMotion.ts'
 import { flightBody } from '../src/flight/body.ts'
+import { SimulationClock } from '../src/sim/clock.ts'
+import { TickInput } from '../src/sim/tickInput.ts'
 
 const hk = await Havok({
   wasmBinary: readFileSync('node_modules/@babylonjs/havok/lib/esm/HavokPhysics.wasm'),
@@ -26,6 +29,45 @@ function vehicle(t) {
   assert.ok(a.occupied)
   return { p, a, fly }
 }
+
+test('timed Peregrine inputs follow the same Havok trajectory through stalls and collider shifts', (t) => {
+  let reference
+  for (const fps of [60, 5, 30, 120, 144]) {
+    const { a } = vehicle(t)
+    Object.assign(a, { x: 0, y: 680, holdY: 680, z: 0, yaw: 0, grounded: false })
+    a.setRelaxed(true)
+    a.terrain()
+    const c = new SimulationClock(),
+      keys = new TickInput(() => {})
+    const inputs = [
+      [114, 'KeyW', true],
+      [982, 'KeyD', true],
+      [1051, 'Space', true],
+      [1741, 'KeyD', false],
+      [2201, 'Space', false],
+      [3374, 'KeyW', false],
+    ]
+    const samples = []
+    c.begin(0)
+    for (let i = 1; i <= 5 * fps; i++) {
+      const now = (i * 1000) / fps
+      if (fps > 5 && now > 900 && now < 1150) continue
+      while (inputs.length && inputs[0][0] <= now) {
+        const [time, code, down] = inputs.shift()
+        keys.change(code, down, time)
+      }
+      c.begin(now)
+      while (c.next(() => now)) {
+        a.step(keys.sample(c.time))
+        samples.push([a.x, a.y, a.z, a.vz])
+      }
+    }
+    assert.equal(samples.length, 450)
+    assert.ok(a.z > 100)
+    reference ??= samples
+    assert.deepEqual(samples, reference)
+  }
+})
 
 test('cabin isolates sustained vibration, eases touchdown and resets when changing views', () => {
   for (const fps of [30, 60, 120]) {
@@ -88,6 +130,31 @@ test('Havok resolves free fall onto full-resolution ground', (t) => {
   console.log('Skid clearance after drop', a.y - a.groundY - a.config.gear)
   assert.ok(Math.abs(a.y - a.groundY - a.config.gear) < 0.08)
 })
+test('Havok follows shifted windows, negative cave columns and edits at the same position', (t) => {
+  const h = new Float32Array(SIZE * SIZE)
+  const mine = new Mine(h)
+  mines.set(h, mine)
+  const body = flightBody(hk, h, PEREGRINE)
+  t.after(() => body.dispose())
+  const drop = (x, surface) => {
+    const motion = { x, y: 9, z: -4, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, roll: 0 }
+    for (let i = 0; i < 300; i++) body.simulate(motion, 0, 0, 0)
+    assert.ok(Math.abs(motion.y - PEREGRINE.gear - surface) < 0.08)
+  }
+  mine.installed.set(column(-36, -4), {
+    positions: new Float32Array([-40, 4, -8, -32, 4, -8, -40, 4, 0, -32, 4, 0]),
+    indices: new Uint32Array([0, 1, 2, 2, 1, 3]),
+    surface: true,
+  })
+  drop(4, 0)
+  drop(-36, 4)
+  drop(-108, 0)
+  drop(-36, 4)
+  mine.installed.clear()
+  body.invalidateTerrain()
+  drop(-36, 0)
+})
+
 test('board, follow shore, brake, land, exit and reboard', (t) => {
   const { p, a, fly } = vehicle(t)
   fly(4, 'Space')
@@ -268,7 +335,10 @@ test('natural uneven slopes allow assisted and manual touchdown, exit and relaun
       assert.ok(!a.occupied && p.grounded)
       a.interact(p)
       fly(1, 'Space')
-      assert.ok(a.occupied && a.agl > 4)
+      assert.ok(
+        a.occupied && a.agl > 4,
+        'relaunch ' + [x, z, count, a.x, a.y, a.z, a.occupied, a.agl, a.vy, a.grounded],
+      )
       count++
     }
   assert.equal(count, 32)

@@ -1,4 +1,5 @@
 import { pacing, type FrameProfile } from '../render/profile'
+import { DT } from '../sim/clock'
 import './performance.css'
 
 export function performancePanel(host: HTMLElement, profile: FrameProfile, graphics: () => string) {
@@ -78,6 +79,15 @@ export function performancePanel(host: HTMLElement, profile: FrameProfile, graph
         mean(frames.map((f) => f.terrain + f.plants)) +
         '   Render ' +
         mean(frames.map((f) => f.render)) +
+        ' ms',
+      '90 Hz  ' +
+        (frames.reduce((n, f) => n + f.ticks, 0) * DT).toFixed(2) +
+        ' / ' +
+        ((stats.n * stats.mean) / 1000).toFixed(2) +
+        ' s   Owed ' +
+        ms(last.debt) +
+        ' ms   Skipped ' +
+        ms(frames.reduce((n, f) => n + f.dropped, 0)) +
         ' ms',
       'Tools + build ' +
         mean(frames.map((f) => f.tools + f.build)) +

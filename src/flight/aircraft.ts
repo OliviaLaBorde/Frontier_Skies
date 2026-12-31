@@ -219,8 +219,11 @@ export class Aircraft implements Motion {
     const water =
       !island ||
       (this.y > -65 && lakeBasin(this.x, this.z, this.heights) && ground(this.heights, this.x, this.z) < 0.1)
+    const sin = Math.sin(this.yaw),
+      cos = Math.cos(this.yaw)
     const sample = (a: number, b: number) => {
-      const [x, z] = this.local(a, b)
+      const x = this.x + a * cos + b * sin,
+        z = this.z - a * sin + b * cos
       const support = this.contacts.structures?.surface(x, z, this.y + 0.6) ?? ground(this.heights, x, z)
       // A skid grazing a cliff from beneath must not snap to the mountaintop.
       return island && support > this.y + 3 && this.y < -60 ? abyss : support

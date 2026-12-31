@@ -11,13 +11,17 @@ import { graphics, views, lightLevels } from './graphics-browser.mjs'
 import { canopies } from './canopies-browser.mjs'
 import { sites, paintCost } from './sites-browser.mjs'
 import { reflections, study, shorelineEdit } from './stream-browser.mjs'
+import { timing, flightPass } from './timing-browser.mjs'
 
 const args = process.argv.slice(2)
 const gl = args.includes('gl')
 const mode = args.includes('ultra') ? 'ultra' : args.includes('adaptive') ? 'adaptive' : 'native'
-const height = args.includes('1440') ? 1440 : 1080
+const fast = args.includes('fast')
+const height = fast ? 720 : args.includes('1800') ? 1800 : args.includes('1440') ? 1440 : 1080
 const viewport = { width: (height * 16) / 9, height }
 const selected = [
+  'timing',
+  'flightPass',
   'dense',
   'rift',
   'vault',
@@ -35,13 +39,15 @@ if (selected.includes('canopies'))
   assert.equal(selected.length, 1, 'Use a separate server for the isolated tree row')
 const samples = args.includes('quick') ? 45 : 150
 const dir =
-  (selected.includes('sites') || selected.includes('paintCost')
-    ? 'tests/output/5d-' + (args.includes('before') ? 'before-' : 'after-')
-    : selected.includes('stream') || selected.includes('canopies')
-      ? 'tests/output/5c-' + (args.includes('before') ? 'before-' : 'after-')
-      : selected.some((s) => ['views', 'graphics', 'lightLevels'].includes(s))
-        ? 'tests/output/5b-'
-        : 'tests/output/5a-') +
+  (selected.includes('timing') || selected.includes('flightPass')
+    ? 'tests/output/5e-' + (args.includes('before') ? 'before-' : 'after-')
+    : selected.includes('sites') || selected.includes('paintCost')
+      ? 'tests/output/5d-' + (args.includes('before') ? 'before-' : 'after-')
+      : selected.includes('stream') || selected.includes('canopies')
+        ? 'tests/output/5c-' + (args.includes('before') ? 'before-' : 'after-')
+        : selected.some((s) => ['views', 'graphics', 'lightLevels'].includes(s))
+          ? 'tests/output/5b-'
+          : 'tests/output/5a-') +
   [gl ? 'gl' : 'gpu', mode, height, ...selected, samples].join('-') +
   (args.includes('host') ? '-host' : '')
 mkdirSync(dir, { recursive: true })
@@ -77,6 +83,11 @@ const vite = await createServer({
       name: 'profile-routes',
       enforce: 'pre',
       transform(source, id) {
+        if (selected.includes('flightPass') && id.endsWith('/src/flight/body.ts'))
+          return source.replace(
+            'terrain(s.x, s.z)',
+            'const start=performance.now();terrain(s.x, s.z); const cost=performance.now()-start; if(cost>.25)window.colliders?.push(cost)',
+          )
         if (selected.includes('canopies') && id.endsWith('/src/world/vegetation.ts'))
           return source
             .replace(
@@ -91,7 +102,10 @@ const vite = await createServer({
         if (id.endsWith('/src/main.ts'))
           return source.replace(
             'engine.runRenderLoop(frame)',
-            'window.sim={profile,player,store,aircraft,patches,build,scene,engine,region,env,camera,climate,settings:controls.settings,ui,land,cavern,plants};engine.runRenderLoop(frame)',
+            'window.sim={profile,player,store,aircraft,patches,build,scene,engine,region,env,camera,climate,settings:controls.settings,ui,land,cavern,plants};' +
+              (selected.includes('timing')
+                ? 'engine.runRenderLoop(()=>{if(performance.now()>=(window.sim.deferUntil||0))frame()})'
+                : 'engine.runRenderLoop(frame)'),
           )
         if (id.endsWith('/src/build/builder.ts'))
           return source
@@ -105,7 +119,11 @@ const vite = await createServer({
   ],
 })
 await vite.listen()
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const browser = await chromium.launch({
+  channel: 'chrome',
+  headless: true,
+  args: fast ? ['--disable-frame-rate-limit'] : [],
+})
 report.browser = browser.version()
 console.log(dir, report.browser, report.cpu)
 const save = () => writeFileSync(dir + '/report.json', JSON.stringify(report, null, 2))
@@ -187,7 +205,8 @@ async function run(route) {
             p.z += 760 / samples
             p.y -= 520 / samples
           }
-          if (motion === 'walk' && i === 0) ui.input.keys.add('KeyW')
+          if (motion === 'walk' && i === 0)
+            document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }))
           if (motion === 'paint' && (i === 8 || i === Math.floor(samples / 2))) {
             const undo = i !== 8
             const code = undo ? 'KeyZ' : 'Enter'
@@ -218,7 +237,7 @@ async function run(route) {
           intervals.push(next - t)
           t = next
         }
-        if (motion === 'walk') ui.input.keys.delete('KeyW')
+        if (motion === 'walk') document.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }))
         assertState()
         return {
           frames: profile.history(),
@@ -324,7 +343,7 @@ async function run(route) {
   }
   try {
     const world =
-      route === 'dense' || route === 'lightLevels' || route === 'sites'
+      route === 'dense' || route === 'lightLevels' || route === 'sites' || route === 'timing'
         ? 'kestrel'
         : route === 'vault' || route === 'paintCost'
           ? 'aether-v2&type=archipelago'
@@ -357,7 +376,13 @@ async function run(route) {
     await key('f')
     if (mode === 'ultra') await page.evaluate(() => window.sim.settings('ultra'))
     const api = { page, pose, key, wait, bench, shot, audit: args.includes('audit') }
-    if (route === 'dense') {
+    if (route === 'flightPass') {
+      report.flights = await flightPass(api, args)
+      save()
+    } else if (route === 'timing') {
+      report.timing = await timing(api, args)
+      save()
+    } else if (route === 'dense') {
       await pose(180, 6, 590, 0, 0.03)
       await page.evaluate(outpost)
       await page.evaluate(lamps)

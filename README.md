@@ -52,8 +52,11 @@ Crowded rooms now share geometry automatically. Use **B** to place repeated furn
 
 ## Frame diagnostics
 
+The simulation runs at 90 Hz. Short stalls can delay a view update while the world catches up. The game pauses on focus loss and clears held controls. Click back into the world and press the movement keys again to continue.
+
 Open **F3** during play and leave it open while moving around. The left panel tracks the latest 240 gameplay frames. The sound mixer stays on the right. Press **F3** again to stop profiling. The normal HUD and quality presets are unchanged.
 
+- **90 Hz** compares completed simulation seconds with elapsed seconds over those frames. **Owed** shows whole ticks still waiting, in milliseconds. **Skipped** sums time discarded by the safety limits. A difference of up to one tick (11.1 ms) is normal. These figures are included in **Copy stats**.
 - The chart reads left to right. The lower line marks 16.7 ms (60 FPS) and the upper line 33.3 ms (30 FPS). Amber starts above 20 ms, red above 50 ms. The chart tops out at 66.7 ms. **Copy stats** includes the uncapped maximum.
 - **1% low** uses the mean duration of the slowest 1% of frames. Wait for at least 100 frames. **p95** is the time that 95% of frames met or beat. The small FPS readout above the chart uses a shorter interval.
 - **CPU** covers the game's work on the main thread. **GPU** uses delayed hardware timer samples when available. **WASD→draw** estimates the last movement keydown to completion of the CPU render call following a simulation tick. It excludes display latency. A dash means no recent key sample. Heap is an approximate browser reading, separate from GPU memory.

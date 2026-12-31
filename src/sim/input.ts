@@ -1,4 +1,5 @@
 import { clamp } from '../world/noise'
+import { TickInput } from './tickInput'
 import type { Explorer } from './explorer'
 import type { Aircraft } from '../flight/aircraft'
 
@@ -10,12 +11,11 @@ export function controls(
   buildKey: (event: KeyboardEvent) => boolean,
   movement: (time: number) => void,
 ) {
-  const keys = new Set<string>()
-  let jump = false,
-    drag = false
+  const timeline = new TickInput(movement)
+  const keys = timeline.held
+  let drag = false
   const clear = () => {
-    keys.clear()
-    jump = false
+    timeline.clear()
     drag = false
   }
   const look = (event: MouseEvent) => {
@@ -79,22 +79,14 @@ export function controls(
     // G takes over from any held movement keys until they are released.
     if (e.repeat && !keys.has(e.code)) return
     if (e.code.startsWith('Arrow')) e.preventDefault()
-    if (e.code === 'Space') {
-      e.preventDefault()
-      if (!e.repeat) jump = true
-    }
-    if (!e.repeat && /^Key[WASD]$/.test(e.code)) movement(e.timeStamp)
-    keys.add(e.code)
+    if (e.code === 'Space') e.preventDefault()
+    timeline.change(e.code, true, e.timeStamp)
   })
-  document.addEventListener('keyup', (e) => keys.delete(e.code))
+  document.addEventListener('keyup', (e) => timeline.change(e.code, false, e.timeStamp))
   return {
     keys,
     clear,
     capture,
-    takeJump() {
-      const v = jump
-      jump = false
-      return v
-    },
+    timeline,
   }
 }

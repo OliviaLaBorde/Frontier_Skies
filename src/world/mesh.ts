@@ -34,11 +34,12 @@ export function tileData(
   hole?: { x: number; z: number; size: number },
   skip?: (x: number, z: number) => boolean,
   skipKeel?: (x: number, z: number) => boolean,
+  withNormals = true,
 ) {
-  const top = skin(h, x, z, level, width, hole, skip)
+  const top = skin(h, x, z, level, width, hole, skip, withNormals)
   const keel = keels.get(h)
   if (!keel) return top
-  const lower = skin(keel, x, z, level, width, undefined, skipKeel)
+  const lower = skin(keel, x, z, level, width, undefined, skipKeel, withNormals)
   // Remove triangles entirely outside the rim. Shared boundary vertices
   // keep both surfaces watertight at every LOD. Reverse the keel winding.
   const indices: number[] = []
@@ -54,6 +55,7 @@ export function tileData(
         z = p[j + 2]
       if (thickness(x, z) > 0) continue
       outside[j / 3] = 1
+      if (!withNormals) continue
       const dx = thickness(x - STEP, z) - thickness(x + STEP, z)
       const dz = thickness(x, z - STEP) - thickness(x, z + STEP)
       const len = Math.hypot(dx, dz)
@@ -89,6 +91,7 @@ function skin(
   width = TILE,
   hole?: { x: number; z: number; size: number },
   skip?: (x: number, z: number) => boolean,
+  withNormals = true,
 ) {
   const fine = h && level === 0 ? refinements.get(h) : undefined
   const isFine = (u: number, v: number) => fine?.refined(x + u + 2, z + v + 2) ?? false
@@ -104,7 +107,7 @@ function skin(
     const id = positions.length / 3
     const px = x + u,
       pz = z + v
-    if (h) normalAt(h, px, pz, normals, normals.length, fine)
+    if (h && withNormals) normalAt(h, px, pz, normals, normals.length, fine)
     positions.push(px, h ? ground(h, px, pz) : 0, pz)
     cache.set(k, id)
     return id

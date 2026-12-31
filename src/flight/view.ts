@@ -66,8 +66,12 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
     active = a.occupied
     const switchView = cockpit !== a.cockpit || was !== active
     cockpit = a.cockpit
-    if (!active || switchView) beforeStep()
-    Vector3.LerpToRef(prev, offset.set(a.x, a.y, a.z), t, root.position)
+    // Resets and rescues can relocate the craft between ticks. Never
+    // interpolate that discontinuity across the world on a fast display.
+    offset.set(a.x, a.y, a.z)
+    const relocated = Vector3.DistanceSquared(prev, offset) > 36
+    if (!active || switchView || relocated) beforeStep()
+    Vector3.LerpToRef(prev, offset, t, root.position)
     Vector3.LerpToRef(prevRot, offset.set(a.pitch, a.yaw, a.roll), t, root.rotation)
     const inside = active && cockpit && !a.survey
     const seat = motion.update(inside, a, dt, root.position, root.rotation)
@@ -91,7 +95,7 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
       camera.fov = 0.989
       return
     }
-    if (switchView) chaseYaw = a.yaw
+    if (switchView || relocated) chaseYaw = a.yaw
     const rot = root.rotation
     if (a.survey) {
       // Stabilized belly view. Pull the virtual eye back to keep the footprint visible.

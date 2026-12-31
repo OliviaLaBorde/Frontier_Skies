@@ -34,6 +34,7 @@ import { type Region } from './world/field'
 import { clamp } from './world/noise'
 import { terrain } from './world/terrain'
 import { vegetation } from './world/vegetation'
+import { SimulationClock } from './sim/clock'
 import { Explorer, DT, EYE } from './sim/explorer'
 import { hud, element } from './ui/hud'
 import Havok from '@babylonjs/havok'
@@ -139,6 +140,8 @@ async function start() {
   const drift = driftField(scene, region)
   const rain = rainField(scene, player.structures)
   const budget = new ResolutionBudget()
+  const scalePosition = camera.position.clone()
+  const scaleAngles = camera.rotation.clone()
   const preferences = readGraphics()
   let preset = activeGraphics(preferences)
   let pendingGraphics: Graphics | undefined = preset
@@ -203,17 +206,33 @@ async function start() {
   const current = previous.clone()
   const info = engine.getInfo()
   console.info('Frontier Skies', renderer, info.renderer, info.version)
-  let last = performance.now(),
-    elapsed = 0,
-    accumulator = 0,
+  const clock = new SimulationClock()
+  let focused = true
+  let elapsed = 0,
     frames = 0,
     period = 0,
     first = true
   element('#progress').textContent = 'Preparing the light'
+  function suspend() {
+    clock.suspend()
+    budget.interrupt()
+    profile.clear()
+    ui.input.clear()
+    frames = period = 0
+    audio.silence()
+  }
+  window.addEventListener('blur', () => {
+    focused = false
+    suspend()
+  })
+  window.addEventListener('focus', () => {
+    focused = true
+    clock.suspend()
+  })
+  document.addEventListener('visibilitychange', suspend)
   function frame() {
-    if (worlds.dialog.open && document.body.classList.contains('ready')) {
-      audio.silence()
-      last = performance.now()
+    if ((worlds.dialog.open || !focused || document.hidden) && document.body.classList.contains('ready')) {
+      if (clock.interval) suspend()
       return
     }
     // A resize invalidates the WebGPU canvas texture. Wait until the
@@ -236,19 +255,22 @@ async function start() {
       pendingScale = undefined
     }
     const now = performance.now(),
-      ms = now - last
-    last = now
-    const trace = profile.active && !ui.paused && !document.hidden ? profile : undefined
+      paused = ui.paused
+    clock.begin(now, paused)
+    if (paused || clock.interrupted) ui.input.timeline.clear()
+    const ms = clock.interval,
+      dt = clock.effectSeconds
+    const trace = profile.active && !paused && !document.hidden ? profile : undefined
     if (profile.active && !trace) profile.clear()
     trace?.begin(now)
-    elapsed += Math.min(0.1, ms / 1000)
-    if (!ui.paused) accumulator += Math.min(0.1, ms / 1000)
+    elapsed += dt
     // Reset, free camera and disembarkation can teleport between fixed ticks.
     if (!current.equalsToFloats(player.x, player.y + player.bob, player.z)) {
       current.set(player.x, player.y + player.bob, player.z)
       previous.copyFrom(current)
     }
-    while (accumulator >= DT) {
+    while (clock.next()) {
+      const keys = ui.input.timeline.sample(clock.time)
       trace?.step()
       previous.copyFrom(current)
       view.beforeStep()
@@ -256,22 +278,21 @@ async function start() {
       const gust = gustAt(aircraft.x, aircraft.z, climate)
       aircraft.windX = climate.windX * gust
       aircraft.windZ = climate.windZ * gust
-      aircraft.step(ui.input.keys)
+      aircraft.step(keys)
       if (!aircraft.occupied && !build.seat) {
-        player.step(ui.input.keys, ui.input.takeJump(), aircraft)
+        player.step(keys, ui.input.timeline.jump, aircraft)
         aircraft.walkContact(player)
       }
       current.set(player.x, player.y + player.bob, player.z)
       if (Vector3.DistanceSquared(previous, current) > 36) previous.copyFrom(current)
-      accumulator -= DT
     }
     trace?.mark('sim')
-    Vector3.LerpToRef(previous, current, accumulator / DT, camera.position)
+    Vector3.LerpToRef(previous, current, clock.alpha, camera.position)
     if (build.seat) camera.position.set(build.seat.x, build.seat.y, build.seat.z)
     camera.rotation.set(player.pitch, player.yaw, 0)
     aircraft.survey = aircraft.occupied && ui.input.keys.has('KeyB')
-    view.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1), accumulator / DT, elapsed)
-    earthworks.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
+    view.update(dt, clock.alpha, elapsed)
+    earthworks.update(dt)
     trace?.mark('tools')
     const rebuilt = land.update(camera.position, preset.terrain / 100, first, camera.rotation.y)
     trace?.mark('terrain')
@@ -284,23 +305,14 @@ async function start() {
     )
     trace?.mark('plants')
     env.setLamp(ui.lamp, aircraft.occupied, aircraft.survey, aircraft.landing)
-    const edited = build.update(ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
+    const edited = build.update(dt)
     trace?.mark('build')
-    const night = env.weather(climate, Math.min(ms * 0.001, 0.1))
-    cavern.update(camera.position, env.sun, ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
+    const night = env.weather(climate, Math.min(0.1, ms / 1000))
+    cavern.update(camera.position, env.sun, dt)
     env.subsurface(cavern)
     air.update(region, player.contacts, camera.position, climate, changed || edited)
-    drift.update(
-      camera,
-      air,
-      climate,
-      aircraft,
-      night,
-      cavern.listener.shelter,
-      !preset.atmosphere,
-      ui.paused ? 0 : Math.min(ms * 0.001, 0.1),
-    )
-    dust(camera, ui.lamp && !aircraft.occupied, night, build.glow, ui.paused ? 0 : Math.min(ms * 0.001, 0.1))
+    drift.update(camera, air, climate, aircraft, night, cavern.listener.shelter, !preset.atmosphere, dt)
+    dust(camera, ui.lamp && !aircraft.occupied, night, build.glow, dt)
     if (aircraft.occupied && aircraft.cockpit && !aircraft.survey) {
       const c = camera.position
       view.canopy(
@@ -357,22 +369,36 @@ async function start() {
         stats.drawCallsCounter.current,
         scene.getActiveMeshes().length,
         scene.getActiveIndices() / 3,
+        clock.debt,
+        clock.dropped,
       )
     }
-    frames++
-    period += ms
-    if (period > 450) {
-      if (
-        !ui.paused &&
-        !document.hidden &&
-        period < 1400 &&
-        preset.adaptive &&
-        (preset.adaptive === 2 || build.count >= 48 || cavern.active || budget.scale < 1)
-      ) {
-        const next = budget.sample(period / 1000, frames, preset.cap)
-        if (next) pendingScale = next
-      }
-      controls.meter(renderer, engine.getRenderWidth(), engine.getRenderHeight(), (frames * 1000) / period)
+    const auto =
+      preset.adaptive === 2 ||
+      (preset.adaptive === 1 && (build.count >= 48 || cavern.active || budget.scale < 1))
+    // A small head movement should not trigger a sharpness change during
+    // a quiet view. Compare with the pose at the most recent scale change.
+    const changedView =
+      budget.scale === 1 ||
+      Vector3.DistanceSquared(camera.position, scalePosition) >= 16 ||
+      Vector3.DistanceSquared(camera.rotation, scaleAngles) >= 0.16
+    const scale = budget.frame(ms, preset.cap, auto && !paused, changedView)
+    if (scale) {
+      pendingScale = scale
+      scalePosition.copyFrom(camera.position)
+      scaleAngles.copyFrom(camera.rotation)
+    }
+    if (!ms || clock.interrupted) {
+      frames = period = 0
+    } else {
+      frames++
+      period += ms
+    }
+    // Renderer and world data are available on the first draw. Do not
+    // count startup and shader compilation as a frame-rate sample.
+    if (period > 450 || !ui.panel.readings.hasChildNodes()) {
+      if (period)
+        controls.meter(renderer, engine.getRenderWidth(), engine.getRenderHeight(), (frames * 1000) / period)
       ui.panel.readings.textContent = [
         renderer +
           '   ' +
@@ -380,7 +406,9 @@ async function start() {
           ' × ' +
           engine.getRenderHeight() +
           (budget.scale < 1 ? ' · Auto ' + Math.round((100 * budget.scale) / preset.scale) + '%' : ''),
-        ((frames * 1000) / period).toFixed(1) + ' FPS   ' + (period / frames).toFixed(2) + ' ms',
+        period
+          ? ((frames * 1000) / period).toFixed(1) + ' FPS   ' + (period / frames).toFixed(2) + ' ms'
+          : 'Measuring frame time…',
         'XYZ    ' +
           (aircraft.occupied ? [aircraft.x, aircraft.y, aircraft.z] : [player.x, player.y, player.z])
             .map((n) => n.toFixed(1))

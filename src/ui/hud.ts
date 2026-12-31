@@ -222,7 +222,7 @@ export function hud(
       case 'KeyG':
         if (aircraft.occupied) {
           aircraft.toggleLanding()
-          if (aircraft.landing) for (const key of input.keys) if (key !== 'KeyB') input.keys.delete(key)
+          if (aircraft.landing) input.timeline.clear(true)
         }
         break
       case 'KeyO':

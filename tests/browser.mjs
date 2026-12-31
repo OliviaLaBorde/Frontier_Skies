@@ -81,6 +81,7 @@ async function verify(fallback) {
       return window.copiedStats
     })
     assert.match(snapshot, /1% low [\d.]+ fps/)
+    assert.match(snapshot, /90 Hz +[\d.]+ \/ [\d.]+ s +Owed [\d.]+ ms +Skipped [\d.]+ ms/)
     assert.match(snapshot, /GPU samples/)
     assert.match(snapshot, /Seed +71403/)
     assert.match(snapshot, /Buffers 1600×900/)

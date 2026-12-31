@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Frontier Skies - single-player wilderness exploration sandbox",
   "scripts": {
-    "test": "node --experimental-strip-types --test tests/world.test.mjs tests/flight.test.mjs tests/construction.test.mjs tests/living.test.mjs tests/terraform.test.mjs tests/excavation.test.mjs tests/landscape.test.mjs tests/underground.test.mjs tests/refine.test.mjs tests/ecology.test.mjs tests/lighting.test.mjs tests/creative.test.mjs tests/facilities.test.mjs tests/island.test.mjs tests/geology.test.mjs tests/habitats.test.mjs tests/generation.test.mjs tests/worlds.test.mjs tests/air.test.mjs tests/profile.test.mjs tests/graphics.test.mjs",
+    "test": "node --experimental-strip-types --test tests/world.test.mjs tests/flight.test.mjs tests/construction.test.mjs tests/living.test.mjs tests/terraform.test.mjs tests/excavation.test.mjs tests/landscape.test.mjs tests/underground.test.mjs tests/refine.test.mjs tests/ecology.test.mjs tests/lighting.test.mjs tests/creative.test.mjs tests/facilities.test.mjs tests/island.test.mjs tests/geology.test.mjs tests/habitats.test.mjs tests/generation.test.mjs tests/worlds.test.mjs tests/air.test.mjs tests/profile.test.mjs tests/graphics.test.mjs tests/pacing.test.mjs",
     "bench:profile": "node --experimental-strip-types tests/profile-browser.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

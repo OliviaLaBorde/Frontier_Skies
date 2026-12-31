@@ -1,3 +1,65 @@
+# Stage 5E · Frame pacing and simulation
+
+[Timed inputs](tests/baselines/stage-5e.csv) · [Route driver](tests/timing-browser.mjs) · [F3 in the test cabin](screenshots/stage5e/pacing.jpg) · [Flight](screenshots/stage5e/approach.jpg)
+
+Windows, i7-11700F, GeForce GTX 1660 Ti, headless Chrome 159.0.8154.113, Balanced, seed 71403, fresh browser contexts. Run these individually. The Vite test server gates game callbacks only in the timing route. It leaves the browser clock, physics and camera running on the game code. The `before` flag labels results and relaxes assertions. It does not change the source revision.
+
+```powershell
+npm.cmd run bench:profile -- timing 1440 photos
+npm.cmd run bench:profile -- timing 1440 adaptive photos
+npm.cmd run bench:profile -- timing 1800 adaptive
+npm.cmd run bench:profile -- timing fast quick
+npm.cmd run bench:profile -- timing gl
+npm.cmd run bench:profile -- flightPass photos
+```
+
+## Timed travel
+
+Kestrel Basin at 690 m. Press W in free camera for about 2 s at 42 m/s, release and turn with a synthetic mouse event, then let movement decay for 0.9 s. Release lands on the first available browser callback after 2 s. The CSV records actual hold times. These WebGPU runs use the same 2560 × 1440 viewport at native resolution. Camera observations are made just after a game frame. Draw ends on the CPU. The compositor and monitor add further latency.
+
+| Callback schedule | 5D.1 travel | 5E travel | 5E simulated / elapsed | First motion | Mouse turn |
+|---|---:|---:|---:|---:|---:|
+| ~60 Hz | 84.00 m | 84.47 m | 2.933 / 2.934 s | 16.9 ms | 16.7 ms |
+| ~30 Hz | 84.00 m | 84.00 m | 2.922 / 2.917 s | 33.9 ms | 33.1 ms |
+| One 250 ms stall | 77.93 m | 84.00 m | 2.911 / 2.917 s | 17.0 ms | 16.7 ms |
+| ~5 Hz | 41.95 m | 84.00 m | 2.911 / 2.917 s | 201.4 ms | 201.2 ms |
+
+At 5 Hz the previous cap allowed nine ticks per frame. The new run processed up to 18. Travel recovered even though a new view could still take 200 ms. The 60 Hz run held W for 2.016 s. Separate Playwright W, A, S and D events each moved the camera in the expected direction and reached CPU draw in 12.0, 5.1, 12.0 and 19.2 ms respectively. At 1280 × 720 with Chrome's frame limiter disabled, 614 game frames in 2.904 s yielded 84.46 m and first movement at 6 ms. This measures callback throughput only. Fixed input timestamps in Node produced identical 450-step Havok paths at 5, 30, 60, 120 and 144 Hz.
+
+Opening H for 400 ms and dispatching blur for 350 ms each advanced zero simulation time. The previous blur advanced 344 ms. The first focus frame resumed without held keys. Across a 1.1 s callback gap and the following frame, simulation advanced 22 ms versus 111 ms previously. Under severe sustained overload, the 24-step ceiling and 8 ms catch-up budget can still leave debt. At 500 ms pending the clock drops excess time. A gap of at least 750 ms is treated as an interruption.
+
+## Peregrine revisits
+
+WebGPU at native 1920 × 1080. Fly at 680 m over Aether Rift, reversing heading between x = −620 and −20, alternating chase and cockpit views. Input remains held across turns. Each leg measures net displacement along x. Explicit Chrome garbage collection and optional screenshots occur between samples.
+
+The first two legs compare the new clock with the original 192 m collision mesh against the same clock with the final 96 m mesh. A test-only probe records terrain synchronization calls above 0.25 ms. Over about 1,205 m in 26.09 s these went from 19 to 40, median **14.8 → 3.4 ms**, maximum **21.2 → 5.3 ms**, total **293.4 → 141.1 ms**. A trial splitting the window into nine meshes failed the first uneven-slope takeoff. The continuous patch passed all 32 landing and relaunch cases.
+
+| Leg | Frames | Wall / sim (s) | Worst frame (ms) | Peak sim (ms) | JS heap after GC (MiB) | Backing storage (MiB) |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 673 | 11.21 / 11.22 | 16.9 | 5.6 | 75.53 | 77.60 |
+| 2 | 894 | 14.88 / 14.89 | 16.9 | 4.6 | 76.18 | 77.94 |
+| 3 | 893 | 14.88 / 14.89 | 16.9 | 4.8 | 76.96 | 77.80 |
+| 4 | 892 | 14.86 / 14.87 | 16.9 | 5.0 | 76.78 | 77.80 |
+| 5 | 889 | 14.81 / 14.81 | 16.9 | 4.4 | 77.05 | 77.80 |
+| 6 | 893 | 14.87 / 14.88 | 17.0 | 4.8 | 76.86 | 77.80 |
+
+5,134 frames over 85.51 s, p95 16.8 ms on each leg. Mesh count stayed at 322. Terrain cache peaked at 118 entries and 7.82 MiB. There was no continued rise on the last four visits. This short, high-altitude test cannot establish long-session or GPU memory stability.
+
+## Furnished cabin and coast
+
+Kestrel Basin, 700 pieces, 105 powered fixtures, 150 frames per pan. The same camera path runs through the glass cabin and a separate rainy waterfront view. These are short runs with a moving camera and a scripted light stress fixture. The number of lights contributing during selection fades can differ slightly. The final native 1440p cabin had 29 versus 28 in the baseline. GPU times are asynchronous timer samples.
+
+| Renderer and mode | Cabin FPS | p95 ms | 1% low FPS | CPU / GPU ms | Rain coast FPS |
+|---|---:|---:|---:|---:|---:|
+| WebGPU 1440p native 5D.1 | 49.45 | 33.3 | 29.94 | 3.46 / 20.11 | 60.00 |
+| WebGPU 1440p native 5E | 57.69 | 16.8 | 29.90 | 3.63 / 17.20 | 59.60 |
+| WebGPU 1440p Auto 5E | 57.32 | 16.9 | 29.94 | 3.53 / 17.24 | 60.00 |
+| WebGL 2 1080p native 5E | 60.00 | 16.8 | 59.17 | 3.01 / 11.29 | 59.60 |
+
+The glass view remains GPU-limited on this card. An earlier 5E run at native 1440p averaged 49.72 FPS and an earlier Auto run settled at 87%. The final 1440p Auto sample and 18 s stationary hold stayed at native resolution. The variation makes it unsafe to attribute the FPS difference to scheduling. WebGL 2 used NVIDIA D3D11 via ANGLE at a different resolution.
+
+At a 3200 × 1800 viewport, Auto dropped from 87% to 76% during the pan (52.63 FPS, 33.4 ms p95). In the first stationary test it briefly raised width from 2432 to 2784 at 10.91 s and returned at 13.87 s. After extending the steady-view recovery delay, the next 18 s hold stayed at 2432 × 1368. Moving to the coast allowed 2784 × 1566 again (54.55 FPS). The higher delay trades some time at reduced resolution for fewer changes while standing still. Longer holds can still trigger recovery attempts.
+
 # Stage 5D · Outposts and lighting
 
 [All 40 rows](tests/baselines/stage-5d.csv) · [Fixture setup](tests/dense-fixture.mjs) · [Route and edit checks](tests/sites-browser.mjs)

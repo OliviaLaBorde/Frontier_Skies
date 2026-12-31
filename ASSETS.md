@@ -1,5 +1,9 @@
 # Assets and licensing
 
+## Stage 5E
+
+`screenshots/stage5e/` contains local Chrome captures from Aether Rift and Kestrel Basin, seed 71403. These use the existing game assets. No new dependencies or external content.
+
 ## Stage 5D.1
 
 `screenshots/stage5d1/` contains local Chrome gameplay captures from Kestrel Basin and the Glasslands rock comparison from Aether Rift, both seed 71403. The structures use the existing game models, materials and lettering. No additional external assets or dependencies.

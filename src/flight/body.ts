@@ -1,4 +1,4 @@
-import { mines, origin } from '../terraform/mine.ts'
+import { mines, column, width } from '../terraform/mine.ts'
 import type {
   HavokPhysicsWithBindings as HK,
   HP_BodyId,
@@ -32,7 +32,7 @@ export type Motion = {
   roll: number
 }
 
-function attitude(s: Motion): Quaternion {
+function attitude(s: Motion, out: Quaternion) {
   const a = s.yaw * 0.5,
     b = s.pitch * 0.5,
     c = s.roll * 0.5
@@ -42,12 +42,10 @@ function attitude(s: Motion): Quaternion {
     cp = Math.cos(b),
     sr = Math.sin(c),
     cr = Math.cos(c)
-  return [
-    cy * sp * cr + sy * cp * sr,
-    sy * cp * cr - cy * sp * sr,
-    cy * cp * sr - sy * sp * cr,
-    cy * cp * cr + sy * sp * sr,
-  ]
+  out[0] = cy * sp * cr + sy * cp * sr
+  out[1] = sy * cp * cr - cy * sp * sr
+  out[2] = cy * cp * sr - sy * sp * cr
+  out[3] = cy * cp * cr + sy * sp * sr
 }
 
 export function flightBody(hk: HK, heights: Float32Array, config: Chassis) {
@@ -82,6 +80,10 @@ export function flightBody(hk: HK, heights: Float32Array, config: Chassis) {
   hk.HP_Body_SetMassProperties(craft, [[0, 0, 0], config.mass, [4800, 7700, 5200], ident])
   hk.HP_Body_SetActivationControl(craft, hk.ActivationControl.ALWAYS_ACTIVE)
   hk.HP_World_AddBody(world, craft, false)
+  // One continuous mesh under the skids. A 32 m stride and 25 m
+  // hysteresis leave >=23 m to the nearest internal edge, even on a
+  // diagonal. Speed is capped at 130 m/s (<1.45 m per physics step).
+  const span = 96
   let tile: HP_BodyId | undefined,
     shape: HP_ShapeId | undefined,
     ox = Infinity,
@@ -90,39 +92,43 @@ export function flightBody(hk: HK, heights: Float32Array, config: Chassis) {
     if (tile) {
       hk.HP_World_RemoveBody(world, tile)
       hk.HP_Body_Release(tile)
+      tile = undefined
     }
-    if (shape) hk.HP_Shape_Release(shape)
+    if (shape) {
+      hk.HP_Shape_Release(shape)
+      shape = undefined
+    }
   }
-  // Retain 192 m of terrain at full resolution independently of visual LOD.
-  function terrain(x: number, z: number) {
-    if (Math.abs(x - ox) < 57 && Math.abs(z - oz) < 57) return
-    ox = Math.round(x / 64) * 64
-    oz = Math.round(z / 64) * 64
-    const start = (c: number) => Math.max(-HALF, Math.min(HALF - 192, c - 96))
+  const start = (c: number) => Math.max(-HALF, Math.min(HALF - span, c - span / 2))
+  function terrain(px: number, pz: number) {
+    if (Math.abs(px - ox) < 25 && Math.abs(pz - oz) < 25) return
+    ox = Math.round(px / 32) * 32
+    oz = Math.round(pz / 32) * 32
+    const x = start(ox),
+      z = start(oz)
     const mine = mines.get(heights)
     const { positions, indices } = tileData(
       heights,
-      start(ox),
-      start(oz),
+      x,
+      z,
       0,
-      192,
+      span,
       undefined,
       mine?.installed.size ? mine.skips : undefined,
       mine?.installed.size ? mine.skipsKeel : undefined,
+      false, // no shading normals in collision data
     )
-    if (mine)
-      for (const [id, patch] of mine.installed) {
-        const { x, z } = origin(id)
-        if (x < start(ox) || x >= start(ox) + 192 || z < start(oz) || z >= start(oz) + 192) continue
-        const offset = positions.length / 3
-        for (const v of patch.positions) positions.push(v)
-        for (const i of patch.indices) indices.push(i + offset)
-      }
-    if (!indices.length) {
-      clearTile()
-      tile = shape = undefined
-      return
-    }
+    if (mine?.installed.size)
+      for (let u = x; u < x + span; u += width)
+        for (let v = z; v < z + span; v += width) {
+          const patch = mine.installed.get(column(u, v))
+          if (!patch) continue
+          const offset = positions.length / 3
+          for (const value of patch.positions) positions.push(value)
+          for (const i of patch.indices) indices.push(i + offset)
+        }
+    clearTile()
+    if (!indices.length) return
     const v = hk._malloc(positions.length * 4),
       t = hk._malloc(indices.length * 4)
     hk.HEAPF32.set(positions, v >> 2)
@@ -133,7 +139,6 @@ export function flightBody(hk: HK, heights: Float32Array, config: Chassis) {
       hk.HEAPU32[j + 1] = indices[i + 2]
       hk.HEAPU32[j + 2] = indices[i + 1]
     }
-    clearTile()
     shape = hk.HP_Shape_CreateMesh(v, positions.length / 3, t, indices.length / 3)[1]
     hk._free(v)
     hk._free(t)
@@ -173,14 +178,32 @@ export function flightBody(hk: HK, heights: Float32Array, config: Chassis) {
         fixed.set(id, items)
       }
   }
+  const pose: [Vector3, Quaternion] = [
+    [0, 0, 0],
+    [0, 0, 0, 1],
+  ]
+  const zero: Vector3 = [0, 0, 0],
+    speed: Vector3 = [0, 0, 0],
+    impulse: Vector3 = [0, 0, 0]
   function simulate(s: Motion, ax: number, lift: number, az: number) {
     terrain(s.x, s.z)
     // Attitude is servo controlled. Havok integrates impulses, gravity and terrain contact.
-    hk.HP_Body_SetQTransform(craft, [[s.x, s.y, s.z], attitude(s)])
-    hk.HP_Body_SetAngularVelocity(craft, [0, 0, 0])
-    hk.HP_Body_SetLinearVelocity(craft, [s.vx, s.vy, s.vz])
+    const center = pose[0]
+    center[0] = s.x
+    center[1] = s.y
+    center[2] = s.z
+    attitude(s, pose[1])
+    hk.HP_Body_SetQTransform(craft, pose)
+    hk.HP_Body_SetAngularVelocity(craft, zero)
+    speed[0] = s.vx
+    speed[1] = s.vy
+    speed[2] = s.vz
+    hk.HP_Body_SetLinearVelocity(craft, speed)
     const f = config.mass * DT
-    hk.HP_Body_ApplyImpulse(craft, [s.x, s.y, s.z], [ax * f, lift * f, az * f])
+    impulse[0] = ax * f
+    impulse[1] = lift * f
+    impulse[2] = az * f
+    hk.HP_Body_ApplyImpulse(craft, center, impulse)
     hk.HP_World_Step(world, DT)
     ;[s.x, s.y, s.z] = hk.HP_Body_GetPosition(craft)[1]
     ;[s.vx, s.vy, s.vz] = hk.HP_Body_GetLinearVelocity(craft)[1]

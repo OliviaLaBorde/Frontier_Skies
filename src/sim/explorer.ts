@@ -7,7 +7,8 @@ import { START, ground, HALF } from '../world/field.ts'
 import { Structures } from '../build/structures.ts'
 import { Contacts } from './contacts.ts'
 import { clamp } from '../world/noise.ts'
-export const DT = 1 / 90
+import { DT } from './clock.ts'
+export { DT }
 export const EYE = 1.73
 const SWIM_HEIGHT = 0.56
 export class Explorer {

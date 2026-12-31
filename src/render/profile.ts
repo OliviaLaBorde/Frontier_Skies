@@ -14,6 +14,8 @@ export type Frame = {
   gpu: number | null
   input: number | null
   ticks: number
+  debt: number
+  dropped: number
   tiles: number
   vegetation: boolean
   meshing: boolean
@@ -98,6 +100,8 @@ export class FrameProfile {
     draws: number,
     meshes: number,
     triangles: number,
+    debt = 0,
+    dropped = 0,
   ) {
     let gpu = null
     if (this.timer) {
@@ -117,6 +121,8 @@ export class FrameProfile {
       gpu,
       input,
       ticks: this.steps,
+      debt,
+      dropped,
       tiles,
       vegetation,
       meshing,
