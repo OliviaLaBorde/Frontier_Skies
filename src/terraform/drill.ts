@@ -26,6 +26,7 @@ import type { Environment } from '../render/environment'
 import { empty, include, extent, type Target, type Bounds } from './field'
 import { fits } from './contact'
 import { protect } from './target'
+import { blocksHistory, fillMask, rememberBuilds } from './outpost'
 import { clamp } from '../world/noise'
 import type { caveMeshes } from './patches'
 
@@ -77,7 +78,7 @@ export function drill(
   function problem(a: Target, b = a, fill = backfill) {
     const r = settings.radius
     if (Math.min(a.y, b.y) < bedrock) return 'Bedrock　·　Aim above lake level'
-    const reason = protect(p, craft, extent(a, b, r + 0.5))
+    const reason = protect(p, craft, extent(a, b, r + 0.5), 'excavate')
     if (reason) return reason
     if (fill && !p.airborne) {
       const dx = b.x - a.x,
@@ -198,7 +199,8 @@ export function drill(
       issue = 'Bedrock　·　Aim higher'
     if (previous && finishBrush(settings.name) && distance(previous, contact) > settings.radius * 2.4)
       issue = 'Release and aim again'
-    if (!issue) issue = protect(p, craft, { x0: o.x - t.x, x1: o.x + t.x, z0: o.z - t.z, z1: o.z + t.z })
+    const bounds = { x0: o.x - t.x, x1: o.x + t.x, z0: o.z - t.z, z1: o.z + t.z }
+    if (!issue) issue = protect(p, craft, bounds, 'excavate')
     if (!issue && fill && !p.airborne) {
       // Reject even partial overlap with the explorer's standing capsule.
       const { axis, right, up } = stamp.frame
@@ -217,7 +219,7 @@ export function drill(
         }
       }
     }
-    return { stamp, contact, issue }
+    return { stamp, contact, issue, bounds }
   }
   function formPass() {
     const hit = formTarget()
@@ -229,6 +231,7 @@ export function drill(
     const { stamp, contact } = hit
     if (stamp.name === 'Flatten' && !pin && !strokePlane) strokePlane = { point: contact, frame: stamp.frame }
     let blocked = false
+    const mask = stamp.fill || finishBrush(stamp.name) ? fillMask(p.structures, hit.bounds) : undefined
     const edit = refine(
       mine,
       stamp,
@@ -237,10 +240,12 @@ export function drill(
         return !blocked
       },
       lastFinish,
+      mask?.reserved,
     )
+    if (mask?.clipped && !blocked) say('Kept rock clear of your build')
     if (!edit) {
       if (blocked) say('Step clear of the brush', true)
-      else if (!samples)
+      else if (!samples && !mask?.clipped)
         say(
           stamp.fill
             ? 'No excavation to fill'
@@ -312,6 +317,7 @@ export function drill(
     const length = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)
     const n = Math.max(1, Math.ceil(length / (r * 0.38)))
     const bounds = empty()
+    const mask = backfill ? fillMask(p.structures, extent(a, b, r + 1)) : undefined
     // Overlap the samples on a held stroke to leave a walkable floor.
     for (let i = 1; i <= n; i++) {
       const t = i / n
@@ -320,14 +326,16 @@ export function drill(
         r,
         backfill,
         bed(b.y),
+        mask?.reserved,
       )
       if (!edit) continue
       quantity += edit.count * 0.125
       include(bounds, edit.bounds.x0, edit.bounds.z0)
       include(bounds, edit.bounds.x1, edit.bounds.z1)
     }
+    if (mask?.clipped) say('Kept rock clear of your build')
     if (!Number.isFinite(bounds.x0)) {
-      say(backfill ? 'No excavation to fill' : 'Aim at solid ground')
+      if (!mask?.clipped) say(backfill ? 'No excavation to fill' : 'Aim at solid ground')
       finish()
       return
     }
@@ -363,6 +371,7 @@ export function drill(
     })
     if (!b) return
     changed(b, true, true)
+    if (!cancel) rememberBuilds(p.structures, mine.undo.at(-1)!)
     if (!cancel && preset) recordCuts(mine, preset, guides)
     if (!cancel) store.save(true)
     else quantity = 0
@@ -371,8 +380,10 @@ export function drill(
     finish()
     const edit = (redo ? mine.redo : mine.undo).at(-1)
     if (!edit) return say(redo ? 'Nothing to redo' : 'Nothing to undo')
-    const why = protect(p, craft, edit.bounds)
+    const why = protect(p, craft, edit.bounds, 'excavate')
     if (why) return say(why, true)
+    if (blocksHistory(p.structures, edit, redo))
+      return say('Move the newer build before restoring rock', true)
     const b = mine.reverse(redo, () => fits(mine, p))
     if (!b) return say('Move clear of the rock first', true)
     changed(b, true, true)

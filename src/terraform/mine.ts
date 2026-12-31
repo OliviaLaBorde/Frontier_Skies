@@ -15,7 +15,30 @@ export const origin = (id: number) => {
 const idOf = (i: number, j: number, k: number) => (i >> 4) + (k >> 4) * stride + (j >> 4) * stride * stride
 const offset = (i: number, j: number, k: number) => (i & 15) + ((k & 15) << 4) + ((j & 15) << 8)
 type Blocks = Map<number, Uint8Array>
-type Revision = { before: Blocks; after: Blocks; bounds: Bounds }
+export type Revision = { before: Blocks; after: Blocks; bounds: Bounds }
+export type FillMask = (x: number, y: number, z: number) => boolean
+
+// History must remain atomic. Check only samples which restore material,
+// in the same world coordinates and direction as a live brush.
+export function wouldBury(edit: Revision, redo: boolean, protectedAt: FillMask) {
+  for (const [id, before] of edit.before) {
+    const after = edit.after.get(id)!
+    const layer = Math.round(id / (stride * stride))
+    const { x, z } = origin(id - layer * stride * stride)
+    for (let n = 0; n < before.length; n++) {
+      if (redo ? after[n] >= before[n] : before[n] >= after[n]) continue
+      if (
+        protectedAt(
+          x + (n % cells) / 2,
+          layer * width + Math.floor(n / (cells * cells)) / 2,
+          z + (Math.floor(n / cells) % cells) / 2,
+        )
+      )
+        return true
+    }
+  }
+  return false
+}
 export type Section = {
   x: number
   z: number
@@ -111,16 +134,22 @@ export class Mine {
     return surface
   }
   // Quantized narrow band. Backfill only restores rock inside the host terrain.
-  stamp(p: Target, r: number, fill: boolean, bed = -Infinity) {
+  stamp(p: Target, r: number, fill: boolean, bed = -Infinity, protectedAt?: FillMask) {
     const span = r + 1
-    return this.modify(p, { x: span, y: span, z: span }, (i, j, k, old) => {
-      const d2 = (i * 0.5 - p.x) ** 2 + (j * 0.5 - p.y) ** 2 + (k * 0.5 - p.z) ** 2
-      if (d2 >= span * span) return old
-      const d = Math.sqrt(d2)
-      return fill
-        ? Math.min(old, Math.max(0, Math.floor(127.5 + (d - r) * 127.5)))
-        : Math.max(old, Math.min(255, Math.round(127.5 + Math.min(r - d, j * 0.5 - bed) * 127.5)))
-    })
+    return this.modify(
+      p,
+      { x: span, y: span, z: span },
+      (i, j, k, old) => {
+        const d2 = (i * 0.5 - p.x) ** 2 + (j * 0.5 - p.y) ** 2 + (k * 0.5 - p.z) ** 2
+        if (d2 >= span * span) return old
+        const d = Math.sqrt(d2)
+        return fill
+          ? Math.min(old, Math.max(0, Math.floor(127.5 + (d - r) * 127.5)))
+          : Math.max(old, Math.min(255, Math.round(127.5 + Math.min(r - d, j * 0.5 - bed) * 127.5)))
+      },
+      undefined,
+      protectedAt,
+    )
   }
   // All samples of a pass read the same input, including neighbours in
   // other bricks. Publish the touched copies together, then validate contact.
@@ -129,6 +158,7 @@ export class Mine {
     span: Target,
     write: (i: number, j: number, k: number, old: number) => number,
     allowed?: () => boolean,
+    protectedAt?: FillMask,
   ) {
     const edited = empty(),
       nextBlocks: Blocks = new Map(),
@@ -152,6 +182,7 @@ export class Mine {
           const old = block[a],
             next = write(i, j, k, old)
           if (next === old) continue
+          if (next < old && protectedAt?.(i * 0.5, j * 0.5, k * 0.5)) continue
           let out = nextBlocks.get(id)
           if (!out) {
             prior.set(id, block)

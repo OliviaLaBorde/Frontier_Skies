@@ -1,9 +1,9 @@
 import { blockPoint } from './bounds.ts'
-import { abyss, rimApron, rimStart, rimLevel } from '../world/island.ts'
+import { abyss, bottomAt, rimApron, rimStart, rimLevel } from '../world/island.ts'
 import { fitting, ceiling, mounted } from './lighting/kit.ts'
 import { fitLight } from './lighting/fit.ts'
-import { column } from '../terraform/mine.ts'
-import { APRON, START, HALF } from '../world/field.ts'
+import { column, type Mine } from '../terraform/mine.ts'
+import { APRON, START, HALF, ground } from '../world/field.ts'
 import type { Explorer } from '../sim/explorer.ts'
 import type { Aircraft } from '../flight/aircraft.ts'
 import { clamp } from '../world/noise.ts'
@@ -683,6 +683,46 @@ export function validateToggle(next: Part, player: Explorer, craft: Aircraft) {
   if (next.kind === 'hatch' && next.active && coveredHatch(player.structures, next)) return 'Clear the hatch'
   return validate([next], player, craft, next.id, player.structures.entries.get(next.id)?.boxes)
 }
+// A floor may end inside a curved excavation. Test the top face itself,
+// including narrow strips just inside the edges. Air above a hillside or
+// under a floating island doesn't count as an excavated opening.
+function floorExposure(mine: Mine, p: Part, bounds: Block[]) {
+  if (p.kind !== 'floor' && p.kind !== 'triFloor' && p.kind !== 'roundFloor' && p.kind !== 'raised') return
+  // Even a rotated 4 m tile fits in a 6 m square, narrower than a mine
+  // column. Its four corners cover every column that could reach the tile.
+  const near = (x: number, z: number) => {
+    const range = mine.columns.get(column(x, z))
+    return range && p.y >= range.min && p.y <= range.max
+  }
+  if (
+    !near(p.x - 3, p.z - 3) &&
+    !near(p.x + 3, p.z - 3) &&
+    !near(p.x - 3, p.z + 3) &&
+    !near(p.x + 3, p.z + 3)
+  )
+    return
+  let exterior = false
+  const open = (x: number, z: number) => {
+    if (mine.value(x, p.y, z) <= 0) return false
+    if (p.y < ground(mine.h, x, z) && (!mine.keel || p.y > bottomAt(mine.keel, x, z))) return true
+    exterior = true
+    return false
+  }
+  // Use the same oriented strips as collision for triangular and radius tiles.
+  for (const b of bounds) {
+    if (open(b.x, b.z)) return 'exposed'
+    const size = b.axes ?? b
+    const nx = Math.ceil(size.w * 4),
+      nz = Math.ceil(size.d * 4)
+    for (let i = 0; i <= nx; i++)
+      for (let j = 0; j <= nz; j++) {
+        const { x, z } = blockPoint(b, (size.w - 0.04) * (i / nx - 0.5), (size.d - 0.04) * (j / nz - 0.5))
+        if (open(x, z)) return 'exposed'
+      }
+  }
+  if (!exterior) return 'buried'
+}
+
 export function validate(
   items: Part[],
   player: Explorer,
@@ -704,7 +744,10 @@ export function validate(
     if (!bounds.length) continue
     if (Math.max(Math.abs(p.x), Math.abs(p.z)) + radius(p.kind) > HALF) return 'Beyond region'
     const terrain = site.sample(p.x, p.z, p.y + (ceiling(p.kind) ? -0.04 : 0.22))
-    if (p.y + (incline(p.kind) ? p.rise / 2 : 0) < Math.max(site.mine?.keel ? abyss + 42 : 0, terrain) - 0.18)
+    const inset = site.mine?.columns.size && floorExposure(site.mine, p, bounds)
+    if (inset === 'buried') return 'Floor hidden in rock'
+    const height = p.y + (incline(p.kind) ? p.rise / 2 : 0)
+    if (height < (site.mine?.keel ? abyss + 42 : 0) - 0.18 || (!inset && height < terrain - 0.18))
       return 'Below surface'
     if (footing(p.kind)) {
       if (bounds.some((b) => b.h > 36)) return 'Footings too deep'
@@ -767,7 +810,7 @@ export function validate(
     for (const b of bounds) {
       for (const f of site.scenery(p.x, p.z, 8))
         if (f.boxes.some((other) => overlap(b, other))) return 'Landmark in footprint'
-      if (site.mine?.columns.size || site.mine?.keel) {
+      if (!inset && (site.mine?.columns.size || site.mine?.keel)) {
         const size = b.axes ?? b,
           nx = Math.ceil(size.w),
           nz = Math.ceil(size.d)

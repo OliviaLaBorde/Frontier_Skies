@@ -7,6 +7,9 @@ import { SIZE } from '../src/world/field.ts'
 import { Subsurface, outdoors, width } from '../src/living/subsurface.ts'
 import { Explorer } from '../src/sim/explorer.ts'
 import { aim, proposal, validate } from '../src/build/placement.ts'
+import { protect } from '../src/terraform/target.ts'
+import { blocksHistory, fillMask, rememberBuilds } from '../src/terraform/outpost.ts'
+import { frame, profile, refine, stampAt } from '../src/terraform/refine.ts'
 
 const at = (x, y, z) => ({ x, y, z })
 const overhead = at(0, 1, 0)
@@ -105,6 +108,97 @@ test('a half-metre rock division between adjacent air probes stays opaque', () =
   grid.update(at(0, 51, 0), overhead, 0.1)
   assert.equal(sample(grid, 0, 51, 0)[0], 0)
 })
+test('floor edges can enter a curved tunnel wall while an exposed strip remains walkable', () => {
+  const m = passage()
+  const p = new Explorer(m.h)
+  const craft = at(100, 80, 100)
+  const site = p.structures
+  const centre = { ...part('floor', 0, 50, 0), id: 'centre' }
+  site.set([centre])
+  const edge = proposal(
+    site,
+    { ...at(1.9, 50, 0), hit: centre, distance: 2 },
+    { tool: 'floor', snap: 'Join', offset: 0, rot: 0, finish: 0 },
+  ).items[0]
+  assert.equal(edge.x, 4)
+  assert.ok(m.value(edge.x, 50, 0) < 0 && m.value(2.25, 50, 0) > 0)
+  assert.equal(validate([edge], p, craft), '')
+  site.set([centre, { ...edge, id: 'edge' }])
+  assert.equal(site.walk({ ...at(2.2, 51.73, 0), vy: 0 }, 50, 1.73), 50)
+  assert.match(validate([edge], p, craft), /Overlaps/)
+  site.set([])
+  assert.equal(validate([edge], p, at(2, 51, 0)), 'Aircraft clearance')
+  Object.assign(p, at(2.25, 51, 0))
+  assert.equal(validate([edge], p, craft), 'Move clear of the site')
+  Object.assign(p, at(0, 52, 10))
+  for (const kind of ['floor', 'raised', 'triFloor', 'roundFloor']) {
+    assert.equal(validate([part(kind, 4.35, 50, 0)], p, craft), '', kind)
+    assert.ok(validate([part(kind, 4.6, 50, 0)], p, craft), kind)
+  }
+  // The same horizontal position above the tunnel must still be rejected.
+  assert.ok(validate([part('floor', 4, 56, 0)], p, craft))
+  assert.equal(validate([part('floor', 1, 50, 0)], p, craft), '')
+  assert.equal(validate([part('floor', 0, 48.38, 0)], p, craft), 'Floor hidden in rock')
+  assert.equal(validate([{ ...edge, angle: 37 }], p, craft), '')
+  for (const kind of ['foundation', 'wall', 'roof', 'hatch', 'pad', 'lamp'])
+    assert.ok(validate([part(kind, 4, 50, 0)], p, craft), kind)
+})
+
+test('excavation can cross a build footprint without changing surface, launch or aircraft protections', () => {
+  const p = new Explorer(mine().h),
+    craft = at(100, 75, 100)
+  p.structures.set([part('floor', 0, 50, 0)])
+  const area = { x0: -1, x1: 1, z0: -1, z1: 1 }
+  assert.match(protect(p, craft, area), /outpost/)
+  assert.equal(protect(p, craft, area, 'excavate'), '')
+  assert.equal(protect(p, at(0, 50, 0), area, 'excavate'), 'Parked aircraft')
+  assert.equal(
+    protect(p, craft, { x0: -238, x1: -232, z0: -630, z1: -616 }, 'excavate'),
+    'Protected launch site',
+  )
+})
+
+test('backfill respects angled construction locally while allowing changes above and beside it', () => {
+  for (const shape of ['Drill', 'Box', 'Cylinder']) {
+    const m = mine()
+    m.stamp(at(0, 50, 0), 6, false)
+    m.finish()
+    const site = new Explorer(m.h).structures
+    site.set([{ ...part('floor', 0, 50, 0), angle: 37 }])
+    const mask = fillMask(site, { x0: -6, x1: 6, z0: -6, z1: 6 })
+    if (shape === 'Drill') m.stamp(at(0, 50, 0), 4, true, -Infinity, mask.reserved)
+    else {
+      const brush = { ...profile(), name: shape, radius: 4, length: 8, height: 8, align: 'Aim' }
+      refine(m, stampAt(at(0, 50, 3.5), brush, frame(0, 0), true), undefined, undefined, mask.reserved)
+    }
+    assert.ok(mask.clipped, shape)
+    assert.ok(m.value(0, 50, 0) > 0 && m.value(2.5, 50, 0) > 0, shape)
+    assert.ok(m.value(0, 52, 0) < 0 && m.value(2.5, 50, 2.5) < 0, shape)
+  }
+})
+
+test('excavation history can restore a wall beside original parts but cannot bury a later build', () => {
+  const m = mine(),
+    site = new Explorer(m.h).structures
+  const deck = { ...part('floor', -12, 50, -18), id: 'deck' }
+  site.set([deck])
+  m.stamp(at(-13, 50, -17), 3, false)
+  m.finish()
+  const edit = m.undo.at(-1)
+  rememberBuilds(site, edit)
+  assert.equal(blocksHistory(site, edit, false), false)
+  const panel = { ...part('wall', -13, 50, -17), id: 'panel', angle: 37 }
+  site.set([deck, panel])
+  assert.equal(blocksHistory(site, edit, false), true)
+  assert.equal(blocksHistory(site, edit, true), false)
+  site.set([deck, { ...panel, y: 60 }])
+  assert.equal(blocksHistory(site, edit, false), false)
+  m.stamp(at(-13, 50, -17), 2, true)
+  m.finish()
+  site.set([panel])
+  assert.equal(blocksHistory(site, m.undo.at(-1), true), true)
+})
+
 test('Join seats a light against the lower ceiling and rejects a buried fixture', () => {
   const m = passage()
   m.stamp(at(0, 59, 1), 3, false)

@@ -1,4 +1,4 @@
-import type { Mine } from './mine.ts'
+import type { FillMask, Mine } from './mine.ts'
 import type { Target } from './field.ts'
 import { clamp, mix, smooth } from '../world/noise.ts'
 
@@ -177,7 +177,7 @@ export function sweep(s: Stamp, previous?: Stamp) {
   return { path, center, half }
 }
 
-export function refine(m: Mine, s: Stamp, allowed?: () => boolean, previous?: Stamp) {
+export function refine(m: Mine, s: Stamp, allowed?: () => boolean, previous?: Stamp, protectedAt?: FillMask) {
   const {
     frame: { axis: a, right: u, up: v },
     point: p,
@@ -240,5 +240,6 @@ export function refine(m: Mine, s: Stamp, allowed?: () => boolean, previous?: St
       )
     },
     allowed,
+    protectedAt,
   )
 }

@@ -3,7 +3,8 @@ import { createServer } from 'vite'
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 mkdirSync('tests/output', { recursive: true })
-const freeform = process.argv.includes('freeform')
+const rim = process.argv.includes('rim')
+const freeform = rim || process.argv.includes('freeform')
 const angled = freeform || process.argv.includes('angled')
 const vite = await createServer({
   cacheDir: 'tests/output/vite-infra',
@@ -30,7 +31,13 @@ console.log('Chrome', browser.version())
 async function run(gl) {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
   const prefix =
-    (freeform ? 'tests/output/freeform-' : angled ? 'tests/output/angled-' : 'tests/output/infra-') +
+    (rim
+      ? 'tests/output/rim-'
+      : freeform
+        ? 'tests/output/freeform-'
+        : angled
+          ? 'tests/output/angled-'
+          : 'tests/output/infra-') +
     (gl ? 'gl' : 'gpu') +
     '-'
   const errors = []
@@ -159,6 +166,121 @@ async function run(gl) {
       )
     }
     if (freeform) {
+      if (rim) {
+        await key('k')
+        await key('k')
+        await cut(-3)
+        await cut(4)
+        await key('t')
+        await key('l')
+        await local(0, 4, 0, 0, Math.PI / 2)
+        await key('b')
+        await pick('floor')
+        await key('g')
+        await key('g')
+        await key('Shift+r')
+        for (let i = 0; i < 6; i++) await key('PageUp')
+        await frame()
+        const centre = await confirm('floor')
+        await key('g')
+        await local(0, 4, 1.7, 0, Math.PI / 2)
+        await confirm('floor')
+        await local(0, 4, 5.7, 0, Math.PI / 2)
+        await confirm('floor')
+        await local(0, 3.6, -3.35, 0, 0.36)
+        await photos('before')
+        for (const sign of [1, -1]) {
+          await local(
+            0,
+            3.6,
+            -3.35,
+            Math.atan2(sign * 1.72, 3.35),
+            Math.atan2(y + 3.6 - centre.y, Math.hypot(1.72, 3.35)),
+          )
+          await wait(900)
+          console.log('Edge preview', await fit())
+          if (sign === 1) await photos('preview')
+          const tile = await confirm('floor')
+          assert.equal(tile.y, centre.y)
+          const exposed = await page.evaluate(
+            ({ tile, sign, c, s }) => {
+              const { store, player } = window.sim
+              const x = tile.x - sign * c * 1.7,
+                z = tile.z + sign * s * 1.7
+              return {
+                centre: store.mine.value(tile.x, tile.y, tile.z),
+                edge: store.mine.value(x, tile.y, z),
+                surface: player.structures.surface(x, z, tile.y + 0.1),
+              }
+            },
+            { tile, sign, c, s },
+          )
+          console.log('Exposure', exposed)
+          assert.ok(exposed.centre < 0 && exposed.edge > 0)
+          assert.equal(exposed.surface, tile.y)
+          for (const v of [4, 8]) {
+            await local(sign * 1.72, 4, v, 0, Math.PI / 2)
+            await confirm('floor')
+          }
+        }
+        await key('Control+z')
+        await frame()
+        assert.equal((await parts()).length, 8)
+        await key('Control+y')
+        await key('b')
+        await save()
+        await local(0, 3.6, -3.35, 0, 0.36)
+        await photos('finished')
+        await enter()
+        assert.equal((await parts()).filter((p) => p.kind === 'floor').length, 9)
+        // Resize the saved tunnel with the floors already in place.
+        const saved = await parts()
+        const rock = (u, h, v) =>
+          page.evaluate(({ x, y, z }) => window.sim.store.mine.value(x, y, z), {
+            x: x + c * u + s * v,
+            y: y + h,
+            z: z - s * u + c * v,
+          })
+        const stroke = async (button, count) => {
+          await key(button)
+          await page.waitForFunction(
+            (n) =>
+              window.sim.store.mine.undo.length === n &&
+              !window.sim.patches.busy &&
+              window.sim.store.status === 'Saved locally',
+            count,
+            { timeout: 15000 },
+          )
+        }
+        await key('f')
+        await key('l')
+        await local(0, 2.12, 4, Math.PI / 2)
+        await key('8')
+        await wait(450)
+        assert.ok((await rock(4.1, 2.12, 4)) < 0)
+        await stroke('Enter', 1)
+        assert.ok((await rock(4.1, 2.12, 4)) > 0)
+        await stroke('Control+z', 0)
+        assert.ok((await rock(4.1, 2.12, 4)) < 0)
+        await stroke('Control+y', 1)
+        assert.ok((await rock(4.1, 2.12, 4)) > 0)
+        await key('k')
+        await key('k')
+        await key('k')
+        await key('Shift+k')
+        await local(0.96, 1.73, 1)
+        await stroke('Enter', 2)
+        await key('t')
+        await local(0, 3.6, -3.35, 0.27, 0.36)
+        await photos('wider')
+        assert.deepEqual(await parts(), saved)
+        await enter()
+        assert.deepEqual(await parts(), saved)
+        assert.ok((await rock(4.1, 2.12, 4)) > 0)
+        console.log('Drill, undo, redo, angled bore and reload with existing floors passed')
+        assert.deepEqual(errors, [])
+        return
+      }
       await cut(-7)
       await key('t')
       await key('l')

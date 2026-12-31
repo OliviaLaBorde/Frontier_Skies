@@ -188,7 +188,7 @@ Open [Aether Rift locally](http://127.0.0.1:5173/?world=aether) or press **H →
 1. Click the scene, **E** to board, **M** for Relaxed if needed. Lift with **Space**. Fly south using **W** past the rim, brake with **X** near Z −1540 and descend with **Shift**. Stop before the small satellite rocks. The dash on the radar altimeter indicates open sky below the skids.
 2. At about −540 m ASL, turn north and fly under the island. Watch for low rock spires. Try **N** for the night view and **L** for the searchlight. The aircraft stops descending at −806 m. **R** outside editing resets you and the aircraft to the launch pad.
 3. To build, press **R** then **F** for free camera. In **U → Hangar shelf**, select the shelf in the field notes and resume. Fly south beyond the rim, descend with **Q** and follow the marker from below. Use **Space** to rise near X −236, Y −244, Z −1350. **F3** shows coordinates. The shelf is about 21 m overhead there.
-4. Aim straight up. Press **8** to excavate or **B → Tab** and search for **Peregrine hangar**. With **Join** selected, find a broad ceiling within 26 m. Look for **Suspended hangar · Roof anchors** and place with **Enter**. The roof hangs on four columns and the deck stays level. A new bay faces south at zero rotation. Dig before placing structures, since outposts protect their footprint.
+4. Aim straight up. Press **8** to excavate or **B → Tab** and search for **Peregrine hangar**. With **Join** selected, find a broad ceiling within 26 m. Look for **Suspended hangar · Roof anchors** and place with **Enter**. The roof hangs on four columns and the deck stays level. A new bay faces south at zero rotation.
 5. Return in the aircraft from the south. Use **K** if the gate is shut, hold **Q** for precision, move over the deck, **G** to land and **E** to step out. Press **U** to set a waypoint on the hangar marker.
 
 [Field atlas](screenshots/stage49/region.jpg) · [South rim](screenshots/stage49/rim.jpg) · [Mineral veins at night](screenshots/stage49/night.jpg) · [Shelf waypoint](screenshots/stage49/atlas.jpg) · [Approach](screenshots/stage49/arrival.jpg)
@@ -325,7 +325,7 @@ Move away from the aircraft and find a steep hillside, or use **T → 2** to dig
 1. Press **8** on foot or in the **F** camera. Turn on the torch with **L**.
 2. For a walking tunnel, keep the default 2.5 m radius, aim straight ahead at eye height and press **G**. Hold left click. The first cut sets the elevation and leaves a flat floor under a rounded roof.
 3. Walk forward with **W** as the face recedes. Turn to branch. If the face goes beyond 96 m, release, move closer and start another stroke. Tap **G** again to follow your aim for a slope, shaft or ceiling cut.
-4. Increase the radius to open a chamber. Press **T** to put away the tool and **B** to place a foundation or path lights. Finish excavating first since occupied footprints are protected.
+4. Increase the radius to open a chamber. Press **T** to put away the tool and **B** to place a foundation or path lights. Return to **8** whenever you want to resize the chamber.
 
 ![First-person view of a level bore through a pit wall](screenshots/stage45b/portal.jpg)
 
@@ -341,7 +341,11 @@ Move away from the aircraft and find a steep hillside, or use **T → 2** to dig
 | Esc · T | Cancel the current stroke if safe or leave the tool |
 | F3 | Check excavation blocks, mesh updates, overhead cover, skylight and shelter near a cut |
 
-Backfill restores excavated material within the original or sculpted hillside. Step clear before filling or undoing a cut. Small bores can be too tight to enter. The free camera can inspect them. If you return to foot where there is too little headroom, you reappear on the upper surface. Lake level limits excavation in Kestrel Basin. In Aether Rift, you can also cut upward through the underside. Spawn, landmarks, parked aircraft and outposts reserve their footprints even when digging below them.
+**Resize a furnished tunnel.** Use **8** and aim at the rock. Scroll to adjust radius and click to widen the wall. For a higher roof, turn level mode off with **G** and aim up. **K** cuts also work through an existing build. [Before](screenshots/stage5e/floor-finished.jpg) · [After widening](screenshots/stage5e/tunnel-wider.jpg). Pieces stay in place even if you remove their supports. An inset floor can become visible as you remove the surrounding rock.
+
+Backfill and finishing brushes skip rock additions close to placed objects. **Ctrl + Z / Y** can restore the original tunnel around existing pieces. Move a newer piece first if undo would bury it. The surface tools still reserve built footprints.
+
+Backfill restores excavated material within the original or sculpted hillside. Step clear before filling or undoing a cut. Small bores can be too tight to enter. The free camera can inspect them. If you return to foot where there is too little headroom, you reappear on the upper surface. Lake level limits excavation in Kestrel Basin. In Aether Rift, you can also cut upward through the underside. Launch sites, landmarks and parked aircraft reserve their footprints even when digging below them.
 
 Release to save. Wait for **Saved locally**, then use the same browser profile, host, port and seed when you return. The pilot resets on reload, so mark your entrance with an atlas pin or lights. **Restore** in the surface palette leaves excavation data alone.
 
@@ -473,6 +477,7 @@ Try [a rainy flight](http://127.0.0.1:5173/?world=kestrel&weather=Rain&hour=16&d
 
 ### Freeform construction in a cave
 
+- **Fill to a curved rock wall.** In **B → Join**, aim just inside the last floor edge and extend it as usual. A Floor, Triangular floor, Radius deck or Raised floor can slide into the rock when part of its top is exposed in the excavation. The hidden section remains intact if you dig farther later. Fully buried floors and overlaps with other construction are still blocked.
 - **Fit a door to an existing tunnel.** Press **B**, pick a door in **Tab** and tap **G** until the panel reads **Free**. Aim at the floor and press **Z** to pin the centre. Look along the passage and press **Shift + R**. The door now spans the passage. Use the brackets, arrows and height controls to fine-tune it, then press **Enter**. Clear rock around the frame if the preview stays red.
 - **Lay flooring at an angle.** Place the first Floor in Free, then tap **G** once to return to Join. Keep Floor selected. Aim just inside an edge or at the bare ground where the next tile's centre should be. Join takes the existing tile's heading and height, including any lift you gave the first tile. No foundation is required. For walls and doors aim at the deck edge. Aim near the end of a wall to pivot the next panel at the joint.
 - **Line a new bore.** Face the route, use **8** and cycle **K** to Bore. Choose **Heading** with **Shift + K** if needed. Check the displayed degrees, excavate with **Enter**, then exit with **T**. In **B → Join**, choose **Bore passage**. Stay at the entrance so the raised deck clears your feet. Aim at the floor near the middle of the cut. Build when you see **Excavation centre**. Extend from the deck ends. Cut guides last while the excavation is in the current undo history. The liner, its connections and the rock edits survive reload.

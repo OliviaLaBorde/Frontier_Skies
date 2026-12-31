@@ -1,6 +1,18 @@
+# Excavation around existing builds
+
+**In review.** Press **8** to cut around player construction, including the ceiling above a deck. Pieces stay fixed and can appear unsupported. Fill, Smooth, Polish and Flatten preserve a small band around their collision boxes when adding rock. Parked aircraft, launch sites, landmarks and the surface sculpting rules retain their protections.
+
+187 tests and the production build passed. In a fresh WebGPU world, `npm.cmd run smoke:infrastructure -- gpu rim` reloaded a nine-tile floor, drilled the side wall, undid and redid the cut, then widened the bore at 37°. A second reload confirmed the changed rock and identical construction records. [Original bore](screenshots/stage5e/floor-finished.jpg) · [Wider bore](screenshots/stage5e/tunnel-wider.jpg).
+
+# Cave flooring follow-up
+
+**In review.** [Green edge preview](screenshots/stage5e/floor-preview.jpg) · [Finished bore](screenshots/stage5e/floor-finished.jpg). Floor, Triangular floor, Radius deck and Raised floor can extend into excavated rock wherever a sampled part of the top remains exposed. The full tile persists behind the rock. A very thin sliver can miss the samples. Player, aircraft, built structures, trees and boulders keep their clearance rules.
+
+All 184 tests and the production build passed. `npm.cmd run smoke:infrastructure -- gpu rim` placed nine tiles in a 37° bore, checked exposed deck height on both edges despite buried tile centres, undid and redid the last placement, and verified the saved count after reload.
+
 # Stage 5E · Frame pacing and simulation
 
-**Review checkpoint.** Stage 5D.1 approved and committed as `376e576`. Stage 5E remains uncommitted. Stage 5F (loading, world management and recovery) awaits explicit approval.
+**Approved.** Committed as `95ac0f4` after Stage 5D.1 (`376e576`). Stage 5F (loading, world management and recovery) awaits explicit approval.
 
 - [Play locally](http://127.0.0.1:5173/) · [Measurements and reproduction](PERFORMANCE.md) · [Aether Rift](screenshots/stage5e/approach.jpg) · [Cockpit](screenshots/stage5e/cockpit.jpg) · [F3 diagnostics](screenshots/stage5e/pacing.jpg).
 - The 90 Hz clock retains unfinished steps and samples held movement at the matching time. Focus loss freezes play, mutes sound and clears inputs. Short taps still get a tick. Teleports bypass interpolation. F3 shows completed versus elapsed seconds, whole ticks owed in milliseconds and skipped time. Controls, save formats, quality choices and flight tuning are unchanged.
