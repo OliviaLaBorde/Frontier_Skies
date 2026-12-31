@@ -6,7 +6,11 @@ Explore the alien forests of **Aether Rift**, fly the Peregrine XV-7 beneath a f
 
 Use a desktop browser with hardware acceleration. Click the landscape to capture the mouse and press **H** for controls. Saves stay in the current browser profile and origin. Local development and GitHub Pages keep separate worlds.
 
-![Aether Rift from the lakeside meadow](screenshots/stage49a/overlook.jpg)
+[![Watch Frontier Skies gameplay set against the crystal islands at sunrise](public/showcase/preview.jpg)](https://olivialaborde.github.io/Frontier_Skies/showcase/index.html)
+
+[Watch the 40-second gameplay film](https://olivialaborde.github.io/Frontier_Skies/showcase/index.html) · [Local player](http://127.0.0.1:5173/showcase/index.html)
+
+Watch the sun rise over the lake, fly the Peregrine, place a furnished retreat and drill into a glowing cavern. The film combines in-game footage from Aether Rift and Kestrel Basin with their own environmental sounds.
 
 ## Run locally
 
@@ -22,6 +26,15 @@ Open [Frontier Skies](http://127.0.0.1:5173/) on the same machine. Click **Click
 - [Force WebGL 2](http://127.0.0.1:5173/?renderer=webgl) for troubleshooting. WebGPU is preferred by default.
 - [Try a different seed at sunrise](http://127.0.0.1:5173/?seed=1618&hour=7). The default seed is `71403`. Hours use decimal local scene time from 0 to 24. [Start at night](http://127.0.0.1:5173/?hour=22.5) or press **N** in the game.
 - `npm.cmd run build` checks types and builds `dist/`. Run `npm.cmd run preview` for a local production preview. Serve from the site root over localhost or HTTPS. Opening the HTML file directly does not support the worker and module loading.
+
+## Movement and camera
+
+Open **H → Movement & camera**. Mouse sensitivity is separate for exploration and aircraft, including Relaxed steering. Adjust each from 25% to 200%, change head bob, or offset the vertical field of view from −8° to +14°. Hold **B** in flight for the calibrated landing view. Its angle stays fixed so the footprint remains accurate.
+
+- **F** enters free camera. Tap **Backquote** (the key beside **1** on US keyboards) for slow travel. Use **WASD**, **E** up and **Q** down. The default is 1.5 m/s, adjustable from 0.25 to 4 m/s. Hold **Shift** for a burst of speed. Release to return to slow travel. Tap **Backquote** again to return to normal speed.
+- **F** returns to walking. If a cave is too low, move to a taller spot first. **O** still toggles pass-through. Both slow travel and pass-through reset on return to walking.
+- **Reduced motion** disables head bob, cockpit vibration, chase camera banking and speed zoom. It follows your system preference until you save a choice. Settings apply to all worlds in this browser. **Reset defaults** resets just this panel.
+- **G** brakes and lands. Watch the approach change from descent to settling. Look for **Deck clear** over a suitable built surface and **On deck** after landing. Press **E** to step out. A slow manual descent with **Shift** also eases near the ground.
 
 ## Graphics and draw distance
 
@@ -573,6 +586,7 @@ Speed is horizontal km/h. Radar altitude (AGL) measures skid clearance over terr
 | Mouse · WASD | Look and move. Deep water switches to surface swimming |
 | Shift · Space | Run or boost · jump |
 | F | Toggle free camera. It slides along solid surfaces by default. Return in open space to stand on the floor below |
+| Backquote in free camera | Toggle slow travel. Set speed under **H → Movement & camera** |
 | O in free camera | Toggle pass-through for inspection. Move clear of solids before switching collision back on |
 | E / Q | Ascend / descend in free camera. Space also ascends |
 | R | Outside build and terrain modes, return pilot and aircraft to the starting overlook |

@@ -10,6 +10,34 @@ const root = live ? 'https://olivialaborde.github.io' + base : server.resolvedUr
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 mkdirSync('tests/output', { recursive: true })
 try {
+  if (!live) {
+    const film = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    await film.goto(root + 'showcase/index.html')
+    await film.waitForSelector('video')
+    await film.screenshot({ path: 'tests/output/5g-mobile.jpg' })
+    assert.equal(await film.locator('header a').evaluate((a) => a.href), root)
+    assert.ok(await film.evaluate(() => document.body.scrollWidth <= window.innerWidth))
+    const metadata = await film.locator('video').evaluate(async (v) => {
+      v.muted = true
+      await v.play()
+      return [v.duration, v.videoWidth, v.videoHeight]
+    })
+    assert.ok(metadata[0] > 20 && metadata[1] >= 1280)
+    await film.waitForFunction(() => document.querySelector('video').currentTime > 0.2)
+    await film.locator('video').evaluate((v) => {
+      v.currentTime = v.duration * 0.8
+    })
+    await film.waitForFunction(() => {
+      const v = document.querySelector('video')
+      return (
+        !v.seeking &&
+        v.currentTime > v.duration * 0.8 + 0.2 &&
+        v.getVideoPlaybackQuality().totalVideoFrames > 4
+      )
+    })
+    console.log('Showcase playback and seek passed', metadata)
+    await film.close()
+  }
   for (const renderer of ['WebGPU', 'WebGL 2']) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
     const errors = []
@@ -91,6 +119,7 @@ try {
         assert.ok((await page.locator('#diagnostics').textContent()).includes(renderer))
         console.log('Pages preview worker and named save passed', renderer)
       }
+      assert.ok(![...seen].some((path) => path.includes('/showcase/')))
       assert.deepEqual(errors, [])
       console.log(root, renderer, seen.size, 'paths checked, catalogue, free camera and reset passed')
     } catch (e) {

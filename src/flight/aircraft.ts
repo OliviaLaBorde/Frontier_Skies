@@ -78,6 +78,7 @@ export class Aircraft implements Motion {
   notice = ''
   messageTime = 0
   hazard = ''
+  deck = false
   groundY = 0
   supportY = 0
   groundPitch = 0
@@ -104,7 +105,7 @@ export class Aircraft implements Motion {
     return ((Math.round((this.yaw * 180) / Math.PI) % 360) + 360) % 360
   }
   get site() {
-    return this.hazard || (this.agl > 110 ? 'Check below 110 m' : 'Site clear')
+    return this.hazard || (this.agl > 110 ? 'Check below 110 m' : this.deck ? 'Deck clear' : 'Site clear')
   }
   get status() {
     return this.grounded
@@ -268,6 +269,13 @@ export class Aircraft implements Motion {
             this.hazard = 'Uneven terrain'
         }
     }
+    const site = this.contacts.structures
+    this.deck =
+      !!site &&
+      !this.hazard &&
+      site.entries.size > 0 &&
+      this.groundY > site.sample(this.x, this.z, this.groundY + 0.4) + 0.12 &&
+      Math.abs(site.surface(this.x, this.z, this.groundY + 0.4) - this.groundY) < 0.12
     if (!this.hazard && this.contacts.structures?.obstruction(this.x, this.groundY, this.z))
       this.hazard = 'Structure'
     if (!this.hazard)
@@ -354,13 +362,24 @@ export class Aircraft implements Motion {
       })
     const bottom = this.supportY
     const settle = (this.landing || descending) && this.speed < 4.5 && before >= -5.2
+    // On uneven slopes a skid can touch before the fitted plane. Retain
+    // the generous catch there while bringing flat landings closer to contact.
+    const banked = Math.hypot(this.groundPitch, this.groundRoll) > 0.12
+    const catchHeight = !settle
+      ? 0.14
+      : banked || (this.vy > -0.28 && before < -0.28)
+        ? 0.44
+        : this.landing
+          ? 0.16
+          : 0.23
     if (this.hazard && this.y < bottom + 0.66) {
       this.vy = Math.max(1.5, this.vy)
       this.y = Math.max(bottom + 0.42, this.y)
       this.holdY = bottom + 2
       this.landing = false
-    } else if (!this.hazard && this.y <= bottom + (settle ? 0.44 : 0.14) && !rising) {
+    } else if (!this.hazard && this.y <= bottom + catchHeight && !rising) {
       if (settle || (this.speed < 3.5 && before >= -4.2)) {
+        this.signal(this.deck ? 'On deck · E to exit' : 'Touchdown · E to exit')
         this.grounded = true
         this.aimYaw = this.yaw
         this.landing = false

@@ -1,5 +1,16 @@
 # Architecture
 
+## Movement and view comfort
+
+- `sim/motion.ts` owns the ranges, defaults and preference validation. One object on the explorer is shared with input and the aircraft view. `ui/motion.ts` persists changes in `frontier.motion.v1` on this origin. The system reduced-motion preference supplies the initial value. No camera preferences or active slow mode are written to world data.
+- At 90 Hz the explorer resolves terrain, construction, cave and aircraft contacts before measuring stride. A collision removes the inward component of velocity. The eye follows small height changes through a bounded offset. Collision, ceiling clearance and jump takeoff use the physical position. The renderer interpolates the resulting eye height. Entering free camera or changing seats clears residual movement.
+- Slow travel normalizes combined view-relative movement and vertical input. Shift temporarily restores boost. Leaving boost clamps the velocity before the next displacement. A blocked switch to walking in a low tunnel leaves the camera in that same air interval.
+- Flight retains both control schemes. The final approach reduces descent speed and uses a shorter catch over flat ground. Rough slopes and early skid contact retain the larger tolerance. A chase view retracts immediately on obstruction and extends more slowly once clear. Reduced motion removes cosmetic motion while preserving the hull pose, input, lift and camera clearance. The survey uses a fixed vertical field of view of 1.2 radians for the landing circle.
+
+## Gameplay film
+
+Vite copies `public/showcase/` into each build as static files. The README links to its explicit `index.html` under the repository’s Pages path. The player uses relative URLs, native video controls and an MP4 with the metadata at the front for seeking. The game has no import or preload of the film. The Pages browser check covers separate playback and a clean game load.
+
 ## Outpost rendering and cave visibility
 
 - `build/view.ts` groups static solids and transparent surfaces in 32 × 16 × 32 m cells independently of the 16 m collision index. Rebuild on changes to membership, part identity or instancing status. Operable parts use a separate group in each cell so a new door state can refresh the jamb indicator without remodelling a furnished room. `build/panels.ts` keeps each door's original vertices and pose. An animating cell updates position, bounds and normal buffers once per affected material per frame. Windsocks keep independent transforms. Transparent surfaces sort by batch, so intersecting windows can still have ordering artifacts.

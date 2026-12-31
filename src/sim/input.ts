@@ -22,11 +22,13 @@ export function controls(
     if (document.body.classList.contains('settings') || document.body.classList.contains('mapping')) return
     if (!document.pointerLockElement && !drag) return
     if (aircraft.occupied) {
-      aircraft.mouse(event.movementX, event.movementY)
+      const factor = player.motion.flightLook / 100
+      aircraft.mouse(event.movementX * factor, event.movementY * factor)
       return
     }
-    player.yaw += event.movementX * 0.0021
-    player.pitch = clamp(player.pitch + event.movementY * 0.0021, -1.54, 1.54)
+    const scale = (0.0021 * player.motion.look) / 100
+    player.yaw += event.movementX * scale
+    player.pitch = clamp(player.pitch + event.movementY * scale, -1.54, 1.54)
   }
   function capture() {
     if (document.pointerLockElement || document.body.classList.contains('settings')) return
@@ -69,7 +71,7 @@ export function controls(
     if (document.body.classList.contains('settings')) return
     if (
       (e.code === 'KeyE' && !player.airborne) ||
-      (e.code === 'KeyO' && player.airborne) ||
+      (['Backquote', 'KeyO'].includes(e.code) && player.airborne) ||
       ['KeyV', 'KeyT', 'KeyG', 'KeyM', 'KeyL', 'KeyN'].includes(e.code)
     ) {
       if (!e.repeat) action(e.code)

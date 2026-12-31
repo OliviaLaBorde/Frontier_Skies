@@ -180,12 +180,39 @@ test('rotated footprints reject crossing walls but leave the empty corners clear
   assert.equal(rayBox({ ...other, y: b.y + 3 }, { x: 0, y: -1, z: 0 }, b), Infinity)
   assert.ok(rayBox({ ...wall, y: b.y + 3 }, { x: 0, y: -1, z: 0 }, b) < 3)
 })
+test('pressing against a wall stops footfalls and allows sliding or immediate reversal', () => {
+  const { stand, build, y, p, walk } = setup()
+  const deck = y + 1
+  build(part('floor', x, deck, z), part('wall', x, deck, z + 1))
+  stand(x, deck, z - 1)
+  walk(0.65, 'KeyW')
+  const stride = p.stride,
+    blocked = p.z
+  walk(0.5, 'KeyW')
+  assert.ok(blocked < z + 1 && Math.abs(p.stride - stride) < 0.001 && Math.abs(p.vz) < 0.001)
+  walk(0.24, 'KeyW', 'KeyD')
+  assert.ok(p.x > x + 0.45 && Math.abs(p.z - blocked) < 0.001)
+  walk(DT, 'KeyS')
+  assert.ok(p.z < blocked)
+})
+
 test('walk up and down stairs to an upper deck and fall after removal', () => {
   const { stand, build, y, p, walk, project } = setup()
   const deck = y + 1
   build(part('floor', x, deck, z - 4), part('stairs', x, deck, z), part('floor', x, deck + STOREY, z + 4))
   stand(x, deck, z - 4)
-  walk(1.8, 'KeyW')
+  p.motion.bob = 0
+  let peakRise = 0,
+    peakEyeRise = 0
+  for (let i = 0; i < Math.round(1.8 / DT); i++) {
+    const feet = p.y,
+      eye = p.eyeY
+    walk(DT, 'KeyW')
+    peakRise = Math.max(peakRise, p.y - feet)
+    peakEyeRise = Math.max(peakEyeRise, p.eyeY - eye)
+  }
+  console.log('Peak stair rise per tick', { peakRise, peakEyeRise })
+  assert.ok(peakRise > 0.1 && peakEyeRise < peakRise / 2)
   assert.ok(Math.abs(p.y - deck - STOREY - 1.73) < 0.01)
   walk(2, 'KeyS')
   assert.ok(Math.abs(p.y - deck - 1.73) < 0.01)

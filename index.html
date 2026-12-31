@@ -80,7 +80,8 @@
         </div>
         <div id="hints">
           <kbd>U</kbd> Map <kbd>B</kbd> Build <kbd>T</kbd> Terrain <kbd>8</kbd> Dig <kbd>9</kbd> Paint
-          <kbd>0</kbd> Clear <kbd>F</kbd><span id="switch">Free camera</span><kbd>H</kbd>Controls
+          <kbd>0</kbd> Clear <kbd>F</kbd><span id="switch">Free camera</span
+          ><span id="fine-hint" hidden><kbd>`</kbd> Slow</span><kbd>H</kbd>Controls
         </div>
       </footer>
     </div>
@@ -139,6 +140,30 @@
         </select></label
       >
       <button id="tune-graphics">Tune graphics <span></span></button>
+      <button id="tune-motion">Movement &amp; camera <span>Adjust ↗</span></button>
+      <section id="motion" aria-label="Movement and camera" hidden>
+        <div class="heading">
+          <button id="motion-back">‹ Field settings</button><button id="motion-resume">Resume</button>
+        </div>
+        <h1>Movement &amp; camera</h1>
+        <h2>Mouse sensitivity</h2>
+        <div id="mouse-ranges"></div>
+        <h2>View</h2>
+        <div id="view-ranges"></div>
+        <p>
+          In free camera, press <kbd>`</kbd> beside 1 for slow travel. Hold Shift to boost. The landing view
+          keeps its calibrated angle.
+        </p>
+        <label>Reduced motion<input type="checkbox" id="reduce-motion" /></label>
+        <p>
+          Disable head bob, seat vibration, chase camera roll and speed zoom. Aircraft steering stays the
+          same.
+        </p>
+        <div class="heading">
+          <span role="status">Applies to all worlds.</span
+          ><button id="motion-defaults">Reset defaults</button>
+        </div>
+      </section>
       <section id="graphics" aria-label="Graphics controls" hidden>
         <div class="heading">
           <button id="graphics-back">‹ Field settings</button>

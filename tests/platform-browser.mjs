@@ -138,6 +138,8 @@ async function run(gl) {
   await wait(290)
   await key.press('g')
   await page.waitForFunction(() => window.sim.aircraft.grounded, null, { timeout: 10000 })
+  assert.equal(await page.evaluate(() => window.sim.aircraft.site), 'Deck clear')
+  assert.match(await page.evaluate(() => window.sim.aircraft.notice), /On deck/)
   await wait(400)
   await shot('park')
   await key.press('e')
@@ -173,9 +175,70 @@ async function run(gl) {
   await key.press('v')
   await wait(200)
   assert.ok(await page.evaluate(() => window.sim.aircraft.cockpit && window.sim.aircraft.occupied))
+  await key.press('h')
+  await page.click('#tune-motion')
+  await page.locator('#motion-slowSpeed').press('Home')
+  await page.locator('#motion-look').press('Home')
+  await page.locator('#motion-flightLook').press('End')
+  await page.locator('#motion-fov').press('End')
+  await page.check('#reduce-motion')
+  assert.ok(await page.isDisabled('#motion-bob'))
+  await shot('motion')
+  await page.click('#motion-resume')
+  await page.waitForSelector('body.locked', { state: 'attached' })
+  const fov = async (expected) => {
+    await page.waitForFunction((expected) => Math.abs(window.sim.camera.fov - expected) < 0.001, expected, {
+      timeout: 3000,
+    })
+  }
+  const offset = (14 * Math.PI) / 180
+  await fov(1.065 + offset)
+  await page.evaluate(() =>
+    document.dispatchEvent(new MouseEvent('mousemove', { movementX: 100, bubbles: true })),
+  )
+  assert.ok(await page.evaluate(() => Math.abs(window.sim.aircraft.lookX - 0.42) < 0.001))
+  await key.down('b')
+  await fov(1.2)
+  await key.up('b')
+  await fov(1.065 + offset)
+  await key.press('v')
+  await fov(0.957 + offset)
   await key.press('e')
+  await fov(0.989 + offset)
   await wait(200)
   assert.ok(Math.abs((await inspection()).roll) < 0.01)
+  await key.press('f')
+  await key.press('Backquote')
+  await key.down('Space')
+  await page.waitForFunction(() => window.sim.player.vy > 0.245, null, { timeout: 3000 })
+  await key.up('Space')
+  await page.waitForFunction(() => window.sim.player.vy === 0)
+  assert.ok(await page.evaluate(() => window.sim.player.slow && !window.sim.player.noClip))
+  const before = await inspection()
+  await page.evaluate(() =>
+    document.dispatchEvent(new MouseEvent('mousemove', { movementX: 200, bubbles: true })),
+  )
+  assert.ok(Math.abs((await inspection()).yaw - before.yaw - 0.105) < 0.001)
+  await shot('slow')
+  await key.press('Backquote')
+  assert.ok(await page.evaluate(() => !window.sim.player.slow))
+  await page.reload()
+  await page.waitForSelector('body.ready', { state: 'attached', timeout: 45000 })
+  assert.deepEqual(await page.evaluate(() => window.sim.player.motion), {
+    look: 25,
+    flightLook: 200,
+    slowSpeed: 0.25,
+    fov: 14,
+    reduced: true,
+    bob: 75,
+  })
+  await page.click('#play')
+  await key.press('h')
+  await page.click('#tune-motion')
+  await page.click('#motion-defaults')
+  assert.equal(await page.inputValue('#motion-slowSpeed'), '1.5')
+  assert.ok(!(await page.isDisabled('#motion-bob')))
+  console.log(name, 'survey, cockpit, slow camera, motion settings and reload passed')
   assert.deepEqual(errors, [])
   await page.close()
 }

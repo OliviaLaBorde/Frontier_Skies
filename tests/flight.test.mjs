@@ -310,6 +310,26 @@ test('relaxed mouse heading, independent altitude, sideways motion and classic h
   assert.ok(a.heading > 100 && a.lookY === 0)
 })
 
+test('a flat approach flares near the skids before assisted and manual touchdown', (t) => {
+  for (const assisted of [true, false]) {
+    const { a, fly } = vehicle(t)
+    a.grounded = false
+    a.y = a.holdY = a.supportY + 6
+    a.terrain()
+    if (assisted) a.toggleLanding()
+    let gap = a.agl,
+      sink = 0
+    for (let i = 0; i < 720 && !a.grounded; i++) {
+      gap = a.y - a.supportY
+      sink = -a.vy
+      fly(DT, ...(assisted ? [] : ['ShiftLeft']))
+    }
+    assert.ok(a.grounded)
+    assert.ok(gap < 0.28 && sink < 1.4, JSON.stringify({ assisted, gap, sink }))
+    assert.match(a.notice, /Touchdown/)
+  }
+})
+
 test('natural uneven slopes allow assisted and manual touchdown, exit and relaunch', (t) => {
   const { p, a, fly } = vehicle(t)
   let count = 0

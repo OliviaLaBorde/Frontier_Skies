@@ -1,5 +1,11 @@
 # Assets and licensing
 
+## Stage 5G
+
+`screenshots/stage5g/`, `public/showcase/rift.jpg` and the film in `public/showcase/frontier-skies.mp4` are captures of this game. The preview and closing title use the existing Frontier Skies mark. The film combines scripted camera passes, time changes and gameplay actions in disposable Aether Rift and Kestrel Basin worlds, including a painted Luminous Vault. Its stereo sound comes from the game's own Web Audio mix with level adjustments and crossfades. No new third-party art, music or sound samples. The existing game asset credits below apply.
+
+Chrome captured VP9 and Opus. FFmpeg 7.1 encoded the 1280 × 720, 30 fps H.264/AAC delivery copy. Capture tools and intermediate movies are excluded from the build and repository.
+
 ## Stage 5F
 
 The loading screen uses original CSS scenery and the existing mountain mark. My Worlds generates local JPEG thumbnails from the game canvas. The images in `screenshots/stage5f/` are local Chrome captures on Aether Rift, seed 71403. No new external assets.

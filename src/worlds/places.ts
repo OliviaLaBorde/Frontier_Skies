@@ -51,6 +51,7 @@ export function returnTo(p: Explorer, a: Aircraft, v: View, camera = true) {
   }
   p.stop()
   Object.assign(p, view(v))
+  p.slow = false
   p.noClip = false
   p.airborne = camera
   p.grounded = !camera

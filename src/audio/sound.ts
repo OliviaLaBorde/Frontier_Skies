@@ -260,7 +260,9 @@ function mixer(seed: number, desk: SoundMixer) {
       const deck =
         onFoot && p.structures.surface(p.x, p.z, p.y - 1.36, true) > p.structures.sample(p.x, p.z, p.y) + 0.07
       const strideGain = (step % 2 ? 0.92 : 1.03) * (0.81 + 0.32 * Math.random())
-      const level = hit ? 0.4 + a.impact : steps * strideGain * (!walking ? 0.46 : 0.175 + 0.035 * speed)
+      const level = hit
+        ? (a.grounded ? 0.21 : 0.4) + a.impact
+        : steps * strideGain * (!walking ? 0.46 : 0.175 + 0.035 * speed)
       const sand = p.y > 0 && p.y < 4.8 && !p.swimming && !deck && listener.shelter < 0.25
       const pitch = p.swimming ? 920 : deck ? 216 : sand ? 372 : 285 + listener.shelter * 178
       if (!hit) {

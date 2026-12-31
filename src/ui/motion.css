@@ -1,0 +1,78 @@
+#tune-motion {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 7px;
+  border: 1px solid #a1c8cb46;
+  background: #669ea018;
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+#tune-motion span,
+#motion output {
+  color: #9be2d9;
+  font-variant-numeric: tabular-nums;
+}
+#tune-motion:hover,
+#motion button:hover {
+  background: #58868c52;
+}
+aside:has(#motion:not([hidden])) > :not(#motion) {
+  display: none;
+}
+aside:has(#motion:not([hidden])) {
+  width: min(410px, 96vw);
+  background: linear-gradient(145deg, #142c36f2, #09191ff5);
+  padding: 20px 26px;
+  z-index: 8;
+}
+#motion h1 {
+  margin: 16px 0 0;
+}
+#motion h2 {
+  padding-top: 14px;
+  margin-top: 16px;
+}
+#motion p {
+  color: #b9d0d5;
+  font-size: 13px;
+  margin: 9px 0;
+  line-height: 1.45;
+}
+#motion button {
+  color: #c9e6e8;
+  border-radius: 7px;
+  padding: 7px 10px;
+  background: #cbfcff0c;
+  font-size: 13px;
+}
+#motion #motion-resume {
+  color: #172733;
+  background: #fac57a;
+  font-weight: 650;
+}
+#motion label {
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 14px 0 10px;
+}
+#motion input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+}
+#motion .heading:last-child {
+  margin-top: 18px;
+  font-size: 12px;
+  color: #9be2d9;
+}
+#fine-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#fine-hint[hidden] {
+  display: none;
+}
+#fine-hint kbd {
+  margin-left: 4px;
+}

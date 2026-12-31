@@ -5,6 +5,7 @@ import { meshSection } from '../src/terraform/volume.ts'
 import { SIZE, ground } from '../src/world/field.ts'
 import { Earth } from '../src/terraform/field.ts'
 import { Explorer } from '../src/sim/explorer.ts'
+import { motionSettings, stepOffset } from '../src/sim/motion.ts'
 import { cameraClear } from '../src/sim/freeCamera.ts'
 import { keels } from '../src/world/island.ts'
 import { fits } from '../src/terraform/contact.ts'
@@ -21,6 +22,50 @@ function fly(p, ticks, ...codes) {
   const keys = new Set(codes)
   for (let i = 0; i < ticks; i++) p.step(keys, false)
 }
+
+test('slow camera caps combined axes and sheds boost inertia even with tools active', () => {
+  const p = new Explorer(flat().h)
+  Object.assign(p, at(0, 85, 0), { pitch: -0.5, yaw: 0, airborne: true, slow: true })
+  p.motion.slowSpeed = 0.75
+  const speed = () => Math.hypot(p.vx, p.vy, p.vz)
+  fly(p, 90, 'KeyW', 'KeyD', 'Space')
+  near(speed(), 0.75)
+  assert.ok(p.x > 0 && p.y > 85 && p.z > 0)
+  fly(p, 18, 'KeyW', 'ShiftLeft')
+  assert.ok(speed() > 25)
+  fly(p, 1, 'KeyW')
+  assert.ok(speed() <= 0.75001)
+  const z = p.z
+  fly(p, 24)
+  assert.equal(speed(), 0)
+  assert.ok(p.z - z < 0.02)
+  p.excavating = true
+  fly(p, 90, 'KeyQ')
+  near(p.vy, -0.75)
+  p.toggle()
+  assert.equal(p.slow, false)
+})
+
+test('step smoothing settles without changing support, jump or teleport height', () => {
+  let offset = stepOffset(0, 0.25, true)
+  near(0.25 + offset, 0.05)
+  assert.equal(stepOffset(offset, 0.05, false), 0)
+  assert.equal(stepOffset(offset, 3, true), 0)
+  for (let i = 0; i < 32; i++) offset = stepOffset(offset, 0, true)
+  assert.equal(offset, 0)
+  const p = new Explorer(flat().h)
+  p.motion.reduced = true
+  fly(p, 65, 'KeyW')
+  assert.ok(p.stride > 0)
+  assert.equal(p.eyeY, p.y)
+})
+
+test('invalid saved movement preferences cannot break the camera', () => {
+  assert.deepEqual(
+    motionSettings({ reduced: 'yes', bob: null, look: Infinity, flightLook: -1, fov: 55, slowSpeed: 0.1 }),
+    { reduced: false, bob: 75, look: 100, flightLook: 25, fov: 14, slowSpeed: 0.25 },
+  )
+})
 
 test('boosted free camera stays inside a bore and slides down the side instead of entering rock', () => {
   const m = flat()
@@ -199,10 +244,14 @@ test('leaving the free camera respects a chamber deck and avoids trapping the pl
   p.toggle()
   near(p.y, 43.73)
   assert.ok(fits(m, p))
-  Object.assign(p, at(0, 54, 0), { airborne: true })
+  Object.assign(p, at(0, 54, 0), { airborne: true, grounded: false, slow: true })
+  assert.match(p.toggle(), /taller space/)
+  assert.ok(p.airborne && p.slow && !p.grounded)
+  near(p.y, 54)
+  Object.assign(p, at(0, 45, 0))
   p.toggle()
-  assert.ok(fits(m, p))
-  near(p.y, 66.73)
+  assert.ok(!p.airborne && fits(m, p))
+  near(p.y, 43.73)
 })
 
 test('a descending drill can turn, follow the aimed face and break back into daylight', () => {

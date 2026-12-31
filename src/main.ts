@@ -128,7 +128,7 @@ async function start() {
   phase(5, 'Opening caves and vaults')
   const patches = await caveMeshes(scene, store.mine, land, env, body.invalidateTerrain)
   const aircraft = new Aircraft(PEREGRINE, region.heights, body, player.contacts)
-  const view = flightView(scene, camera, env, aircraft)
+  const view = flightView(scene, camera, env, aircraft, player.motion)
   const audio = sound(aircraft, player, seed)
   phase(6, 'Assembling outposts')
   const build = await builder(scene, camera, env, player, aircraft, saveKey, audio.construction)
@@ -284,8 +284,8 @@ async function start() {
     trace?.begin(now)
     elapsed += dt
     // Reset, free camera and disembarkation can teleport between fixed ticks.
-    if (!current.equalsToFloats(player.x, player.y + player.bob, player.z)) {
-      current.set(player.x, player.y + player.bob, player.z)
+    if (!current.equalsToFloats(player.x, player.eyeY, player.z)) {
+      current.set(player.x, player.eyeY, player.z)
       previous.copyFrom(current)
     }
     while (clock.next()) {
@@ -300,9 +300,8 @@ async function start() {
       aircraft.step(keys)
       if (!aircraft.occupied && !build.seat) {
         player.step(keys, ui.input.timeline.jump, aircraft)
-        aircraft.walkContact(player)
       }
-      current.set(player.x, player.y + player.bob, player.z)
+      current.set(player.x, player.eyeY, player.z)
       if (Vector3.DistanceSquared(previous, current) > 36) previous.copyFrom(current)
     }
     trace?.mark('sim')

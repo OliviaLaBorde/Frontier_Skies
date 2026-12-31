@@ -87,7 +87,10 @@ export function drive(s: Aircraft, keys: Set<string>) {
   let climb = vertical > 0 ? spec.climb : vertical < 0 ? -Math.min(16, 1.45 + s.agl * 0.84) : 0
   if (s.precision) climb = vertical * 1.4
   else if (pitch) climb -= pitch * Math.min(24, speed * 0.42)
-  if (s.landing) climb = speed > 1 ? 0 : -Math.min(13, 0.85 + s.agl * 0.76)
+  // Bleed off horizontal speed before descending. Flare over the last
+  // two metres, including a deliberate manual descent with Shift.
+  if (s.landing) climb = speed > 1 ? 0 : -Math.min(13, 0.48 + s.agl * 0.79)
+  else if (vertical < 0 && speed < 4.5 && !s.hazard) climb = Math.max(climb, -0.7 - s.agl * 0.92)
   if (climb || s.landing || brake || direct || Math.abs(s.vy) > 0.25) s.holdY = s.y
   else climb = clamp((s.holdY - s.y) * 1.35, -6, 6)
   if (brake && !s.landing && !vertical) climb = 0

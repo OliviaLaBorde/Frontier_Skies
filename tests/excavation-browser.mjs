@@ -48,7 +48,8 @@ async function run(gl) {
     await page.screenshot({ path: prefix + name + '.jpg', quality: 96 })
   }
   const lock = () => page.waitForSelector('body.locked', { state: 'attached', timeout: 3000 })
-  const url = vite.resolvedUrls.local[0] + '?world=kestrel&day=0&hour=8.6&weather=Clear' + (gl ? '&renderer=webgl' : '')
+  const url =
+    vite.resolvedUrls.local[0] + '?world=kestrel&day=0&hour=8.6&weather=Clear' + (gl ? '&renderer=webgl' : '')
   async function enter(suffix = '') {
     await page.goto(url + suffix)
     await page.waitForSelector('body.ready', { state: 'attached', timeout: 30000 })
@@ -244,7 +245,10 @@ async function run(gl) {
     const foundation = (await built())[0]
     assert.equal(foundation.kind, 'foundation')
     assert.ok(Math.abs(foundation.y - base.y + 1.73 - 0.38) < 0.02)
-    for (let i = 0; i < 3; i++) await page.mouse.wheel(0, -100)
+    await press('Tab')
+    await page.locator('#piece-search').fill('Path light')
+    await page.locator('[data-piece="beacon"]').click()
+    await lock()
     await wait(240)
     for (const side of [-1, 1]) {
       const x = foundation.x + side * 1.35
@@ -281,10 +285,15 @@ async function run(gl) {
     assert.ok(offDeck.grounded && offDeck.z < foundation.z - 6 && offDeck.y < stood.y - 0.25)
     await press('8')
     await pose(foundation.x, offDeck.y, offDeck.z, 0, Math.atan2(1.73, foundation.z - offDeck.z))
+    const beforeDig = await built()
     await press('Enter')
     await settle()
+    assert.equal((await state()).history, 1)
+    assert.deepEqual(await built(), beforeDig)
+    await press('Control+z')
+    await settle()
     assert.equal((await state()).history, 0)
-    assert.match(await txt('focus'), /outpost/i)
+    assert.deepEqual(await built(), beforeDig)
     await enter('&seed=91')
     assert.equal((await state()).blocks, 0)
     assert.deepEqual(errors, [])

@@ -62,7 +62,8 @@ export function flightHUD(a: Aircraft, p: Explorer) {
     const hint = a.grounded
       ? '<kbd>Space</kbd> Lift off <kbd>E</kbd> Exit'
       : a.landing
-        ? '<kbd>G</kbd> Cancel landing'
+        ? (a.speed > 1 ? 'Braking' : height < 2 ? 'Settling' : a.deck ? 'Descending to deck' : 'Descending') +
+          '　<kbd>G</kbd> Cancel'
         : a.speed > 7
           ? '<kbd>X</kbd> Air brake'
           : a.hazard

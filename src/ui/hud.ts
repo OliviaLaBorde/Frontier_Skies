@@ -5,6 +5,7 @@ import type { Builder } from '../build/builder'
 import type { Explorer } from '../sim/explorer'
 import type { graphicsPanel } from './graphics'
 import { cameraClear } from '../sim/freeCamera'
+import { motionPanel } from './motion'
 import { controls } from '../sim/input'
 import { ASSISTS, type Aircraft, type Assist } from '../flight/aircraft'
 import type { SoundMixer } from '../audio/mixer'
@@ -29,6 +30,8 @@ export function hud(
   desk: SoundMixer,
   profile: FrameProfile,
 ) {
+  const closeMotion = motionPanel(player.motion)
+  const fineHint = element('#fine-hint')
   const hour = climate.hour
   const body = document.body,
     diag = element('#diagnostics'),
@@ -140,7 +143,10 @@ export function hud(
   }
   function show(open: boolean) {
     if (open && document.pointerLockElement) document.exitPointerLock()
-    if (!open) graphics.close()
+    if (!open) {
+      graphics.close()
+      closeMotion()
+    }
     body.classList.toggle('settings', open)
     input.clear()
   }
@@ -225,6 +231,12 @@ export function hud(
           if (aircraft.landing) input.timeline.clear(true)
         }
         break
+      case 'Backquote':
+        if (player.airborne && !player.study) {
+          player.slow = !player.slow
+          player.stop()
+        }
+        break
       case 'KeyO':
         if (!player.airborne || player.study) break
         if (player.noClip && !cameraClear(player, aircraft)) {
@@ -238,8 +250,11 @@ export function hud(
         )
         break
       case 'KeyF':
-        if (!aircraft.occupied) player.toggle()
-        else aircraft.signal('Exit to use the free camera')
+        if (aircraft.occupied) aircraft.signal('Exit to use the free camera')
+        else {
+          const message = player.toggle()
+          if (message) aircraft.signal(message)
+        }
         break
       case 'KeyP':
         body.classList.toggle('clean')
@@ -291,12 +306,14 @@ export function hud(
       previous = text
     }
     const free = player.airborne
+    const hideFine = !free || player.study
+    if (fineHint.hidden !== hideFine) fineHint.hidden = hideFine
     const status = build.seat
       ? 'Seated'
       : free
-        ? player.noClip
-          ? 'Free camera · No clip'
-          : 'Free camera'
+        ? 'Free camera' +
+          (player.slow ? ' · Slow ' + player.motion.slowSpeed + ' m/s' : '') +
+          (player.noClip ? ' · No clip' : '')
         : player.swimming
           ? 'Swimming'
           : 'On foot'

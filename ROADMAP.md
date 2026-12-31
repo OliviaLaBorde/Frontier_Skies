@@ -32,8 +32,14 @@
 | 5D · Construction, objects and lighting | Local batches, repeated furnishings, cave visibility and fixture shadows | Approved |
 | 5D.1 · Freeform construction | Fine rotation, angled connections, cave cuts and aligned collision | Approved · `376e576` |
 | 5E · Frame pacing and simulation | Timed input, bounded recovery, flight collision costs and adaptive resolution | Approved · `95ac0f4` |
-| 5F · Loading, world management and recovery | Startup milestones, world photos, safe returns, backup rotation and favorite places | Approved |
-| 5G–5L · Optimization and polish | Controls, usability and final visual polish | Awaiting authorization |
+| 5F · Loading, world management and recovery | Startup milestones, world photos, safe returns, backup rotation and favorite places | Approved · `e584bbd` |
+| 5G · Movement and aircraft refinement | Gentle motion, fine free camera, landing and view transitions | Ready for review |
+| 5H · Creative tools | Construction, terrain brushes and mixed paints | Planned |
+| 5I · Interface and accessibility | Menus, readability, focus and quiet HUD | Planned |
+| 5J · Environment and audio | Atmosphere, time and weather holds, adaptive audio | Planned |
+| 5J.1 · Asset Workshop | Blender workflow, local GLB library and placement authoring | Planned |
+| 5K · Controls and gamepad | Remapping, controller support and input hints | Planned |
+| 5L · Stability and release candidate | Regression routes, performance and packaging | Planned |
 
 Free camera supports everyday exploration and an optional pass-through mode for inspection. Keep a separate authorization checkpoint after every stage.
 
@@ -174,7 +180,7 @@ Approved on completion of the audio listening pass. Built on 4.9E commit `bef412
 
 ## 5 · Optimization and polish
 
-**5A through 5F and both cave follow-ups approved. The next pass awaits authorization.** Keep each pass as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
+**5A through 5F and both cave follow-ups approved. 5G is the current pass.** Keep each pass as an independent review and commit checkpoint. Aim for 45–60 minutes per pass. Report actual gameplay captures, tests, before/after measurements, controls, limitations and follow-ups. Stop for review before starting the next letter.
 
 **A peaceful creative world to spend time in.** Protect the freedom to sit out a rainstorm, drift through a glowing cave, fly with no destination or spend an evening arranging a room. Keep goals voluntary. Avoid urgency, compulsory tutorials, repeated prompts, rewards for staying online or new resource chores. Preserve quiet stretches in the soundscape, true darkness, low-strength pigments and the sense of scale. Prefer steady motion, readable interfaces that recede and reversible actions. Keep creation tools deep without requiring the player to learn every control to enjoy a first flight.
 
@@ -256,7 +262,7 @@ The 5A grove mirror refresh accounted for roughly 125 of 259 average draw submis
 
 #### 5F · Loading, world management and recovery
 
-Implemented locally on `c23ffdd`. [My Worlds](README.md#manage-your-worlds) adds gameplay thumbnails, filters, rolling backups and an explicit parked return point. [Places](README.md#favorite-places) lives in the per-world journal. New exports include an integrity check and exclude personal views by default. Automated checks use fresh Chrome profiles and simulated storage failures. See [the checkpoint](STATUS.md) before 5G.
+Approved as `e584bbd` on `c23ffdd`. [My Worlds](README.md#manage-your-worlds) adds gameplay thumbnails, filters, rolling backups and an explicit parked return point. [Places](README.md#favorite-places) lives in the per-world journal. New exports include an integrity check and exclude personal views by default. Automated checks use fresh Chrome profiles and simulated storage failures. See [the checkpoint](STATUS.md) before 5G.
 
 - Improve startup with calm transitions, meaningful loading progress, shader preparation and clear feedback on errors. Add gameplay thumbnails and better world organization to My Worlds.
 - Extend existing backup, restore-as-copy and file transfer workflows with integrity checks, optional bounded rolling backups, recovery after interruption and clearer saving state. Explore safe resume of player, aircraft, orientation and time with a fallback if the saved location is obstructed.
@@ -264,22 +270,18 @@ Implemented locally on `c23ffdd`. [My Worlds](README.md#manage-your-worlds) adds
 
 **Checkpoint** — Cold and warm launches, switching, interrupted saves, low storage, recovery and earlier world formats all get a documented test. Use disposable copies.
 
-#### 5G · Controls and gamepad
+#### 5G · Movement and aircraft refinement
 
-- Remap keyboard controls with conflict detection and reset. Provide independent walking and flight sensitivity and inversion. Add gamepad dead zones, response curves, adjustable assistance, device-aware hints and menu navigation.
-- Preserve Classic and Relaxed flight, mouse look, creative shortcuts and free camera. Handle controller connection changes, lost focus and returning to keyboard without stuck inputs.
+Review the [movement controls](README.md#movement-and-camera), [gameplay film](public/showcase/frontier-skies.mp4) and [verification notes](STATUS.md). Walking now follows resolved movement, slow flight is opt-in per free camera session, and blocked cave exits keep their position. The Peregrine eases onto the skids and distinguishes a clear deck from natural terrain.
 
-**Checkpoint** — Complete exploration, takeoff, landing, exit, reboarding and menu use on each supported input path. Separate simulated input tests from physical controller verification.
-
-#### 5H · Movement and aircraft
-
+- Add independent explorer and flight mouse sensitivity, keeping current defaults. Reserve full remapping and controller integration for 5K.
 - Smooth steps, ramps, uneven rock and movement around furniture. Check transitions between walking, free camera, cockpit, chase and survey. Preserve responsive aiming and gentle cockpit motion.
 - **Slow exploration.** Give the free camera an adjustable low speed for tracing a cave wall, lining up a shelf or filming a slow pass through lantern trees. Keep normal travel and Shift boost easy to reach, sliding collision on by default and the temporary collision override available. Check fine movement in every direction, prompt stops on release and transitions back to full speed in tight spaces.
 - Refine touchdown assistance and feedback, platform landings, cockpit visibility, field of view, adjustable bob and reduced motion. Evaluate subtle acceleration cues only with a way to turn them off. Revisit movement and aircraft sound with the existing mix.
 
 **Checkpoint** — Fly, land on rough ground and built pads, walk indoors and underground, then return to the aircraft without a camera jump, snag or disorienting handoff.
 
-#### 5I · Creative tools
+#### 5H · Creative tools
 
 - Improve selection and manipulation, multi-select, moving and duplicating groups, alignment feedback, irregular terrain placement, material replacement, blueprint organization, search and favourites. Keep previews honest and group edits reversible.
 - Improve brush targeting on uneven cave surfaces, undo/redo feedback, progress on pending edits, saved presets and switching between excavation and smoothing.
@@ -289,15 +291,15 @@ Implemented locally on `c23ffdd`. [My Worlds](README.md#manage-your-worlds) adds
 
 ### Phase 3 · Presentation and finishing
 
-#### 5J · Interface and accessibility
+#### 5I · Interface and accessibility
 
-- Unify the main menu, settings, build catalogue and terrain tools with consistent typography, spacing, icons and focus behavior. Improve controller navigation, readable contrast, contextual help, scaling and reduced motion.
+- Unify the main menu, settings, build catalogue and terrain tools with consistent typography, spacing, icons and focus behavior. Prepare focus order for 5K, improve readable contrast, contextual help, scaling and reduced motion.
 - Keep the landscape dominant. Offer configurable HUD visibility, gentle fading of idle hints and quick recovery of controls. Preserve clean view, F3 diagnostics and the mixer.
-- **Sitting quietly.** After a short rest in a chair, gently fade the compass, status labels and interaction prompts. Let the player look around and listen to the rain. Bring controls back on deliberate input and always allow standing up directly. Respect explicit HUD preferences, reduced motion and active menus. Check for controller drift and repeated hint flashes.
+- **Sitting quietly.** After a short rest in a chair, gently fade the compass, status labels and interaction prompts. Let the player look around and listen to the rain. Bring controls back on deliberate input and always allow standing up directly. Respect explicit HUD preferences, reduced motion and active menus. Check for repeated hint flashes. Recheck controller drift in 5K.
 
-**Checkpoint** — Test compact and high-resolution desktop windows, keyboard and controller focus, readable text in bright snow and dark caves and a quiet view from a seat.
+**Checkpoint** — Test compact and high-resolution desktop windows, keyboard focus, readable text in bright snow and dark caves and a quiet view from a seat.
 
-#### 5K · Environment and audio
+#### 5J · Environment and audio
 
 - Spend measured headroom on haze and cloud depth, stable shadows, reflections and shoreline detail, wind, nighttime color and controlled bloom. Trial gradual cave exposure with a user control. Keep the torch useful and faint paintings visible.
 - **Linger in a moment.** Extend the time and weather controls so either can be held and resumed independently. Keep a long sunset while fronts pass, or stay in mist as night falls. Keep wind, foliage, water, simulation and sound moving. Show the holds in settings, resume smoothly and make the interaction with sleeping explicit. Explore saving the pair with a favorite view and applying it by choice.
@@ -326,6 +328,22 @@ The composer plans occasional passages with a few instruments, usually one expos
 5. **Bring in the composer's recordings when available.** Provide independent music volume, frequency and off controls alongside F3 isolation for the synthesized layers. Leave the music channel silent without supplied recordings. Allow long, irregular rests between cues. Crossfade compatible timbres through boundaries and let a phrase finish when a blend would interrupt it. Keep the environmental voices audible with music off.
 
 **Checkpoint** — Review paired day and night captures, weather transitions, recordings and performance changes on baseline routes. Check dark adaptation without flashes. Sit through a storm, walk a biome boundary in both directions, fly into shelter and switch between building and painting underground. Listen for tuning drift, obvious repetition, abrupt tails and level spikes, first in isolation and then in the full mix. Review the synthesized landscape on its own if recordings are pending.
+
+#### 5J.1 · Asset Workshop
+
+- Start with a single catalogue item, separated from world batching. Export an editable GLB in metres with the original pivot, named mesh groups, material slots and a reference scale. Provide a Blender round-trip guide. Identify which procedural shader effects need baked previews or in-game material assignments.
+- Preview local GLB imports with size, triangle, texture and material budgets, checks for unsupported features and a clear error path. Keep assets self-contained. Allow rotation, scale, origin correction and replacing finishes with game materials.
+- Author simple collision boxes, walkable faces and snap points independently of the visible mesh. Test a rotated chair, a wall lamp and a modular doorway. Keep door motion, light behavior and other interactions in the game definitions. Preserve original catalogue entries and support new alien furniture and architectural variants.
+- Give custom assets stable IDs and revisions. Plan local storage, source and licence notes, missing-asset placeholders, backups and optional transfer of redistributable models. Avoid breaking older worlds or silently changing already placed objects. Measure repeated meshes in a dense build.
+
+**Checkpoint** — Export a piece, edit it in Blender, reimport as an independent variant, place it in a cave outpost, verify collision, snapping, undo and reload, then test transfer with and without the model. Distinguish scripted glTF checks from hands-on Blender verification.
+
+#### 5K · Controls and gamepad
+
+- Remap keyboard controls with conflict detection and reset. Preserve 5G sensitivity preferences, add inversion, dead zones, response curves, adjustable assistance, device-aware hints and menu navigation.
+- Preserve Classic and Relaxed flight, mouse look, creative shortcuts and free camera. Handle connection changes, lost focus and switching devices without stuck inputs. Check quiet HUD behavior for stick drift.
+
+**Checkpoint** — Complete exploration, takeoff, landing, exit, reboarding and menu use on each supported input path. Separate simulated input tests from physical controller verification.
 
 #### 5L · Stability and release candidate
 

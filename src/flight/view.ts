@@ -1,3 +1,4 @@
+import type { Motion } from '../sim/motion'
 import { CabinMotion } from './cabinMotion'
 import { cameraReach } from './clearance'
 import { canopy } from '../render/canopy'
@@ -13,7 +14,13 @@ import type { Aircraft } from './aircraft'
 import { ground } from '../world/field'
 import { clamp, smooth } from '../world/noise'
 
-export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a: Aircraft) {
+export function flightView(
+  scene: Scene,
+  camera: FreeCamera,
+  env: Environment,
+  a: Aircraft,
+  settings: Motion,
+) {
   camera.noRotationConstraint = true
   const root = new TransformNode(a.config.name, scene)
   const panel = instruments(scene)
@@ -51,6 +58,8 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
     }
   const prev = new Vector3(a.x, a.y, a.z),
     prevRot = new Vector3(a.pitch, a.yaw, a.roll)
+  let boom = 1,
+    wasSurvey = false
   let chaseYaw = a.yaw,
     active = false,
     cockpit = false
@@ -64,7 +73,10 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
   function update(dt: number, t: number, time: number) {
     const was = active
     active = a.occupied
-    const switchView = cockpit !== a.cockpit || was !== active
+    const switchView = cockpit !== a.cockpit || was !== active || wasSurvey !== a.survey
+    wasSurvey = a.survey
+    const fov = (settings.fov * Math.PI) / 180
+    const effect = settings.reduced ? 0 : 1
     cockpit = a.cockpit
     // Resets and rescues can relocate the craft between ticks. Never
     // interpolate that discontinuity across the world on a fast display.
@@ -92,7 +104,7 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
     camera.layerMask = 0x0fffffff | (a.survey ? 0 : inside ? 0x60000000 : 0x50000000)
     if (inside || switchView) panel.update(a, time)
     if (!active) {
-      camera.fov = 0.989
+      camera.fov = 0.989 + fov
       return
     }
     if (switchView || relocated) chaseYaw = a.yaw
@@ -108,9 +120,9 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
       return
     }
     if (inside) {
-      camera.fov = 1.065
+      camera.fov = 1.065 + fov
       Quaternion.RotationYawPitchRollToRef(rot.y, rot.x, rot.z, pilotRot)
-      offset.set(eye.x, eye.y + seat, eye.z).rotateByQuaternionToRef(pilotRot, camera.position)
+      offset.set(eye.x, eye.y + seat * effect, eye.z).rotateByQuaternionToRef(pilotRot, camera.position)
       camera.position.addInPlace(root.position)
       Quaternion.RotationYawPitchRollToRef(
         clamp(a.lookX, -1.27, 1.27),
@@ -126,13 +138,13 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
     else chaseYaw += (root.rotation.y - chaseYaw) * (1 - Math.exp(-6.8 * dt))
     const yaw = chaseYaw + a.lookX
     const pitch = clamp(0.243 + rot.x * (a.relaxed ? 0 : 0.34) + a.lookY, -0.36, 1.21)
-    const distance = 12.9 + spd * 0.034
+    const distance = 12.9 + spd * 0.034 * effect
     const angle = pitch + 0.137
     const radius = Math.cos(angle) * distance
-    camera.fov = 0.957 + spd * 0.00105
+    camera.fov = 0.957 + fov + spd * 0.00105 * effect
     camera.position.set(
       root.position.x - Math.sin(yaw) * radius,
-      root.position.y + Math.sin(angle) * distance + 0.05 * a.impact,
+      root.position.y + Math.sin(angle) * distance + 0.05 * a.impact * effect,
       root.position.z - Math.cos(yaw) * radius,
     )
     camera.position.y = Math.max(
@@ -145,9 +157,11 @@ export function flightView(scene: Scene, camera: FreeCamera, env: Environment, a
     )
     const real = Math.atan2(camera.position.y - root.position.y, radius)
     const reach = cameraReach(a.contacts.structures, root.position, camera.position)
-    Vector3.LerpToRef(root.position, camera.position, reach, camera.position)
-    if (reach * distance < 3.65) camera.layerMask = 0x0fffffff
-    camera.rotation.set(real - 0.137, yaw, rot.z * 0.16)
+    // Retract immediately at a roof or rock, then ease back out of cover.
+    boom = switchView || relocated || reach <= boom ? reach : boom + (reach - boom) * (1 - Math.exp(-6 * dt))
+    Vector3.LerpToRef(root.position, camera.position, boom, camera.position)
+    if (boom * distance < 3.65) camera.layerMask = 0x0fffffff
+    camera.rotation.set(real - 0.137, yaw, rot.z * 0.16 * effect)
   }
   return { beforeStep, update, canopy: canopy(interior) }
 }

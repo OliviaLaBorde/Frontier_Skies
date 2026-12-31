@@ -1,5 +1,6 @@
 import type { Aircraft } from '../flight/aircraft.ts'
-import { moveCamera } from './freeCamera.ts'
+import { defaults, stepOffset } from './motion.ts'
+import { clearAt, moveCamera } from './freeCamera.ts'
 import { abyss, lakeBasin, rimStart } from '../world/island.ts'
 import { mines } from '../terraform/mine.ts'
 import { constrain, clearance } from '../terraform/contact.ts'
@@ -21,6 +22,12 @@ export class Explorer {
   excavating = false
   airborne = false
   noClip = false
+  motion = { ...defaults }
+  slow = false
+  private cushion = 0
+  get eyeY() {
+    return this.y + this.bob + this.cushion
+  }
   grounded = true
   climbing = false
   vx = 0
@@ -61,37 +68,33 @@ export class Explorer {
     this.noClip = false
     this.airborne = false
     this.grounded = true
+    this.slow = false
     this.stride = 0
     this.stop()
   }
   stop() {
     this.climbing = false
+    this.cushion = 0
     this.vx = this.vy = this.vz = this.bob = 0
   }
   toggle() {
     this.stop()
-    this.airborne = !this.airborne
-    if (!this.airborne) {
+    if (this.airborne) {
       const m = mines.get(this.heights)
       const space = m?.columns.size || m?.keel ? clearance(m, this.x, this.y, this.z) : undefined
       const support = this.structures.surface(this.x, this.z, this.y, true)
-      if (m?.keel && support <= abyss + 0.1) {
-        this.airborne = true
-        return
-      }
-      if (m && space && Number.isFinite(space.ceiling)) {
+      // Keep the inspection position and collision override intact if there
+      // isn't a standing interval here. Never move to a different cave level.
+      if (m?.keel && support <= abyss + 0.1) return 'Move above solid ground to stand'
+      if (space?.solid) return 'Move clear of rock to stand'
+      if (space && Number.isFinite(space.ceiling)) {
         const feet = Math.max(space.floor, support)
-        // An inspection camera fits through gaps a standing pilot cannot.
-        // Recover on the upper surface when no walkable interval is available.
-        this.y =
-          !space.solid && feet + EYE + 0.1 <= space.ceiling
-            ? feet + EYE
-            : Math.max(
-                clearance(m, this.x, Infinity, this.z).floor,
-                this.structures.surface(this.x, this.z),
-              ) + EYE
+        if (feet + EYE + 0.1 > space.ceiling) return 'Move into a taller space to stand'
+        this.y = feet + EYE
       } else this.y = Math.max(this.floor(), support + EYE)
     }
+    this.airborne = !this.airborne
+    this.slow = false
     this.noClip = false
     this.grounded = !this.airborne
   }
@@ -100,12 +103,26 @@ export class Explorer {
     const forward = axis('KeyW', 'KeyS'),
       right = axis('KeyD', 'KeyA')
     const boost = keys.has('ShiftLeft') || keys.has('ShiftRight')
+    const fine = this.airborne && this.slow && !this.study && !boost
     let speed = boost ? 8.7 : 4.45
     if (this.swimming) speed = boost ? 3.6 : 2.15
     if (this.airborne) speed = this.study || this.excavating ? (boost ? 13 : 4) : boost ? 176 : 42
-    const rate = speed / Math.max(1, Math.hypot(forward, right))
-    const accel = this.airborne ? 0.095 : 0.187
+    const lift = this.airborne
+      ? Math.max(Number(keys.has('Space')), Number(keys.has('KeyE'))) -
+        Math.max(Number(keys.has('KeyQ')), Number(keys.has('ControlLeft')))
+      : 0
     const f = forward * (this.airborne ? Math.cos(this.pitch) : 1)
+    const vertical = this.airborne ? lift - forward * Math.sin(this.pitch) : 0
+    if (fine) {
+      speed = this.motion.slowSpeed
+      // Discard boost inertia immediately when returning to fine work.
+      const limit = speed / Math.max(speed, Math.hypot(this.vx, this.vy, this.vz))
+      this.vx *= limit
+      this.vy *= limit
+      this.vz *= limit
+    }
+    const rate = speed / Math.max(1, fine ? Math.hypot(f, right, vertical) : Math.hypot(forward, right))
+    const accel = fine ? (forward || right || lift ? 0.19 : 0.38) : this.airborne ? 0.095 : 0.187
     this.vx += ((f * Math.sin(this.yaw) + right * Math.cos(this.yaw)) * rate - this.vx) * accel
     this.vz += ((f * Math.cos(this.yaw) - right * Math.sin(this.yaw)) * rate - this.vz) * accel
     const mine = mines.get(this.heights)
@@ -127,12 +144,14 @@ export class Explorer {
     }
     this.climbing = false
     if (this.airborne) {
-      const lift =
-        Math.max(Number(keys.has('Space')), Number(keys.has('KeyE'))) -
-        Math.max(Number(keys.has('KeyQ')), Number(keys.has('ControlLeft')))
-      this.vy += ((lift - forward * Math.sin(this.pitch)) * rate - this.vy) * accel
+      this.vy += (vertical * rate - this.vy) * accel
+      if (fine && Math.hypot(this.vx, this.vy, this.vz) < 0.001) this.stop()
       moveCamera(this, DT, craft)
     } else {
+      const fromX = this.x,
+        fromZ = this.z,
+        fromY = this.y,
+        wasGrounded = this.grounded
       this.x += this.vx * DT
       this.z += this.vz * DT
       if (jump && this.grounded && !this.swimming) {
@@ -156,10 +175,25 @@ export class Explorer {
         this.y = floor
         this.vy = 0
       }
-      const speed = Math.hypot(this.vx, this.vz)
+      craft?.walkContact(this)
+      // Keep tangential momentum around furniture and door frames, but
+      // don't store up speed into a wall while pushing against it.
+      const nx = this.x - fromX - this.vx * DT,
+        nz = this.z - fromZ - this.vz * DT
+      const correction = nx * nx + nz * nz
+      if (correction > 1e-12) {
+        const inward = Math.min(0, (nx * this.vx + nz * this.vz) / correction)
+        this.vx -= inward * nx
+        this.vz -= inward * nz
+      }
+      this.cushion = stepOffset(this.cushion, this.y - fromY, wasGrounded && this.grounded && !this.swimming)
+      if (this.cushion > 0.025 && !clearAt(this, { x: this.x, y: this.eyeY, z: this.z })) this.cushion = 0
+      // Pushing against a wall should not play a walking cycle.
+      const speed = Math.min(Math.hypot(this.vx, this.vz), Math.hypot(this.x - fromX, this.z - fromZ) / DT)
       this.stride += DT * (this.swimming ? 1.95 + speed * 0.45 : speed * 2.18)
       const sway = this.swimming ? 0.046 : this.grounded ? 0.032 * clamp(speed / 4) : 0
-      this.bob += (Math.sin(this.stride) * sway - this.bob) * 0.16
+      const amplitude = this.motion.reduced ? 0 : this.motion.bob / 100
+      this.bob += (Math.sin(this.stride) * sway * amplitude - this.bob) * 0.16
     }
     if (
       Math.max(Math.abs(this.x), Math.abs(this.z)) > HALF ||
