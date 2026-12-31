@@ -238,6 +238,15 @@ void main(){
       base=mix(stone*(.47+coating.rgb)*(.48+strata*1.27),vec3(.94,.96,1.),snow);
     }
   }
+  // Long-exposed Veyra enamel. Reuse the existing grain samples so the
+  // solid pass needs no extra textures, derivatives or material switches.
+  if(metalness>.77&&metalness<.78){
+    float chip=smoothstep(.618,.70,.32*weather+.27*flake+.22*mortar+.19*detail);
+    float streak=smoothstep(.32,.78,.34*weather+.44*timber+.22*woodWarp);
+    base=mix(base,vec3(.43,.22,.11)*(.63+.65*flake),chip*.93);
+    base*=.64+.39*detail+.27*flake-.28*streak;
+    base=mix(base,vec3(.18,.255,.16),.61*smoothstep(.62,.86,.46*weather+.54*flake+.11*n.y));
+  }
   float sheen=metalness>.27&&metalness<.4?.94:.36;
   #ifdef WORKSHOP
   // -1 timber, -2 punched sheet, -3 drawer, -4 casting, -5 brushed

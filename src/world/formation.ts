@@ -3,11 +3,13 @@ import { keels, rimApron, rimLevel, shelf, waters } from './island.ts'
 import { clamp, mix, noise, random, smooth } from './noise.ts'
 import { streams, type Recipe } from './recipe.ts'
 import { veyra } from './veyra.ts'
+import { districtSurvey, type Trace } from './district.ts'
 
 export type Spot = { x: number; z: number }
 export type Lake = Spot & { radius: number }
 export type Bench = Spot & { y: number }
 export type Formation = {
+  traces?: Trace[]
   recipe: Recipe
   seeds: ReturnType<typeof streams>
   lakes: Lake[]
@@ -110,10 +112,11 @@ function profile(r: Recipe) {
 // catchments. Their padded footprints are shared with physics and the GPU.
 export function formWorld(h: Float32Array, r: Recipe) {
   if (r.version === 3) {
-    const { keel, plan } = veyra(h, r)
+    const { keel, plan, original } = veyra(h, r)
     keels.set(h, keel)
     waters.set(h, plan.lakes)
     survey(h, keel, plan)
+    plan.traces = districtSurvey(h, keel, original, plan)
     return { keel, plan }
   }
   const { plan, chain, broken, caldera, green, high, ore, axis, masses, spines } = profile(r)

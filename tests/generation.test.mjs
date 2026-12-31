@@ -46,12 +46,38 @@ function check(r) {
   const region = generateRecipe(r)
   const { heights: h, keel: b, formation: p, trees, reefs, habitats: m } = region
   if (r.version === 3) {
+    assert.equal(p.traces.length, 14)
+    assert.equal(new Set(p.traces.map((t) => t.kind)).size, 14)
+    for (const t of p.traces) {
+      const { x, y, z, dx, dz, depth } = t
+      assert.equal(Math.hypot(dx, dz), 1)
+      assert.equal(y, ground(t.kind === 'monitor' ? b : h, x, z))
+      if (t.kind === 'road' || t.kind === 'across') continue
+      for (let i = -16; i <= 16; i += STEP)
+        for (let j = -16; j <= 16; j += STEP) {
+          const top = ground(h, x + i, z + j)
+          assert.ok(top >= 3 && top - ground(b, x + i, z + j) >= depth + 32, t.kind)
+        }
+    }
+    const road = p.traces.find((t) => t.kind === 'road')
+    const far = p.traces.find((t) => t.kind === 'across')
+    const span = Math.hypot(far.x - road.x, far.z - road.z)
+    assert.equal(road.x + road.dx * span, far.x)
+    assert.equal(road.z + road.dz * span, far.z)
+    assert.ok(far.dx === -road.dx && far.dz === -road.dz)
+    let gap = 0
+    for (let i = STEP; i < span; i += STEP) {
+      const x = road.x + road.dx * i,
+        z = road.z + road.dz * i
+      if (ground(h, x, z) === ground(b, x, z)) gap += STEP
+    }
+    assert.ok(gap >= 16, 'the two halves of the road face across open sky')
     for (const side of [32, 64]) {
       const { fraction, largest } = lowlands(h, side)
       assert.ok(fraction > 0.12, 'gentle terrain at ' + side + ' m')
       assert.ok(largest * side * side > 100000, 'connected lowlands at ' + side + ' m')
     }
-  }
+  } else assert.equal(p.traces, undefined)
   const at = (s) => ground(h, s.x, s.z)
   assert.equal(at(rimStart), rimLevel)
   assert.equal(at(rimApron), rimLevel)

@@ -112,11 +112,15 @@ Wait until saving finishes. **Back up** creates a local snapshot. In **Backups**
 
 ## Generate an Aether Rift world
 
-### Veyra · Stage 6A
+### Veyra · Stage 6B
 
 Open **H → World → Aether Rift · V3 · Veyra**, enter a seed and choose **Open terrain**. For an adjustable preview choose **My Worlds → New world → Terrain → Veyra · V3**. [Try seed 71403 locally](http://127.0.0.1:5173/?world=aether-v3&type=veyra&seed=71403&hour=9.7&weather=Clear). Older worlds keep their terrain and edits.
 
-On this seed, turn north from launch and follow the low pass to the lake. Look northeast for a broken strip of countryside across the gap. Explore the valley floor on foot to find building ground. Fragmentation changes the cuts, Ruggedness changes relief and Water coverage changes the lakes. The [Meridian sites and archaeology tools](ROADMAP.md#6--the-meridian-archives) are planned for later stages.
+On this seed, turn north from launch and follow the low pass to the lake. Look northeast for a broken strip of countryside across the gap. Explore the valley floor on foot to find building ground. Fragmentation changes the cuts, Ruggedness changes relief and Water coverage changes the lakes.
+
+[Explore the ruins on GitHub Pages](https://olivialaborde.github.io/Frontier_Skies/?world=aether-v3&type=veyra&seed=71403&hour=9.7&weather=Clear). Press **U** and scroll down in **Field notes** to **Surface traces**. Choose **Severed road** and press **U** to follow the course. Stand between the yellow lines and look across the gap. Where else can you find the mark on the building?
+
+For a quieter walk try **Paired drains**, **Two rails** or **Broken frames**. These are the first exterior clues. The [buried rooms, tools and tablets](ROADMAP.md#6--the-meridian-archives) are still in development.
 
 ### V2 terrain types
 

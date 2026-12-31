@@ -22,7 +22,7 @@ export class Structures {
   // Immutable world features are indexed separately from player edits.
   readonly features = new Map<
     string,
-    { x: number; z: number; boxes: Block[]; sample?: XYZ; ancient?: boolean }
+    { x: number; z: number; boxes: Block[]; sample?: XYZ; ancient?: boolean; trace?: boolean }
   >();
   *scenery(x: number, z: number, r: number) {
     for (const entry of this.features.values())

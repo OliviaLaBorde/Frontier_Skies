@@ -50,8 +50,12 @@ export function protect(p: Explorer, craft: Aircraft, b: Bounds, change?: Change
   const x = (b.x0 + b.x1) * 0.5,
     z = (b.z0 + b.z1) * 0.5,
     r = Math.max(b.x1 - x, b.z1 - z) + 2
-  for (const f of p.structures.scenery(x, z, r))
-    if (hits(f.x, f.z, 21) || (f.sample && hits(f.sample.x, f.sample.z, 4))) return 'Protected landmark'
+  for (const f of p.structures.scenery(x, z, r)) {
+    if (f.trace) {
+      if (f.boxes.some((q) => hits(q.x, q.z, q.w / 2 + 1, q.d / 2 + 1))) return 'Protected surface remains'
+    } else if (hits(f.x, f.z, 21) || (f.sample && hits(f.sample.x, f.sample.z, 4)))
+      return 'Protected landmark'
+  }
   // Excavation protects placed objects in 3D when a sample adds rock.
   // Surface sculpting still reserves the entire outpost footprint.
   if (change === 'excavate') return ''

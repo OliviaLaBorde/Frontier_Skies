@@ -8,6 +8,7 @@ import type { Structures } from '../build/structures'
 import type { Scene } from '@babylonjs/core/scene'
 import { ancientSites } from '../world/ancients'
 import { clearSites, locate, type Site } from './sites'
+import { installRemains } from './remains'
 
 const iron = 0x374352,
   steel = 0x728696,
@@ -436,5 +437,6 @@ export function installSites(scene: Scene, region: Region, structures: Structure
   }
   const placed = [...meshes.keys()]
   clearSites(region, placed)
+  installRemains(scene, region, structures, build)
   return placed
 }

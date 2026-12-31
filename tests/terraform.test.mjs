@@ -82,6 +82,23 @@ test('flatten, terraces, smooth, square footprint and two-point grade', () => {
   p.structures.set([part('platform', 0, 53, 0)])
   assert.match(protect(p, craft, edit.bounds, edit), /outpost/)
 })
+test('surface traces protect distant slabs but leave adjacent earth editable', () => {
+  const f = new Earth(flat())
+  const p = new Explorer(f.heights)
+  const craft = { x: 500, z: 500 }
+  p.structures.features.set('trace:road', {
+    x: 32,
+    z: 0,
+    trace: true,
+    boxes: [{ ...center, w: 2, h: 0.6, d: 3 }],
+  })
+  f.dab(brush('Lower'), center)
+  f.finish()
+  const edit = f.undo.at(-1)
+  assert.match(protect(p, craft, edit.bounds, edit), /surface remains/)
+  assert.match(protect(p, craft, edit.bounds, 'excavate'), /surface remains/)
+  assert.equal(protect(p, craft, { x0: -3, x1: 3, z0: 4, z1: 7 }, 'excavate'), '')
+})
 test('shared 1 m tile borders, stitch fans, ground and Havok triangles agree even on slopes', () => {
   const array = flat()
   for (let i = -48; i <= 48; i += 4)

@@ -161,6 +161,33 @@ export function navigation(
             }
             guide.append(button)
           }
+          const leads = [
+            ['home', 'Paired drains'],
+            ['rail', 'Two rails'],
+            ['glasshouse', 'Broken frames'],
+            ['road', 'Severed road'],
+          ] as const
+          const traces = plan.traces
+          if (traces?.length) {
+            const header = document.createElement('small')
+            header.textContent = 'SURFACE TRACES　/　SET COURSE'
+            guide.append(header)
+            for (const [kind, label] of leads) {
+              const spot = traces.find((t) => t.kind === kind)
+              if (!spot) continue
+              const button = document.createElement('button')
+              button.textContent = label
+              button.dataset.trace = kind
+              button.style.setProperty('--tint', '#eab47c')
+              button.ariaPressed = String(book.pin?.label === label)
+              button.onclick = () => {
+                book.mark({ x: spot.x, z: spot.z, altitude: Math.round(spot.y), label })
+                map.locate(spot.x, spot.z)
+                refresh()
+              }
+              guide.append(button)
+            }
+          }
         }
         list.prepend(guide)
       }

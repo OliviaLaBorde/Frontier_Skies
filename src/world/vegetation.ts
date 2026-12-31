@@ -106,6 +106,8 @@ export function vegetation(
     }
   }
   const alien = !!region.keel
+  const district = region.formation?.recipe.version === 3
+  const monitor = region.formation?.traces?.find((t) => t.kind === 'monitor')
   const variants =
     env.alienTrees?.map((model) => Object.assign(new VertexData(), model)) ??
     [0, 1, 2, 3].map((v) => conifer(v))
@@ -163,6 +165,13 @@ export function vegetation(
           region.formation?.seeds.geology ?? region.seed,
         )
       : []
+  if (district) {
+    for (const f of deposits)
+      if (f.mineral === 'crystal' && Math.hypot(f.x - rimApron.x, f.z - rimApron.z) < 50) {
+        f.mineral = 'basalt'
+        f.height *= 0.55
+      }
+  }
   const exposed: Feature[] = []
   const rosettes = alien
     ? batch('fan rosettes', Object.assign(new VertexData(), specimen(0, true)), env.herbs, false)
@@ -358,6 +367,9 @@ export function vegetation(
     }
   }
   function scatter(cx: number, cz: number, density: number) {
+    const nearbyTraces = region.formation?.traces?.filter(
+      (t) => t.kind !== 'monitor' && Math.abs(t.x - cx * 16 - 8) < 50 && Math.abs(t.z - cz * 16 - 8) < 50,
+    )
     const herbs: number[] = [],
       circles: number[] = [],
       rock: number[] = []
@@ -460,6 +472,28 @@ export function vegetation(
       for (let i = 0; i < batch.length; i += 16) {
         const x = batch[i + 12],
           z = batch[i + 14]
+        // Leave the broken approach overgrown and keep intact paving clear.
+        if (
+          nearbyTraces?.length &&
+          nearbyTraces.some((t) => {
+            const a = (x - t.x) * t.dz - (z - t.z) * t.dx,
+              c = (x - t.x) * t.dx + (z - t.z) * t.dz
+            if (t.kind === 'road' || t.kind === 'across') {
+              const side = t.kind === 'road' ? 1 : -1
+              return (
+                (Math.abs(a) < 3.42 && c >= -21 && c < 3) ||
+                (Math.abs(a - 7.4 * side) < 3.6 && c >= -11 && c <= 2)
+              )
+            }
+            if (t.kind === 'rail') return Math.abs(Math.abs(a) - 1.05) < 0.42 && Math.abs(c) < 12
+            return (
+              Math.abs(a) < 2.3 &&
+              Math.abs(c) < 1.9 &&
+              ['shelter', 'vault', 'control', 'settlement', 'atlas'].includes(t.kind)
+            )
+          })
+        )
+          continue
         const apron = region.keel ? rimApron : APRON
         const near = Math.hypot(x - apron.x, z - apron.z)
         if (alien && near < 13) {
@@ -717,7 +751,7 @@ export function vegetation(
         const w = Math.hypot(rock[i], rock[i + 2])
         const v = hash(Math.round(rock[i + 12] * 8), Math.round(rock[i + 14] * 8), seed + 175) / 4294967296
         if (w > 0.36 && v < 0.31) {
-          const into = v < 0.093 ? crystals : columns
+          const into = !district && v < 0.093 ? crystals : columns
           for (let j = i; j < i + 16; j++) into.push(rock[j])
         } else {
           if (write !== i) rock.copyWithin(write, i, i + 16)
@@ -782,6 +816,7 @@ export function vegetation(
           const { x, y, z, height: h, radius: r, angle } = f
           const anchor = y + h
           if (
+            (monitor && Math.hypot(x - monitor.x, z - monitor.z) < 6 + r) ||
             Math.hypot(x - p.x, y - p.y, z - p.z) > 113 ||
             landscape.removed.has(featureId('Shrubs', x, z, true))
           )

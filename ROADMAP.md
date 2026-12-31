@@ -40,8 +40,9 @@
 | 5J.1 · Asset Workshop | Blender workflow, local GLB library and placement authoring | Planned |
 | 5K · Controls and gamepad | Remapping, controller support and input hints | Planned |
 | 5L · Stability and release candidate | Regression routes, performance and packaging | Planned |
-| [6A · Veyra terrain](#6a--planetary-terrain) | Opt-in V3 world, lowlands, range, fracture faces and detached land | Ready for review |
-| [6B–6G · Archaeology](#6--the-meridian-archives) | Historical geography, buried rooms, sediment, hand tools, survey and archives | Planned |
+| [6A · Veyra terrain](#6a--planetary-terrain) | Opt-in V3 world, lowlands, range, fracture faces and detached land | Approved |
+| [6B · Historical geography](#6b--historical-geography-and-surface-evidence) | District placement, surface clues and a road across a fracture | First pass ready for review |
+| [6C–6G · Archaeology](#6--the-meridian-archives) | Buried rooms, sediment, hand tools, survey and archives | Planned |
 | [6H–6J · The Meridian Archives](#the-twelve-sites-and-their-tablets) | Gardener’s Residence, horticulture, eleven further sites and ATLAS | Planned |
 
 Free camera supports everyday exploration and an optional pass-through mode for inspection. Keep a separate authorization checkpoint after every stage.
@@ -378,6 +379,14 @@ Run `npm.cmd run smoke:generation -- --veyra` for both renderers. Chrome 159, Ge
 Plan the inhabited district on the unbroken terrain. Connect defensible footprints using gentle grades and water access. Apply the Ascension fracture to that infrastructure and then place erosion, slumps, rubble, sediment, roots and regrowth. Prototype a road and maintenance building severed across a gap with matching remains on a reachable fragment. Fit directions, distances, diagrams and tablet references to each seed. Check the whole footprint, entrance, access path, roof and underside thickness. Reserve fallback sites and alternate leads. Hand-check the main story seed.
 
 Replace most prominent ground crystals in this world with weathered pipes, ceramics, bolts, paired rails, hatches, foundation corners, rebar, vents, collapsed depressions, exposed bones and unnatural straight ridges. Mix with basalt, ordinary strata, metallic seams, vitrified stone and shattered or hovering rock. Avoid a universal marker. Leave some natural clues ambiguous. Preserve the legacy geology in older worlds.
+
+**6B review.** [Play Veyra 71403](https://olivialaborde.github.io/Frontier_Skies/?world=aether-v3&type=veyra&seed=71403&hour=9.7&weather=Clear). Open **U → Field notes**, scroll to **Surface traces** and set a course for **Severed road**. The line runs east from X 1144 to 1416 at Z −592. Look along the broken slabs before flying across. See whether the matching bays, pipes and markings suggest a single place split in two. Try finding the same district number at the rails.
+
+[Road](screenshots/stage6b/road.jpg) · [Across the fracture](screenshots/stage6b/crossing.jpg) · [Far side](screenshots/stage6b/across.jpg) · [Garden](screenshots/stage6b/home.jpg) · [Transit](screenshots/stage6b/rail.jpg) · [Glasshouse](screenshots/stage6b/glasshouse.jpg) · [Observatory](screenshots/stage6b/observatory.jpg)
+
+The survey compares the surviving surface to the pre-fracture terrain. It checks dry ground and rock thickness over 32 m plots and scores likely routes, slope and distance to water. The twelve sites have exterior evidence, including one station on the underside. Only four leads appear in the atlas. Old builds and excavated anchors can suppress individual traces. Veyra replaces scattered crystal outcrops with basalt and keeps the dedicated mineral sites. Run `npm.cmd run smoke:generation -- --traces` to check the courses and capture both renderers. The generation tests also check site depth and road alignment across open sky.
+
+**Still to do.** Validate entrances and approaches against the final room layouts, add fallback leads for conflicts, and tie diagrams and written references to the generated geography. Add finer burial and erosion detail with the sediment pass. The current terrain tools reserve the footprints of the remains. They do not yet support careful excavation through a site.
 
 ### 6C · Buried structures and protection
 

@@ -48,6 +48,9 @@ export function veyra(h: Float32Array, recipe: Extract<Recipe, { version: 3 }>) 
     dominant: Math.floor(random(seeds.ecology)() * 6),
   }
   const keel = new Float32Array(h.length)
+  // Temporary pre-fracture surface for fitting historical routes. This stays
+  // in the worker and never replaces a playable height or a save layer.
+  const original = new Float32Array(h.length)
   const peaks = Array.from({ length: 6 }, (_, i) => ({
     along: -1280 + i * 502 + 158 * rng(),
     height: 365 + 195 * rng(),
@@ -127,6 +130,7 @@ export function veyra(h: Float32Array, recipe: Extract<Recipe, { version: 3 }>) 
         const beach = shore < 0 ? Math.max(-54, shore * 0.24) : Math.min(12, shore * 0.11)
         y = mix(beach, y, smooth(22, 265, shore))
       }
+      original[k] = y
       const cape = Math.hypot(x - rimApron.x, z - rimApron.z)
       const hangar = Math.hypot(x - shelf.x, z - shelf.z)
       edge = Math.max(edge, 184 - hangar, 292 - Math.hypot(x + 616, z + 1250))
@@ -149,5 +153,5 @@ export function veyra(h: Float32Array, recipe: Extract<Recipe, { version: 3 }>) 
         mix(shelf.altitude + 1.4 * detail, Math.max(-754, bottom), smooth(52, 125, hangar)),
       )
     }
-  return { keel, plan }
+  return { keel, plan, original }
 }

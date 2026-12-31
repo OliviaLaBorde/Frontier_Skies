@@ -33,7 +33,8 @@ async function run(gl) {
     localStorage.setItem('frontier.resolution', 'native')
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (v) => (window.link = v) } })
   })
-  const veyra = process.argv.includes('--veyra')
+  const traces = process.argv.includes('--traces')
+  const veyra = traces || process.argv.includes('--veyra')
   const world = veyra ? 'aether-v3' : 'aether-v2'
   const terrain = veyra ? 'Veyra' : 'Archipelago'
   const prefix = 'tests/output/' + (veyra ? 'v3-' : 'v2-') + (gl ? 'gl' : 'gpu') + '-'
@@ -122,6 +123,16 @@ async function run(gl) {
     assert.equal(await page.evaluate(() => window.sim.engine.isWebGPU), !gl)
     await key('u')
     await photos('atlas')
+    if (veyra) {
+      assert.equal(plan.traces.length, 14)
+      for (const kind of ['home', 'rail', 'glasshouse', 'road']) {
+        await page.click('[data-trace="' + kind + '"]')
+        const spot = plan.traces.find((t) => t.kind === kind)
+        const pin = await page.evaluate(() => window.sim.book.pin)
+        assert.equal(pin.x, spot.x)
+        assert.equal(pin.z, spot.z)
+      }
+    }
     await page.click('[data-survey="4"]')
     await page.click('#clear-pin')
     await key('u')
@@ -160,6 +171,33 @@ async function run(gl) {
     }
 
     await hour(9.7)
+    if (traces) {
+      console.table(plan.traces)
+      const visit = async (kind, a, b, c, aim, tilt, suffix = '') => {
+        const { x, y, z, dx, dz } = plan.traces.find((t) => t.kind === kind)
+        await show(
+          kind + suffix,
+          x + a * dz + c * dx,
+          y + b,
+          z - a * dx + c * dz,
+          Math.atan2(dx, dz) + aim,
+          tilt,
+        )
+      }
+      await visit('road', -4, 4, -21, 0.42, 0.12)
+      await visit('road', -35, 46, -48, 0.4, 0.36, '-above')
+      await visit('road', -2, 2.1, -11, 0.52, 0.03, '-edge')
+      await visit('road', -125, 126, 137, 1.57, 0.66, '-crossing')
+      await visit('across', 10, 8, -22, -0.54, 0.26)
+      await visit('home', -4, 3.5, -8, 0.36, 0.3)
+      await visit('rail', -2, 3, -14, 0.2, 0.14)
+      await visit('glasshouse', -4, 3.6, -11, 0.35, 0.19)
+      await visit('monitor', 0, -19, -8, 0, -1.02)
+      await visit('observatory', -6, 5, -15, 0.37, 0.13)
+      await visit('atlas', -2, 9, -6, 0.19, 0.82, '-vents')
+      assert.deepEqual(errors, [])
+      return
+    }
     await show('overview', -688, 889, -1960, 0.29, 0.5)
     await pacing('overflight', 0.3)
     await pacing('return', -0.3)
