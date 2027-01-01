@@ -522,7 +522,7 @@ test('standing against the jamb allows opening but closing on the pilot is block
 })
 
 test('furnished buildings validate piece by piece on all four headings and preserve existing saves', () => {
-  assert.equal(Object.keys(stock).length, 103)
+  assert.equal(Object.keys(stock).length, 106)
   assert.equal(new Set(catalogue.map(([kind]) => kind)).size, catalogue.length)
   for (const [room] of roomTools)
     for (let rot = 0; rot < 4; rot++) {
@@ -548,9 +548,11 @@ test('worktops hold small items above the floor and block removal until cleared'
     build(part('floor', x, y + 2, z), part('writingDesk', x, y + 2, z, rot))
     const desk = project.parts.at(-1)
     const target = aim(site, local(desk, 0.5, 2, 0.1), 0, Math.PI / 2)
-    const pot = proposal(site, target, options('moonveil', rot))
-    assert.ok(!pot.issue)
-    assert.equal(validate(pot.items, p, craft), '')
+    for (const kind of ['moonveil', 'signalLantern']) {
+      const pot = proposal(site, target, options(kind, rot))
+      assert.ok(!pot.issue)
+      assert.equal(validate(pot.items, p, craft), '')
+    }
     const { items, issue } = proposal(site, target, options('mug', rot))
     assert.equal(issue, undefined)
     assert.equal(items[0].y, desk.y + 0.76)
@@ -597,9 +599,11 @@ test('art follows both faces of rotated walls and rugs fit beneath seating', () 
     const target = project.parts[1]
     for (const side of [-1, 1]) {
       const a = aim(site, local(target, 0, 1.62, side), (rot * Math.PI) / 2 + (side === 1 ? Math.PI : 0), 0)
-      const rack = proposal(site, a, options('gardenRack', rot))
-      assert.ok(!rack.issue)
-      assert.equal(validate(rack.items, p, craft), '')
+      for (const kind of ['gardenRack', 'stationClock', 'routeMap']) {
+        const item = proposal(site, a, options(kind, rot))
+        assert.ok(!item.issue)
+        assert.equal(validate(item.items, p, craft), '')
+      }
       const print = proposal(site, a, options('landscape', rot))
       assert.ok(!print.issue)
       assert.equal(print.rot, (rot + (side === 1 ? 2 : 0)) % 4)

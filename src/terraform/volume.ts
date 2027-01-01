@@ -53,6 +53,8 @@ export function excavate({ x, z, heights, dx, dz }: Bore) {
 
 export function meshSection({ x, z, bottom, heights, values, layers, surface, keel, underside }: Section) {
   const density = new Float32Array(values.length)
+  // Retain vertical sky access beyond the moving subsurface light grid.
+  const skyline = surface ? new Float32Array(289).fill(-Infinity) : undefined
   for (let j = 0; j < layers; j++) {
     const y = bottom + j * pitch
     for (let i = 0; i < 289; i++) {
@@ -60,9 +62,10 @@ export function meshSection({ x, z, bottom, heights, values, layers, surface, ke
       const air = values[n]
       const host = keel ? Math.max(y - heights[i], keel[i] - y) : y - heights[i]
       density[n] = air ? Math.max(host, (air - 127.5) / 127.5) : host
+      if (skyline && density[n] <= 0) skyline[i] = y
     }
   }
-  return { ...polygonize(x, z, bottom, heights, density, layers, 16, keel), surface, underside }
+  return { ...polygonize(x, z, bottom, heights, density, layers, 16, keel, skyline), surface, underside }
 }
 function polygonize(
   x: number,
@@ -73,6 +76,7 @@ function polygonize(
   layers: number,
   count: number,
   keel?: Float32Array,
+  skyline?: Float32Array,
 ) {
   const row = count + 1,
     plane = row * row
@@ -95,7 +99,10 @@ function polygonize(
     const vertex = depth.length
     const upper = heights[a % plane] * (1 - t) + heights[b % plane] * t - y
     const lower = keel ? y - (keel[a % plane] * (1 - t) + keel[b % plane] * t) : Infinity
-    depth.push(Math.max(0, Math.min(upper, lower)))
+    const d = Math.max(0, Math.min(upper, lower))
+    // At a cliff edge the air side can see sky even if its rock neighbour cannot.
+    const open = skyline && y >= skyline[(density[a] > density[b] ? a : b) % plane]
+    depth.push(open ? -d : d)
     positions.push(px(a) * (1 - t) + px(b) * t, y, pz(a) * (1 - t) + pz(b) * t)
     normals.push(0, 0, 0)
     cache.set(id, vertex)
@@ -173,7 +180,8 @@ function polygonize(
       normals[i + 1] = 1
       continue
     }
-    const f = (1 + depth[i / 3]) / length
+    const d = depth[i / 3]
+    const f = (d < 0 ? 1 / (1 - d) : 1 + d) / length
     normals[i] *= f
     normals[i + 1] *= f
     normals[i + 2] *= f

@@ -40,7 +40,7 @@ export class Journal {
   save: (value: RecordBook) => void
   constructor(sites: Site[], save: (s: RecordBook) => void = () => {}, data?: Partial<RecordBook>) {
     if (Array.isArray(data?.tablets))
-      for (const { id } of tablets) if (data.tablets.includes(id)) this.tablets.add(id)
+      for (const id of data.tablets) if (tablets.some((note) => note.id === id)) this.tablets.add(id)
     if (Array.isArray(data?.discoveries))
       for (const item of data.discoveries)
         if (item && isDesign(item.kind) && typeof item.taken === 'boolean')

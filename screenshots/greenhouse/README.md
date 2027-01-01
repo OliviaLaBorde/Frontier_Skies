@@ -34,11 +34,21 @@ This is as far as you need to dig to walk inside. The benches survived in a pock
 
 ### 6 · Optional restoration work
 
-Clearing the rest of the roof lets daylight reach the irrigation lines and ceramic pots. The furnishings are fixed in this prototype.
+Clearing the rest of the roof lets daylight reach the irrigation lines and ceramic pots. The Moonveil planter and garden tool rack can be collected or left in place after recording their designs.
 
 ![The uncovered greenhouse seen from above](open-above.jpg)
 
 ![Sunlight inside the uncovered greenhouse](open-inside.jpg)
+
+### 7 · Mira’s research
+
+In the [local prototype](http://127.0.0.1:5173/?world=aether-v3&type=veyra&seed=71403&hour=10.6&weather=Clear), put the tool away with **T** and return to walking with **F** if you used the free camera. Face a gold-edged tablet and press **Q**. The benches hold three records. Look closely at the pot beside the growth report.
+
+![The growth report and a specimen with upward-growing roots](03-A-prompt.jpg)
+
+Reopen any record under **U → Field notes**. The chart reference in 03-B lets you set a course for North Ridge Observatory. Only its surface remains are visible so far.
+
+![Mira’s message and the North Ridge course button](03-B.jpg)
 
 ### Try it
 

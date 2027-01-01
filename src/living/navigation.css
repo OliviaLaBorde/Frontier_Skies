@@ -4,6 +4,18 @@
   gap: 7px;
   padding: 0 12px;
 }
+.discovery .railway-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 10px 0;
+  border-radius: 5px;
+  stroke: none;
+}
+.transcript p + small {
+  display: block;
+  margin: 0 0 8px;
+}
 #records .transcript.discovery {
   border-left-color: #89e3c8;
 }

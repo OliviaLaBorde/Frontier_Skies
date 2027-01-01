@@ -11,7 +11,10 @@ import { Geometry, TAU, type Point } from '../render/geometry'
 import { ground, type Region } from '../world/field'
 import { hash, random } from '../world/noise'
 import type { Trace } from '../world/district'
+import { station } from './station'
 import { residence } from './residence'
+import { tablets } from './tablets'
+import { drawTablet } from './tabletModel'
 import { digSite } from '../terraform/digSite'
 
 const chalk = 0xdcd5bc,
@@ -202,19 +205,7 @@ function remains(t: Trace, h: Float32Array) {
   } else if (kind === 'home') {
     residence(g, proxy, terrain)
   } else if (kind === 'rail') {
-    for (let j = -11; j <= 10; j++) {
-      const c = j * 1.25,
-        v = terrain(0, c)
-      if (j < 8 && rng() > 0.17) panel(0, v - 0.1, c, 3.2, 0.32, 0.34, 0x75503d, true)
-      for (const a of [-1.05, 1.05]) {
-        const next = terrain(0, c + 1.25)
-        tube([a, v + 0.15, c], [a, next + 0.15, c + 1.25], 0.093, steel, 6)
-        panel(a, v + 0.08, c, 0.35, 0.115, 0.28, rust)
-      }
-    }
-    for (const a of [2.4, 5.5]) panel(a, 1.38, 0, 0.2, 4.5, 0.22, steel, true)
-    sign(3.95, 2.86, 0)
-    serviceBox(-3, terrain(-3, 1), 1)
+    station(g, proxy, terrain)
   } else if (kind === 'glasshouse') {
     // The floor is the datum here. Only the crowns of the two downhill
     // ribs break the surface. The remaining roof has buckled under the soil.
@@ -311,9 +302,19 @@ function remains(t: Trace, h: Float32Array) {
         g.tube([u, 0.85, c], [u, 1.16, c], 0.174, pot, 0.704, 0.27, 16)
         tube([u, 1.12, c], [u, 1.2, c], 0.294, pot, 16)
         tube([u, 1.2, c], [u, 1.205, c], 0.242, 0x362b24, 16)
-        if (i % 3 === 0) panel(u, 1.26, c + 0.11, 0.17, 0.25, 0.031, chalk)
+        if (s === -1 && i === 6) {
+          // The specimen beside 03-A has roots breaking through the surface.
+          for (const j of [-1, 0, 1]) {
+            const fork: Point = [u + 0.09 * j, 1.32, c - 0.05]
+            const tip: Point = [u + 0.13 * j + 0.035, 1.53 - 0.08 * Math.abs(j), c + 0.05 * j]
+            tube([u + 0.047 * j, 1.19, c], fork, 0.024, chalk)
+            g.tube(fork, tip, 0.021, chalk, 0.775, 0.006, 7)
+            g.tube(fork, [fork[0] - 0.043, 1.41, fork[2] - 0.082], 0.013, chalk, 0.775, 0.004, 6)
+          }
+        } else if (i % 3 === 0) panel(u, 1.26, c + 0.11, 0.17, 0.25, 0.031, chalk)
       }
     }
+    for (const note of tablets) if (note.site === 'glasshouse') drawTablet(g, note)
     panel(0, 1.22, 5, 8.04, 2.65, 0.25, enamel, true)
     for (let i = -9; i <= 9; i++) panel(i * 0.41, 1.23, 4.85, 0.049, 2.5, 0.07, steel)
     sign(0, 2.02, 4.73)
@@ -420,7 +421,8 @@ export function installRemains(scene: Scene, region: Region, structures: Structu
     const { x, y, z, kind, dx, dz } = t
     const road = kind === 'road' || kind === 'across'
     const reach = road ? 37 : kind === 'rail' ? 15 : 9
-    const site = kind === 'glasshouse' || kind === 'home' ? digSite(t, region.heights) : undefined
+    const site =
+      kind === 'glasshouse' || kind === 'home' || kind === 'rail' ? digSite(t, region.heights) : undefined
     const { g, boxes } = remains(site ? { ...t, y: site.floor } : t, region.heights)
     // Old V3 saves take priority. Do not bury a player's construction or
     // materialise a surface clue above a previously cleared excavation.
@@ -465,10 +467,8 @@ export function installRemains(scene: Scene, region: Region, structures: Structu
           c = (x - t.x) * t.dx + (z - t.z) * t.dz
         if (t.kind === 'road' || t.kind === 'across')
           return c >= -38 && c <= 5 && Math.abs(a) < (c < -15 ? 7 : 14)
-        return (
-          Math.abs(a) < 10 &&
-          Math.abs(c) < (t.kind === 'rail' || t.kind === 'glasshouse' || t.kind === 'home' ? 16 : 9)
-        )
+        if (t.kind === 'rail') return Math.abs(a) < 12 && c > -23 && c < 16
+        return Math.abs(a) < 10 && Math.abs(c) < (t.kind === 'glasshouse' || t.kind === 'home' ? 16 : 9)
       })
     )
       continue

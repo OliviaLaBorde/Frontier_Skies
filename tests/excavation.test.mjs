@@ -45,6 +45,28 @@ test('slow camera caps combined axes and sheds boost inertia even with tools act
   p.toggle()
   assert.equal(p.slow, false)
 })
+test('distant daylight reaches an open cut but leaves the chamber below in shadow', () => {
+  const m = flat()
+  m.stamp(at(4, 65, 4), 2.5, false, 62)
+  m.stamp(at(4, 56, 4), 2.5, false, 53)
+  m.finish()
+  const { positions, normals } = meshSection(m.section(column(4, 4)))
+  let cut = 0,
+    cave = 0
+  for (let i = 0; i < positions.length; i += 3) {
+    const y = positions[i + 1]
+    if (Math.hypot(positions[i] - 4, positions[i + 2] - 4) > 1) continue
+    const length = Math.hypot(normals[i], normals[i + 1], normals[i + 2])
+    if (y > 60 && y < 64) {
+      near(1 / length - 1, 65 - y)
+      cut++
+    } else if (y < 60) {
+      near(length - 1, 65 - y)
+      cave++
+    }
+  }
+  assert.ok(cut && cave)
+})
 
 test('step smoothing settles without changing support, jump or teleport height', () => {
   let offset = stepOffset(0, 0.25, true)

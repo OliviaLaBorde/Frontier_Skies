@@ -20,6 +20,32 @@ const brush = (tool, values = {}) => ({
   interval: 3,
   ...values,
 })
+test('both ends of the station and freight siding reserve hand digging on all headings', () => {
+  const craft = { x: 500, z: 500 }
+  for (const [dx, dz] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ]) {
+    const h = flat(),
+      p = new Explorer(h)
+    const station = digSite({ kind: 'rail', ...center, dx, dz }, h)
+    p.structures.digSites.push(station)
+    for (const [a, c] of [
+      [0, -16],
+      [8, 9],
+      [-7, 11],
+      [4, -10],
+    ]) {
+      const point = station.world(a, c)
+      const b = { x0: point.x - 1, x1: point.x + 1, z0: point.z - 1, z1: point.z + 1 }
+      assert.equal(station.contains({ ...point, y: center.y }), true)
+      assert.match(protect(p, craft, b, 'excavate'), /Buried/)
+      assert.equal(protect(p, craft, b, 'spade'), '')
+    }
+  }
+})
 const center = { x: 0, y: 48, z: 0 }
 const close = (a, b, eps = 0.0001) => assert.ok(Math.abs(a - b) < eps, a + ' vs ' + b)
 

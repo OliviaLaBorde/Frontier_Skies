@@ -9,7 +9,11 @@ import { Mine } from './mine.ts'
 export function digSite(t: Trace, h: Float32Array) {
   const { x, z, dx, dz, kind } = t
   const home = kind === 'home'
-  const width = home ? 5.5 : 4
+  const rail = kind === 'rail'
+  const width = rail ? 8.5 : home ? 5.5 : 4
+  const front = rail ? 10.5 : 5.6
+  const back = rail ? 12 : 6
+  const approach = rail ? 22 : 14
   const margin = width + 2
   const world = (a: number, c: number) => ({ x: x + a * dz + c * dx, z: z - a * dx + c * dz })
   const local = (u: number, v: number) => ({
@@ -17,12 +21,13 @@ export function digSite(t: Trace, h: Float32Array) {
     c: (u - x) * dx + (v - z) * dz,
   })
   const surface = (a: number, c: number) => ground(h, x + a * dz + c * dx, z - a * dx + c * dz)
-  let floor = t.y - (home ? 4.45 : 4.75)
+  let floor = t.y - (rail ? 3.95 : home ? 4.45 : 4.75)
   for (let a = -width; a <= width; a++)
-    for (let c = -5; c <= 5; c++) floor = Math.min(floor, surface(a, c) - 3.8)
+    for (let c = rail ? -4 : -5; c <= (rail ? 9 : 5); c++)
+      floor = Math.min(floor, surface(a, c) - (rail ? 3.66 : 3.8))
   const contains = (p: Target) => {
     const { a, c } = local(p.x, p.z)
-    return Math.abs(a) <= margin + 1 && c >= -14 && c <= 8 && p.y >= floor - 0.6
+    return Math.abs(a) <= margin + 1 && c >= -approach && c <= back + 2 && p.y >= floor - (rail ? 1.9 : 0.6)
   }
   const intersects = (b: Bounds) => {
     const p = local(b.x0, b.z0),
@@ -30,11 +35,11 @@ export function digSite(t: Trace, h: Float32Array) {
     return (
       Math.min(p.a, q.a) <= margin &&
       Math.max(p.a, q.a) >= -margin &&
-      Math.min(p.c, q.c) <= 7 &&
-      Math.max(p.c, q.c) >= (home ? -10.5 : -7)
+      Math.min(p.c, q.c) <= back + 1 &&
+      Math.max(p.c, q.c) >= (rail ? -18 : home ? -10.5 : -7)
     )
   }
-  return { x, z, kind, floor, width, local, world, contains, intersects }
+  return { x, z, kind, floor, width, front, back, approach, local, world, contains, intersects }
 }
 export type DigSite = ReturnType<typeof digSite>
 
@@ -48,6 +53,19 @@ export function pocket(h: Float32Array, site: DigSite) {
     const y = j / 2 - floor
     const roof = 3.23 - 0.074 * a * a
     const slip = 0.42 * Math.sin(2 * c + a) + 0.15 * Math.sin(3 * a - y)
+    if (site.kind === 'rail') {
+      // A drift through the open platform ends just inside the waiting room.
+      // The service passage and office survive under one unbroken roof.
+      const d = Math.min(
+        y + 0.12,
+        3.28 - y,
+        a - 2.12,
+        8.12 - a,
+        8.86 - c,
+        c + 2.5 - 0.39 * y + 0.24 * (a - 4) + slip * 0.45,
+      )
+      return Math.round(clamp(127.5 * (1 + d), 0, 255))
+    }
     if (site.kind === 'home') {
       // The porch collapsed. Soil fans out into the kitchen, leaving the
       // rooms under the intact rear roof accessible through the hall.
@@ -80,14 +98,20 @@ export function uncover(mine: Mine, site: DigSite, hit: Target, radius = spadeRa
   const { floor, local } = site
   const span = radius + 1
   const level = hit.y - spadeDepth
-  return mine.modify({ x: hit.x, y: floor + 4, z: hit.z }, { x: span, y: 5.5, z: span }, (i, j, k, old) => {
+  return mine.modify({ x: hit.x, y: floor + 3.5, z: hit.z }, { x: span, y: 6.5, z: span }, (i, j, k, old) => {
     const x = i / 2,
       z = k / 2
     const dist = Math.hypot(x - hit.x, z - hit.z)
     if (dist > span) return old
     const { a, c } = local(x, z)
-    const rise = Math.max(0, -c - 5.6) * 0.48 + Math.max(0, Math.abs(a) - site.width - 1, c - 6) * 0.88
-    const bottom = Math.max(level + (0.48 * dist * dist) / (radius * radius), floor - 0.12 + rise)
+    const rise =
+      Math.max(0, -c - site.front) * 0.48 + Math.max(0, Math.abs(a) - site.width - 1, c - site.back) * 0.88
+    // The broken ends of both tracks overhang a narrow, sediment-filled rift.
+    const rift =
+      site.kind === 'rail'
+        ? Math.max(0, Math.min(1.5, 1.8 - Math.abs(c - 10.3 + 0.12 * a) * 1.6, 1.6 - a))
+        : 0
+    const bottom = Math.max(level + (0.48 * dist * dist) / (radius * radius), floor - 0.12 + rise - rift)
     const cut = Math.min(radius - dist, j / 2 - bottom)
     return Math.max(old, Math.round(clamp(127.5 * (1 + cut), 0, 255)))
   })

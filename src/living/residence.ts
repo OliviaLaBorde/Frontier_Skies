@@ -1,6 +1,7 @@
 import type { Geometry, Point } from '../render/geometry'
 import { plate } from '../build/plate'
 import { tablets } from './tablets'
+import { drawTablet } from './tabletModel'
 
 const ochre = 0xcf7143,
   pale = 0xf1d3a3,
@@ -128,22 +129,18 @@ export function residence(g: Geometry, proxy: Proxy, terrain: (a: number, c: num
   // Two writing surfaces, with the readable objects and interaction points
   // sharing coordinates. Fine amber lines distinguish them from the tiles.
   for (const note of tablets) {
+    if (note.site !== 'home') continue
     const { a, c } = note
     panel(a, 0.86, c, 2.08, 0.14, 1.24, timber)
     proxy(a, 0.46, c, 2.08, 0.92, 1.24)
     for (const s of [-1, 1])
       for (const k of [-1, 1]) panel(a + 0.88 * s, 0.44, c + 0.5 * k, 0.12, 0.89, 0.12, dark)
-    panel(a, 0.98, c, 0.64, 0.1, 0.46, gold)
-    panel(a, 1.034, c, 0.59, 0.018, 0.4, dark)
-    for (let i = 0; i < 5; i++)
-      panel(a - 0.03, 1.048, c - 0.11 + i * 0.054, i === 4 ? 0.25 : 0.41, 0.01, 0.019, i === 4 ? gold : pale)
+    drawTablet(g, note)
     rod([a - 0.67, 0.93, c], [a - 0.67, 1.14, c], 0.113, pale)
     rod([a - 0.67, 1.14, c], [a - 0.67, 1.145, c], 0.09, ink)
     rod([a - 0.57, 0.99, c], [a - 0.49, 0.99, c], 0.019, pale)
     rod([a - 0.49, 0.99, c], [a - 0.49, 1.1, c], 0.019, pale)
     rod([a - 0.49, 1.1, c], [a - 0.57, 1.1, c], 0.019, pale)
-    for (let i = 0; i < 3; i++)
-      panel(a - 0.19 + 0.07 * i, 1.008, c - 0.232, 0.045, 0.018, 0.011, i === 1 ? dark : green)
   }
 
   // Lina's bed, a little railway engine and a hand-painted panorama.

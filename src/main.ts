@@ -137,7 +137,8 @@ async function start() {
   const sites = installSites(scene, baseline, player.structures, build)
   for (const bay of player.structures.digSites) {
     store.openPocket(bay)
-    patches.update({ x0: bay.x - 8, x1: bay.x + 8, z0: bay.z - 8, z1: bay.z + 8 })
+    const reach = Math.ceil(bay.width + 2)
+    patches.update({ x0: bay.x - reach, x1: bay.x + reach, z0: bay.z - reach, z1: bay.z + reach })
   }
   region.trees = baseline.trees
   env.beacon(sites.find((s) => s.lamp)?.lamp)

@@ -6,7 +6,64 @@ export function discovery({ g, k, id, box, rod, can, finish }: Studio) {
   const worn = id === originalId(k)
   const enamel = finish(0x16847f)
   const gold = 0xf5b756
-  if (k === 'toyEngine') {
+  if (k === 'stationClock') {
+    const face = (x: number, y: number, z: number): [number, number, number] => [x, 0.39 + y, z]
+    rod(face(0, 0, 0.079), face(0, 0, -0.042), 0.39, enamel, 0.39, 40)
+    rod(face(0, 0, -0.042), face(0, 0, -0.05), 0.356, worn ? copper : gold, 0.356, 40)
+    rod(face(0, 0, -0.05), face(0, 0, -0.054), 0.33, ivory, 0.33, 40)
+    for (let j = 0; j < 12; j++) {
+      const a = (j * Math.PI) / 6
+      const mark = (r: number) => face(r * Math.sin(a), r * Math.cos(a), -0.059)
+      rod(mark(j % 3 ? 0.265 : 0.234), mark(0.308), j % 3 ? 0.009 : 0.016, charcoal)
+    }
+    for (const [minute, r, w] of [
+      [31.17, 0.19, 0.017],
+      [14, 0.26, 0.01],
+    ]) {
+      const a = (minute * Math.PI) / 30
+      rod(face(0, 0, -0.062), face(r * Math.sin(a), r * Math.cos(a), -0.062), w, charcoal, 0.007)
+    }
+    rod(face(0, 0, -0.06), face(0, 0, -0.08), 0.031, red)
+    if (worn) rod(face(-0.277, -0.17, -0.059), face(-0.144, -0.084, -0.059), 0.004, umber)
+  } else if (k === 'signalLantern') {
+    can(0, 0.044, 0, 0.156, 0.088, enamel, 0.14)
+    can(0, 0.115, 0, 0.126, 0.068, copper, 0.107)
+    can(0, 0.226, 0, 0.102, 0.19, 0xffc974, 0.082)
+    can(0, 0.349, 0, 0.145, 0.071, enamel, 0.084)
+    can(0, 0.401, 0, 0.075, 0.059, copper)
+    for (const sign of sides) {
+      rod([0.129 * sign, 0.078, 0], [0.124 * sign, 0.35, 0], 0.017, charcoal)
+      rod([0.124 * sign, 0.35, 0], [0.077 * sign, 0.55, 0], 0.012, copper)
+      rod([0.103 * sign, 0.114, -0.064], [-0.094 * sign, 0.322, -0.079], 0.007, charcoal)
+    }
+    rod([-0.09, 0.55, 0], [0.09, 0.55, 0], 0.02, worn ? ivory : umber)
+  } else if (k === 'routeMap') {
+    box(0, 0.6, 0.014, 1.94, 1.2, 0.066, finish(umber, 8))
+    box(0, 0.6, -0.021, 1.84, 1.1, 0.016, ivory)
+    box(0, 1.02, -0.031, 1.8, 0.17, 0.008, enamel)
+    for (let i = 0; i < 7; i++) box(-0.8 + i * 0.092, 1.02, -0.037, 0.062, 0.085, 0.005, ivory)
+    for (const [u, v, r] of [
+      [-0.41, 0.33, 0.16],
+      [-0.26, 0.41, 0.108],
+      [0.59, 0.68, 0.105],
+    ])
+      rod([u, v, -0.028], [u, v, -0.032], r, 0x7fbabc)
+    for (const [x, y, u, v, col] of [
+      [-0.84, 0.74, -0.44, 0.74, 0x216579],
+      [-0.44, 0.74, 0, 0.52, 0x216579],
+      [0, 0.52, 0.84, 0.52, 0x216579],
+      [0, 0.52, 0.38, 0.15, red],
+    ]) {
+      rod([x, y, -0.036], [u, v, -0.036], 0.012, col)
+      for (const n of [0, 0.5, 1]) {
+        const a = x + n * (u - x),
+          c = y + n * (v - y)
+        rod([a, c, -0.034], [a, c, -0.046], 0.028, charcoal)
+      }
+    }
+    box(0, 0.52, -0.04, 0.125, 0.09, 0.014, gold)
+    if (worn) box(0.59, 0.189, -0.031, 0.36, 0.014, 0.006, copper)
+  } else if (k === 'toyEngine') {
     box(0, 0.095, 0, 0.44, 0.047, 0.178, finish(red))
     box(-0.118, 0.192, 0, 0.152, 0.154, 0.176, enamel)
     box(-0.118, 0.288, 0, 0.19, 0.044, 0.217, finish(red))

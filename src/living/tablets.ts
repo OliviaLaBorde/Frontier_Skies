@@ -1,9 +1,7 @@
-import type { Explorer } from '../sim/explorer.ts'
-import { rayBox } from '../build/bounds.ts'
-
 export const tablets = [
   {
     id: '01-A',
+    site: 'home',
     a: -2.28,
     c: -0.35,
     y: 1.07,
@@ -15,6 +13,7 @@ export const tablets = [
   },
   {
     id: '01-B',
+    site: 'home',
     a: 2.82,
     c: 3.72,
     y: 1.07,
@@ -24,28 +23,80 @@ export const tablets = [
     lead: 'glasshouse',
     label: 'Broken frames',
   },
+  {
+    id: '02-A',
+    site: 'rail',
+    a: 6.16,
+    c: -6.14,
+    y: 1.685,
+    author: 'Veyra Regional Transit',
+    title: 'Morning departures',
+    text: 'Morning departures. Eastport — 42 minutes. Halden — 1 hour 16 minutes. Southern Capital — 3 hours 40 minutes. Coastal services operating normally.',
+    lead: undefined,
+    label: undefined,
+  },
+  {
+    id: '02-B',
+    site: 'rail',
+    a: 4.24,
+    c: 7.48,
+    y: 1.5,
+    author: 'Tomas Renn',
+    title: 'Platform maintenance',
+    text: "We've realigned the northern platform three times this month. The survey office claims our foundations have shifted. Our own measurements indicate the foundations are exactly where they were installed. Somebody needs to establish which set of instruments we're supposed to believe.",
+    lead: 'survey',
+    label: 'Geological Survey Station 7',
+    attachment: 'Maintenance drawing · Survey reference',
+  },
+  {
+    id: '02-C',
+    site: 'rail',
+    a: 5.42,
+    c: 7.29,
+    y: 1.39,
+    author: 'Veyra Regional Transit',
+    title: 'Unused tickets',
+    text: 'Veyra to Eastport · First coastal service. Two places reserved together, one adult and one child. Both tickets still have their inspection tabs. On the back, in pencil, someone has drawn a pair of binoculars.',
+    lead: undefined,
+    label: undefined,
+  },
+  {
+    id: '03-A',
+    site: 'glasshouse',
+    a: -2.04,
+    c: 0.8,
+    y: 0.995,
+    author: 'Mira Solen',
+    title: 'Growth anomaly',
+    text: 'Root orientation has changed in twelve of the eighteen specimens received from the eastern nursery. Several have begun growing vertically upward through the soil. Light exposure, moisture and nutrient composition remain unchanged. I have requested access to the regional environmental monitoring data.',
+    lead: undefined,
+    label: undefined,
+  },
+  {
+    id: '03-B',
+    site: 'glasshouse',
+    a: 2.04,
+    c: 0.8,
+    y: 0.995,
+    author: 'Mira Solen',
+    title: 'Personal correspondence',
+    text: 'Elara, I appreciate that your department has more pressing concerns, but yesterday I watched a detached leaf remain suspended above my desk for nearly forty seconds. Please stop telling me this is a ventilation problem.',
+    lead: 'observatory',
+    label: 'North Ridge Observatory',
+    attachment: 'Chart fragment · Regional monitoring network',
+  },
+  {
+    id: '03-C',
+    site: 'glasshouse',
+    a: -2.04,
+    c: -2.48,
+    y: 0.995,
+    author: 'Mira Solen',
+    title: 'Moonveil',
+    text: 'Germination requires prolonged darkness. Mature specimens respond favourably to indirect sunlight and sheltered environments. Flowering occurs after nightfall. Direct exposure to intense sunlight inhibits flowering.',
+    lead: undefined,
+    label: undefined,
+  },
 ] as const
 export type TabletId = (typeof tablets)[number]['id']
-
-export function readable(p: Explorer) {
-  return tablets.find((note) => withinReach(p, 'home', note.a, note.y, note.c))
-}
-
-export function withinReach(p: Explorer, kind: 'home' | 'glasshouse', a: number, y: number, c: number) {
-  if (p.airborne) return false
-  const site = p.structures.digSites.find((s) => s.kind === kind)
-  const mine = p.structures.mine
-  if (!site || !mine || Math.abs(p.x - site.x) > 9 || Math.abs(p.z - site.z) > 9) return false
-  const pos = site.world(a, c)
-  const d = { x: pos.x - p.x, y: site.floor + y - p.y, z: pos.z - p.z }
-  if (Math.hypot(d.x, d.y, d.z) > 2.65) return false
-  // Block access through sediment, the ruin and player-built walls.
-  if (p.structures.features.get('trace:' + kind)?.boxes.some((b) => rayBox(p, d, b) < 0.99)) return false
-  for (const piece of p.structures.near(p.x, p.z, 3))
-    if (piece.boxes.some((b) => rayBox(p, d, b) < 0.99)) return false
-  for (let i = 1; i <= 20; i++) {
-    const t = i / 20
-    if (mine.value(p.x + d.x * t, p.y + d.y * t, p.z + d.z * t) < 0) return false
-  }
-  return true
-}
+export type Tablet = (typeof tablets)[number]

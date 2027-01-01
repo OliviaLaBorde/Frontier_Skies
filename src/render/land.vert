@@ -4,10 +4,13 @@ uniform mat4 viewProjection;
 varying vec3 pos;
 varying vec3 N;
 varying float excavation;
+varying float openCut;
 void main(){
   pos=position;
-  // An excavation mesh stores depth below the original surface in its normal length.
-excavation=max(0.,length(normal)-1.);
-N=normalize(normal);
+  // Open cuts encode depth as 1/(1+d), covered cuts as 1+d.
+  float size=max(length(normal),.0001);
+  excavation=max(size,1./size)-1.;
+  openCut=1.-step(.9999,size);
+  N=normalize(normal);
   gl_Position=viewProjection*vec4(pos,1.);
 }

@@ -84,6 +84,36 @@ function check(r) {
       assert.equal(restored.top(front.x, front.z), top())
       assert.deepEqual(restored.span(x, site.floor + 1.7, z), room)
     }
+    const rail = digSite(
+      p.traces.find((t) => t.kind === 'rail'),
+      h,
+    )
+    const tracks = new Mine(h)
+    const air = pocket(h, rail)
+    tracks.load(air)
+    const office = rail.world(4, 6)
+    const hall = tracks.span(office.x, rail.floor + 2, office.z)
+    assert.ok(!hall.solid && hall.ceiling - hall.floor > 2.6)
+    assert.ok(hall.ceiling < ground(h, office.x, office.z))
+    const counter = rail.world(6, -6)
+    assert.ok(tracks.span(counter.x, rail.floor + 1.7, counter.z).solid)
+    // The carriage and the far end of the siding are independent of the office.
+    for (const [a, c, height] of [
+      [0, -5, 0],
+      [-5.65, 10.98, -1.2],
+    ]) {
+      const point = rail.world(a, c)
+      const top = () => tracks.top(point.x, point.z)
+      for (let pass = 0; pass < 10; pass++) {
+        uncover(tracks, rail, { ...point, y: top() })
+        tracks.finish()
+      }
+      assert.ok(Math.abs(top() - rail.floor - height) < 0.44, 'station track depth ' + (top() - rail.floor))
+      const restored = new Mine(h)
+      restored.load(compose(air, differential(tracks, air)))
+      assert.equal(restored.top(point.x, point.z), top())
+      assert.deepEqual(restored.span(office.x, rail.floor + 2, office.z), hall)
+    }
     const road = p.traces.find((t) => t.kind === 'road')
     const far = p.traces.find((t) => t.kind === 'across')
     const span = Math.hypot(far.x - road.x, far.z - road.z)

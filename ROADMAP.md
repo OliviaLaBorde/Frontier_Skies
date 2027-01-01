@@ -1,6 +1,6 @@
 # Frontier Skies roadmap
 
-**Current plan** · [Browser prototype and Godot direction](#browser-prototype-and-godot-direction) · [Music and the child’s flute](#a-shared-musical-language) · [Finding the next fragment](#finding-the-next-fragment)
+[STORY · History, characters, sites and tablets](STORY.md) · [Browser prototype and Godot direction](#browser-prototype-and-godot-direction) · [Music and the child’s flute](#a-shared-musical-language) · [Finding the next fragment](#finding-the-next-fragment)
 
 | Stage | Objective | Status |
 | --- | --- | --- |
@@ -44,15 +44,15 @@
 | 5L · Stability and release candidate | Regression routes, performance and packaging | Planned |
 | [6A · Veyra terrain](#6a--planetary-terrain) | Opt-in V3 world, lowlands, range, fracture faces and detached land | Approved |
 | [6B · Historical geography](#6b--historical-geography-and-surface-evidence) | District placement, surface clues and a road across a fracture | First pass ready for review |
-| [6C · Buried structures](#6c--buried-structures-and-protection) | Greenhouse, Gardener’s Residence, two tablets, three collectible designs and world reset | Playable |
+| [6C · Buried structures](#6c--buried-structures-and-protection) | Greenhouse, Gardener’s Residence, Veyra Transit Station, eight records, six collectible designs and world reset | Playable |
 | [6D–6G · Archaeology](#6--the-meridian-archives) | Sediment, precision tools, survey and archives | Planned |
-| [6H–6J · The Meridian Archives](#the-twelve-sites-and-their-tablets) | [Collectible decorations](#collectible-decorations), horticulture, the remaining sites and ATLAS | First finds playable · full arc planned for Godot |
+| [6H–6J · The Meridian Archives](STORY.md#the-twelve-sites-and-their-tablets) | [Collectible decorations](#collectible-decorations), horticulture, the remaining sites and ATLAS | First finds playable · full arc planned for Godot |
 
 Free camera supports everyday exploration and an optional pass-through mode for inspection. Keep a separate authorization checkpoint after every stage.
 
 ## Creative direction
 
-An independent explorer digs up a home and learns who lived there. Much later, on another fragment, they recognize the name on a recording because they remember the room. That moment of recognition is a design goal. Leave room for a player to spend an evening building a terrace, listening to the landscape or playing a flute they found in the ruins.
+Build around the experience of discovering, excavating and restoring a place. Let players decide when to investigate another lead, build at home or spend an evening playing an instrument. [STORY](STORY.md) holds the narrative, tablet text and open writing questions.
 
 Build toward three player-made places in the same world. A warm timber and glass lakeside cabin should feel lived in. A remote summit observatory should work in snow and poor visibility. A concealed mountainside hangar should let the player fly in, park, walk through a furnished workshop and look back over the valley from the quarters above. Keep exploration voluntary, with no mandatory missions, combat, survival timers or resource grind.
 
@@ -64,18 +64,18 @@ Use one island to find out which experiences hold up over repeated visits. The b
 
 ### Before the playtest pause
 
-The residence, greenhouse, two household tablets, collectible decorations and reset already work. Aim for roughly two to four hours of voluntary exploration. Let curiosity determine the pace. Stop adding sites when these questions can be tested.
+The residence, greenhouse and station are playable. Eight records, six collectible designs and world reset are available for testing. Aim for roughly two to four hours of voluntary exploration. Let curiosity determine the pace. Stop adding sites when these questions can be tested.
 
 | Next work | What the player can do | What we want to learn |
 | --- | --- | --- |
-| 1 · Finish the greenhouse | Find 03-A through 03-C, connect Mira’s research to the house and follow her lead toward the observatory. | Do the upward roots and floating leaf make a player curious about gravity? |
-| 2 · Listen in Luminous Marsh | Try the tuned pods against the creator’s first music and an early playable flute sound. Give the other biomes their own sparse responses using the same synthesis tools. | Does it feel good to stay and listen? Can the player hear a place change with their eyes closed? |
-| 3 · Veyra Transit Station | Follow the tracks through a wider dig, read 02-A and 02-B, compare the regional map with the broken landscape and find a trace of Tomas’s planned trip. | Does a long, shallow excavation feel different from entering a house? Does anyone remember the binoculars? |
-| 4 · A second home | Excavate a different floor plan. Infer the resident’s work, hobbies and connection to someone familiar from a few ordinary possessions and a letter. | Can a room introduce a person before the player reads their name? |
-| 5 · Journal and Moonveil | Revisit evidence under Locations, People, Archive, Collection and Timeline. Grow one recovered Moonveil in the decorated planter and see it flower after dark. | Do players connect records on their own and bring something home because it matters to them? |
+| 1 · Greenhouse tablets · playable | Find [03-A through 03-C](STORY.md#03--the-botanical-institute) in either aisle direction. Follow the monitoring reference to the observatory. | Do the upward roots and floating leaf make a player curious about gravity? |
+| 2 · [Veyra Transit Station](screenshots/station/README.md) · playable | Follow the tracks through a wider dig, read 02-A and 02-B, compare the regional map with the landscape and inspect two tickets (02-C). | Does a long, shallow excavation feel different from entering a house? Does anyone remember the binoculars? |
+| 3 · A second home | Excavate a different floor plan. Infer the resident’s work, hobbies and connection to someone familiar from a few ordinary possessions and a letter. | Can a room introduce a person before the player reads their name? |
+| 4 · Journal and Moonveil | Revisit evidence under Locations, People, Archive, Collection and Timeline. Grow one recovered Moonveil in the decorated planter and see it flower after dark. | Do players connect records on their own and bring something home because it matters to them? |
+| 5 · Listen in Luminous Marsh | Try the tuned pods against the creator’s first music and an early playable flute sound. Give the other biomes their own sparse responses using the same synthesis tools. | Does it feel good to stay and listen? Can the player hear a place change with their eyes closed? |
 | 6 · North Ridge Observatory | Uncover the child’s flute, play along with the world, restore the telescope, glimpse HELIOS and recover the next fragment’s coordinates. | Does the player want to linger at the summit and also know what lies beyond it? |
 
-Keep the second home a small supporting site outside the twelve numbered locations. A photographer, teacher or retired railway engineer are possible residents. Choose one during story work. Let the journal show only recovered evidence, including when sites are explored out of order. The browser gardening experiment needs just one species, shelter, light and time. No upkeep penalty.
+Treat the [second home](STORY.md#the-second-home) as a supporting site. Let the journal show only recovered evidence, including when sites are explored out of order. The browser gardening experiment needs just one species, shelter, light and time. No upkeep penalty.
 
 ### When to pause
 
@@ -87,7 +87,7 @@ Then pause feature development. Write the residents’ lives, relationships and 
 
 Once the team is comfortable with the prototype, reproduce one complete dig in Godot first. Use the browser as a reference for the feel of hand digging, the sound of a pod, flute response time and the quiet after a discovery. Keep stable IDs for residents, sites, evidence and finds. Preserve terrain recipes, excavation examples, model sources, synthesis settings, composer recordings and listening references separately from browser controls and rendering. Check each system in Godot before assuming it transfers unchanged.
 
-Expand from there to travel between planet fragments, whole buried neighborhoods, larger facilities and stories that span generations. A trinket in one house might identify a voice in recovered audio or a face in a home video several islands later. Leave room for ordinary lives outside the Meridian project. Save full inter-island flight, recorded performances, extensive horticulture, the underground settlement and the ATLAS conclusion for that expansion. Defer broad asset reworks while the prototype is answering these questions.
+Expand from there to travel between planet fragments, whole buried neighborhoods, larger facilities and stories that span generations. Consider [additional playable instruments](STORY.md#instruments-on-other-islands). Save full inter-island flight, recorded performances, extensive horticulture, the underground settlement and the ATLAS conclusion for that expansion. Defer broad asset reworks while the prototype is answering these questions.
 
 ## 4.6 · World detail and creative expansion
 
@@ -377,7 +377,7 @@ Ready for review on `248eda5`. [Selection and copying](README.md#edit-a-group) n
 
 ##### The child’s flute
 
-**Playable in the browser prototype once implemented.** Excavate the small instrument in the sleeping quarters at [North Ridge Observatory](#04--north-ridge-observatory). Give it a personal detail worth recognizing later, perhaps worn finger holes and a hand-carved mark echoed in a drawing. Leave the child’s identity open for the story pass. The flute is a portable keepsake. Carry it away from the observatory and play it anywhere on foot, including at home and beside the seed pods.
+**Playable in the browser prototype once implemented.** Excavate the small instrument in the sleeping quarters at [North Ridge Observatory](STORY.md#04--north-ridge-observatory). Preserve [details that identify the owner later](STORY.md#the-child-who-played-the-flute). The flute is a portable keepsake. Carry it away from the observatory and play it anywhere on foot, including at home and beside the seed pods.
 
 - **Enter Play mode.** Inspect the exposed flute with **Q** and try it immediately. After recovery, offer **Play flute** in its Field notes entry. Keep the world visible, the weather moving and the current music uninterrupted. Close the atlas and give the instrument keyboard focus. Prevent movement, building, digging and other shortcuts from firing while playing.
 - **Show the player the instrument.** Display a small keyboard strip with both key labels and note names. Highlight the sounding note and show **Esc · Put away**. The following one-octave mapping is a first listening test. Let the composer choose the final register and tone.
@@ -415,7 +415,7 @@ Ready for review on `248eda5`. [Selection and copying](README.md#edit-a-group) n
 
 ## 6 · The Meridian Archives
 
-**Design record, including spoilers.** The independent explorer has no connection to the disaster, special destiny or orders. Arrive beside the Peregrine as usual. Let the player discover a manufactured edge, follow it to a home and decide whether to investigate. Keep the surface peaceful, construction free and the planet below mysterious. No introductory explanation, combat, hostile survivors, countdown, compulsory research, collection quotas or forced ending. A museum is one possible creative project. Discovering, excavating, understanding and restoring the world are the main activities.
+[STORY](STORY.md) contains the setting, timeline, recurring characters, twelve sites, tablet transcripts and notes for future writing. Keep the player free to explore, build and restore at their own pace.
 
 ### 6A · Planetary terrain
 
@@ -445,13 +445,15 @@ The survey compares the surviving surface to the pre-fracture terrain. It checks
 
 ### 6C · Buried structures and protection
 
-**[Gardener’s Residence](screenshots/residence/README.md).** Follow **Paired drains**. Only the chimney and two drainpipes show at first. Soil fills the entrance to the kitchen. The bedroom and cultivation room share a preserved air pocket. The Solen family’s two records can be read in either order with **Q** on foot. Field notes save each record once and offer routes to the transit line and greenhouse for the current seed. The pots, toy engine and panorama are scenery. Artifact recovery, planting and restoration remain future work.
+**[Gardener’s Residence](screenshots/residence/README.md).** Follow **Paired drains**. Only the chimney and two drainpipes show at first. Soil fills the entrance to the kitchen. The bedroom and cultivation room share a preserved air pocket. The Solen family’s two records can be read in either order with **Q** on foot. Field notes save each record once and offer routes to the transit line and greenhouse for the current seed. Lina’s toy engine can be collected or recorded. Planting and restoration remain future work.
 
-Run `npm.cmd run smoke:generation -- --home` to check the dig, walk in and out, read the tablets, follow both courses and reload. Use `--dig` for the greenhouse. Both use the same hand tool, with individual footprints and soil profiles.
+**[Veyra Transit Station](screenshots/station/README.md).** Follow **Two rails** or use Tomas’s letter (01-A). A short stretch of track and the top edge of the platform sign break the surface. Dig beside the rails to reach the ticket machines, waiting room and maintenance office. Look for the timetable, a survey reference and two unused tickets. The player can uncover the damaged carriage and freight siding separately. Compare the framed network diagram in Field notes with the surviving lake and ridge. The survey lead sets a course. Travel to other fragments comes later.
+
+Use `npm.cmd run smoke:generation -- --rail` to test the station. Run `npm.cmd run smoke:generation -- --home` to check the dig, walk in and out, read the tablets, follow both courses and reload. Use `--dig` for the greenhouse to test the three bench tablets, the course from 03-B and both collectibles. All three runs exercise reset and backup recovery in a separate browser profile.
 
 **[Greenhouse prototype and excavation gallery](screenshots/greenhouse/README.md).** Use **Broken frames** on Veyra. Two roof ribs emerge from the meadow. The downhill bay is filled with earth and the uphill benches survive in an air pocket. On seed 71403, clearing the eastern approach lets the player walk in and out before clearing the entire roof. Try retaining some cover over the back of the room.
 
-This first pass uses the existing 50 cm mine grid. **8** switches to Hand dig on site with a 1–2 m radius and up to 0.9 m per downward pass. The floor and approach limit the cut. Large terrain operations and backfill are blocked across the footprint. Fine sediment, movable finds, seeds, tablets and repair interactions are still planned. Run `npm.cmd run smoke:generation -- --dig` to capture the stages and check undo, redo, walking access and reload in both renderers.
+This first pass uses the existing 50 cm mine grid. **8** switches to Hand dig on site with a 1–2 m radius and up to 0.9 m per downward pass. The floor and approach limit the cut. Large terrain operations and backfill are blocked across the footprint. Fine sediment, movable finds, seeds and repair interactions are still planned. Run `npm.cmd run smoke:generation -- --dig` to capture the stages and check undo, redo, walking access and reload in both renderers.
 
 - Generate authored structural assemblies, intact air spaces and collision against pristine terrain, drawing on the existing generated vaults. Homes were buried by soil, floods and collapses. Deep facilities were built underground. Accept entry from a window, exposed underside, roof, broken wall or service passage.
 - Give each site broad bounds, structural protection, irregular sediment deposits, interior air and interaction regions. Heavy edits clip against protected material over their entire swept volume, even from behind, beneath or beyond a wall. Keep cutting ordinary ground around it. Cover surface lowering, grading, terraces, smoothing, restore, box cuts, cylindrical bores, construction tools, backfill and history. Current build protection for rock additions alone cannot do this.
@@ -473,7 +475,9 @@ Use faint aircraft anomalies, directional handheld estimates and visible evidenc
 
 ### 6G · Tablets and the field atlas
 
-Use physical, weathered ceramic, dark glass and metal tablets. Clean and activate legible examples on site. Let the workstation recover damaged records. Also include photographs, letters, recordings, children's drawings, illustrated manuals, ordinary books, recipes, maps and marginal notes. Give the atlas locations, archives, people, botany, fossils, personal annotations, unresolved references and a timeline built only from recovered evidence. Cross-reference HELIOS without explaining it prematurely. Ensure multiple paths to key facts. Support out-of-order discovery and no permanently missable evidence.
+**Playable.** Read the gold-edged tablets on foot with **Q**. The prompt uses distance, view direction and line of sight to choose between nearby finds. Each record persists once per world in Field notes. An attached reference can point to a trace on the current seed. Keep the eight playable records in sync with [STORY](STORY.md#the-twelve-sites-and-their-tablets).
+
+**Later.** Clean and activate weathered ceramic, dark glass and metal tablets. Let the workstation recover damaged records. Also include photographs, letters, recordings, children's drawings, illustrated manuals, ordinary books, recipes, maps and marginal notes. Give the atlas locations, archives, people, botany, fossils, personal annotations, unresolved references and a timeline built only from recovered evidence. Ensure multiple paths to key facts. Support out-of-order discovery and no permanently missable evidence.
 
 ### 6H · First complete excavation
 
@@ -481,9 +485,9 @@ Test a rolling valley, one range, severed infrastructure, a shallow residence, a
 
 #### Collectible decorations
 
-**Playable at sites 01 and 03.** Give each major site at least one distinctive object to find alongside its tablets. A player might go looking for an explanation of the disaster and come home with a new idea for their garden. Let the object tell a small part of the story through its shape, wear and placement.
+**Playable at sites 01, 02 and 03.** Give each major site at least one distinctive object to find alongside its tablets. A player might go looking for an explanation of the disaster and come home with a new idea for their garden. Let the object tell a small part of the story through its shape, wear and placement.
 
-**Current playtest.** The Moonveil planter sits among plain pots on the near greenhouse bench. The tool rack hangs below the rear irrigation pipe. At the residence, Lina’s toy engine lies beside the bed. Inspect any exposed find with **Q** on foot. All three work in existing excavations. **H → My Worlds → Reset world…** backs up the current world before restarting the seed for repeat digs.
+**Current playtest.** The Moonveil planter sits among plain pots on the near greenhouse bench. The tool rack hangs below the rear irrigation pipe. At the residence, Lina’s toy engine lies beside the bed. At the station, check the canopy clock, the regional map beside the office door and the lantern on the desk. Inspect any exposed find with **Q** on foot. All six work in existing excavations. **H → My Worlds → Reset world…** backs up the current world before restarting the seed for repeat digs.
 
 **Later.** Try a partly collapsed bench if the planter is too easy to spot. Keep tablet 03-C independent of both greenhouse finds. In 6I, let players grow Moonveil in the planters.
 
@@ -494,24 +498,7 @@ Test a rolling valley, one range, severed infrastructure, a shallow residence, a
 - Keep the ordinary building catalogue available from the start. Make collection optional, with no clearance percentage, set bonus or requirement to finish the mystery. Hide undiscovered designs and their locations to avoid spoilers.
 - Reuse the same models for excavation and placement. Place a carried original first, then replicas. Removing a display returns the original to the collection. Use **U → Field notes → Return to site** to put it back and keep the design.
 
-**Candidate finds by site** — working ideas for playtesting. Keep essential equipment and story evidence in place.
-
-| Site | Find | Where a player might use it |
-| --- | --- | --- |
-| 01 · Gardener’s Residence | Lina’s painted toy engine | A bookshelf or bedside table |
-| 02 · Veyra Transit Station | Enamel platform clock, railway lantern and framed regional map | A hangar entrance or planning room |
-| 03 · Botanical Institute | Moonveil planter and gardening tool rack | A terrace and greenhouse wall |
-| 04 · North Ridge Observatory | [Playable child’s flute](#the-childs-flute) · brass star globe remains a later decoration idea | Carry the flute and play wherever you stop |
-| 05 · Geological Survey Station 7 | Labelled rock core tray | A workshop shelf |
-| 06 · Meridian Research Annex | Scale model of the demonstration array | A research bench |
-| 07 · Emergency Shelter 04 | Folding bunk lantern | A cabin wall |
-| 08 · Lower Monitoring Station | Cloud observation chart | A lookout room |
-| 09 · Preservation Vault | Ceramic seed drawers | A potting bench |
-| 10 · Underground Settlement | A classroom painting of the ocean | A living room wall |
-| 11 · Meridian Control Centre | Retired bank of analogue gauges | A cockpit or workshop |
-| 12 · ATLAS | A breakfast service for four | A dining table, echoing Aren’s last years |
-
-Keep the pot labelled *Lina’s garden* in Aren’s room undisturbed. A player who has already brought the Moonveil pattern home may recognize it before turning the pot over.
+See [site finds and their connections to residents](STORY.md#objects-and-places) for the collection plan. Preserve original story evidence in place.
 
 ### 6I · The Preservation Initiative
 
@@ -525,226 +512,9 @@ In Godot, expand to all twelve sites and 15–20 smaller reusable finds. Include
 
 ### Finding the next fragment
 
-Give each island a local mystery. The explorer first finds pieces of evidence scattered among its homes, workplaces and ruins. Together they reveal where to look for the next planet fragment. On Veyra those clues converge at North Ridge Observatory. Keep exploration free. Players can reach the summit early and return when they understand what the instruments are showing them.
+Implement the [clue trail in STORY](STORY.md#finding-the-next-fragment) in any discovery order. Allow early visits to the tracking desk, record essential evidence from alternate sources and keep it available after reload. Keep collectibles, music performance and excavation percentages optional.
 
-**Proposed first trail for playtesting**
-
-1. At the residence, Tomas’s letter points to the railway and Mira’s Moonveil notes point to the institute. Follow either lead first.
-2. At the station, align an old regional map with the lake and ridge. Identify a district beyond the end of the broken line. The map tells us where it used to be.
-3. At the institute, Mira’s correspondence and a damaged observatory chart connect the strange growth to a monitoring request. Recover a reference that identifies which observations to look up. Let another record in the second home corroborate a missing clue.
-4. At North Ridge, compare the old district with the tracking record. Restore the instrument, glimpse HELIOS and recover the **current coordinates of the next fragment**. Distinguish the distant orbital installation from the piece of inhabited land being tracked. Save the destination in the atlas so the player can leave and come back.
-
-Test whether players can make the connection in either order. Provide alternate evidence for essential facts. Leave optional keepsakes, the flute and Moonveil outside the travel requirements. Avoid a percentage-cleared gate or a requirement to collect every tablet.
-
-**Browser ending.** Let the player see the coordinates and keep playing on Veyra. The summit is a good place to sit and play the flute while the sun comes up. **Godot continuation.** Make the coordinates a reachable destination. Carry the journal, musical keepsakes and unresolved personal stories across fragments. Preserve reasons to return home. Keep the route to the next island distinct from the longer investigation into Meridian and ATLAS.
-
-### The history of Veyra
-
-**Author knowledge.** Aether Rift is the explorer’s name for a fragment of Veyra District. This remote farming and research region belonged to a populous world of dense atmosphere, strong gravity, oceans, gardens, mountain ranges and cities. The inhabitants used gravity control for lifting, transport, agriculture and eventually elevated settlements. Their technology destroyed their civilization. No antagonist is necessary.
-
-The island was torn from the planet below during the Ascension. Its mass and the surrounding fragments remain suspended between the planet’s gravity and the pull of HELIOS, with ATLAS continually adjusting the local balance. The explorer can learn why the island floats. Whether anyone still lives below the clouds remains unanswered.
-
-Meridian was the attempt to suspend entire geological regions. HELIOS is the orbital installation producing a second attraction. The field couples preferentially to altered geological material, so people, plants, liquid water and aircraft still experience ordinary local gravity. ATLAS, the autonomous underground facility, regulates local coupling and life support, monitors geology and maintains the orbital link. Automatic compensation across interconnected systems drove an instability. Stopping the original experiment could no longer stop the network. Slabs and smaller fragments rose, fell or settled into suspension. HELIOS and local stabilizers remain indispensable. ATLAS is a machine faithfully doing its job. Avoid a talking guide.
-
-| Time relative to the Ascension | Internal chronology |
-| --- | --- |
-| −86 / −63 years | First experiments, then commercial adoption. |
-| −41 / −24 / −19 | HELIOS construction starts. Veyra selected for Meridian. Work on ATLAS begins. |
-| −8 / −3 / −1 | Successful local trials. Fractures, rising markers, misplaced groundwater, hovering stones and inverted roots. Researchers urge delay. |
-| Day 0, 06:14 | Full activation, network feedback, fracture and ascent. Communications, transport and energy networks collapse. |
-| Day 3 / 12 / 43 | Emergency settlements, surviving population estimate, then a brief view below the clouds. Surface conditions remain unconfirmed. |
-| +2 / +7 / +18 years | Last reliable surface communication, Preservation Initiative founded, permanent underground habitation. |
-| +36 / +71 | Regional links grow unreliable. Final generation born. |
-| +103 / +118 | Settlement abandoned for ATLAS. Last recorded operator transfers control. |
-| +3,960 | Independent explorer arrives after 3,842 years of silence. Forests, slumps, sediment and erosion have hidden the district. |
-
-**Recurring voices.** Dr. Elara Venn, gravitational physicist, moved from advocate to dissenter and studied the failure after surviving it. Tomas Renn maintained transport, left practical drawings and knew the Solen family. Dr. Mira Solen noticed the earliest botanical anomalies and founded the Preservation Initiative. Lina Solen was seven on Day 0 and grew up to continue her mother's work. Aren Solen, Keeper 17, a descendant born into the last generation, knew the planet only through inherited stories. Connect their lives through recurring names, drawings and matching flowerpots.
-
-### The twelve sites and their tablets
-
-The following is the intended order of understanding, never a mandatory route. A house leads to transit and botany. Transit leads to survey. Botany leads to the observatory and the vault. Survey and observatory converge on the annex, then the shelter. From there follow the monitoring branch or the settlement branch to control and ATLAS. The vault also leads to the settlement. Let physical evidence corroborate each important tablet.
-
-#### 01 · The Gardener’s Residence
-
-Starting meadow at the foot of a wooded slope, 0.5–3 m of burial. Follow parallel drainpipes, a terrace and a wall corner to a kitchen, sleeping area and cultivation room. Roots enter the roof. Recover a toy, a family photo, a child's panorama, a transit map, dormant seeds and a cracked painted pot. First evidence of ordinary lives and a journey impossible on today's island.
-
-> **01-A · Tomas, household correspondence**
->
-> The western line should be operating again by the weekend. We replaced the damaged section beyond the reservoir yesterday. If you can get Lina ready before the morning service, we should reach the coast before sunset. Tell her I've remembered the binoculars this time.
-
-> **01-B · Mira, botanical notes**
->
-> The Moonveil specimens have finally flowered. Apparently I've spent six months giving them considerably more light than they actually require. I'll transfer the remaining samples to the institute tomorrow. Lina has already decided we're keeping one.
-
-#### 02 · Veyra Transit Station
-
-Valley or pass, 1–4 m. Follow rails to a waiting area, ticket terminals, service corridor, maintenance office, damaged carriage and freight siding. The track ends at a fracture. Orient an old regional map by the surviving lake and ridges. The island covers only a small part of the network.
-
-**Personal thread to try.** Leave unused tickets for the coast in the maintenance office. Let a player who remembers Tomas’s message in 01-A wonder whether Lina ever got to use those binoculars. Keep the original map readable after its design has been recorded.
-
-> **02-A · Veyra Regional Transit**
->
-> Morning departures. Eastport — 42 minutes. Halden — 1 hour 16 minutes. Southern Capital — 3 hours 40 minutes. Coastal services operating normally.
-
-> **02-B · T. Renn, maintenance**
->
-> We've realigned the northern platform three times this month. The survey office claims our foundations have shifted. Our own measurements indicate the foundations are exactly where they were installed. Somebody needs to establish which set of instruments we're supposed to believe.
-
-#### 03 · The Botanical Institute
-
-Sheltered lakeshore, 1–5 m. Follow broken glazing and drainage channels into sunlit regrowth, a dark chamber and sealed equipment. Recover seeds, cultivation gear, an illustrated archive and a damaged observatory map. The plants noticed first.
-
-> **03-A · M. Solen, growth anomaly**
->
-> Root orientation has changed in twelve of the eighteen specimens received from the eastern nursery. Several have begun growing vertically upward through the soil. Light exposure, moisture and nutrient composition remain unchanged. I have requested access to the regional environmental monitoring data.
-
-> **03-B · Personal correspondence**
->
-> Elara, I appreciate that your department has more pressing concerns, but yesterday I watched a detached leaf remain suspended above my desk for nearly forty seconds. Please stop telling me this is a ventilation problem.
-
-> **03-C · Moonveil**
->
-> Germination requires prolonged darkness. Mature specimens respond favourably to indirect sunlight and sheltered environments. Flowering occurs after nightfall. Direct exposure to intense sunlight inhibits flowering.
-
-#### 04 · North Ridge Observatory
-
-Summit, exposed to 2 m. A curved metal lip marks a collapsed dome, tracking room, communications equipment and sleeping compartment. Excavate the [child’s flute](#the-childs-flute) among the personal belongings. Let its owner remain a question. A matching mark, drawing or recording on a later fragment could make the answer personal.
-
-Restore the telescope to glimpse part of a vast orbital silhouette before dawn. Use the [evidence gathered across Veyra](#finding-the-next-fragment) at the tracking desk to identify the next fragment and recover its coordinates. Keep the desk usable in daylight. Missing the dawn view should never cost the player a lead.
-
-> **04-A · Tracking assignment**
->
-> Effective immediately, Observatory Three will suspend civilian astronomical observations. Primary tracking equipment has been allocated to the HELIOS installation. Continuous positional verification is required throughout the upcoming activation period.
-
-> **04-B · Technician's notes**
->
-> The installation is visible shortly before dawn under clear conditions. Even knowing its dimensions, I wasn't prepared for how large it would appear through the primary instrument. They really have built another horizon up there.
-
-#### 05 · Geological Survey Station 7
-
-Exposed ridge, 3–8 m into bedrock. Look for rods, markers, cores and a fractured mast. Measurements undermine the official explanation and point to the annex.
-
-> **05-A · Regional elevation verification**
->
-> Day 01 — 842.16 m. Day 04 — 842.18 m. Day 07 — 842.41 m. Day 10 — 842.93 m. Day 14 — 844.00 m. All measurements independently verified. Reference equipment remains within calibration tolerance.
-
-> **05-B · Internal correspondence**
->
-> Elara, we've confirmed the displacement extends well beyond the experimental perimeter. I sent the complete survey yesterday. If your people are still planning to activate the full array on Friday, someone needs to explain to me why the mountain has already started moving.
-
-#### 06 · Meridian Research Annex
-
-Remote mountain, 10–25 m. Coordinates, a broken vent or durable composite reveal observation rooms, workshops and test chambers. Rocks remain suspended inside one chamber. The promise and the ignored warning belong together.
-
-> **06-A · Project introduction**
->
-> The permanent establishment of elevated habitation represents the next significant development in planetary infrastructure. Successful activation will permit entire geological formations to be maintained at controlled atmospheric elevations. The Veyra demonstration will establish the viability of regional-scale deployment.
-
-> **06-B · Dr. Elara Venn**
->
-> The local array is no longer behaving as an isolated system. Compensation requests are propagating through adjacent installations. Every correction produces a secondary correction elsewhere in the network. We have no reliable model for this behaviour at full activation. I formally recommend postponement.
-
-> **06-C · Administrative response**
->
-> Your recommendation has been reviewed. The observed discrepancies remain within the revised operational tolerance. Activation will proceed as scheduled.
-
-#### 07 · Emergency Shelter 04
-
-Below housing, 4–10 m. Luggage, bunks, medical supplies, improvised beds and children's drawings show who survived. Branch to the lower monitoring station or the settlement.
-
-> **07-A · Emergency broadcast**
->
-> Residents of Veyra District are instructed to proceed immediately to their nearest designated shelter. Do not approach exposed geological fractures. All transportation services have been suspended. Remain indoors until further instructions are received.
-
-> **07-B · Lina's recording**
->
-> Mum says the shaking has stopped. We were allowed outside this morning. There are clouds underneath the garden now. I asked Mum how we're supposed to get to school. She said I don't have to go today.
-
-> **07-C · Day 12**
->
-> We have established contact with three additional shelters. Estimated surviving regional population is 2,814. Requests for external assistance remain unanswered. The lower atmosphere continues to obstruct visual confirmation of our position.
-
-#### 08 · The Lower Monitoring Station
-
-An underside window and maintenance platform can be seen in flight. Provide another route using diagrams from above. Sensors and long-range imaging look down into shifting cloud. Distant forms remain ambiguous.
-
-> **08-A · Day 43**
->
-> The clouds cleared beneath us this morning. For the first time since the event, we could see the surface. I had spent the last six weeks trying to convince everyone that the emergency services would eventually reach us. I don't think I will be telling them that again.
-
-> **08-B · Final planetary transmission**
->
-> Source location unresolved. “…remaining population…” “…northern atmospheric systems…” “…unable to maintain…” “…do not attempt descent…” Signal lost.
-
-#### 09 · The Preservation Vault
-
-Stable formation, 15–35 m. Seed banks, failed containers, a few active preservation units, specimen archives, skeletons, a garden and labs. Recover viable varieties and specialized growing instructions. Recognize the child from the shelter as an adult researcher.
-
-> **09-A · Mira Solen**
->
-> We have identified 417 native plant species that are no longer present in the surviving region. Viable genetic material remains available for 163. Whatever happens to us, I would like to believe that someone will see these forests again.
-
-> **09-B · Lina Solen, 27 years later**
->
-> Mother never managed to flower the silver canopy specimens underground. I discovered last winter that they respond to the colour of the light more strongly than its intensity. The first one opened this morning. I wish she could have seen it.
-
-#### 10 · The Underground Settlement
-
-Plateau or mountain, 20–50 m. Connect homes, gardens, classroom, workshop and gathering space with partly collapsed corridors. Allow restoration. Convey decline through empty rooms and ordinary records.
-
-> **10-A · Describe the ocean**
->
-> The ocean was very large and made of water. You couldn't see the other side. There were animals living inside it that were bigger than our entire residential chamber. Grandmother says she saw one when she was little. I think she might be making that part up.
-
-> **10-B · Population register**
->
-> Year 18 — 1,406. Year 31 — 918. Year 47 — 504. Year 62 — 213. Year 84 — 71. Year 97 — 19.
-
-> **10-C · Relocation notice**
->
-> Remaining residents will be transferred to the ATLAS residential wing. Heating and atmospheric circulation within the western district will be discontinued following evacuation. Personal belongings may be recovered at a later date.
-
-#### 11 · Meridian Control Centre
-
-Under the demonstration site, 40–80 m where thickness permits. A damaged operations floor, projection equipment, access corridors and isolation switches preserve the event. Confirm the feedback mechanism and why shutting down HELIOS would endanger every surviving region.
-
-> **11-A · Activation record**
->
-> 06:14:00 HELIOS connection verified · :02 primary array online · :06 regional synchronization · :09 suspension threshold reached · :11 compensation request · :12 14 external arrays responding · :13 206 · :14 1,892 · :15 emergency isolation requested · :16 isolation failed · :17 geological reference lost.
-
-> **11-B · Elara's final research**
->
-> We believed the orbital installation would establish a controlled point of gravitational attraction. Instead, we created a feedback network capable of drawing geological material toward it across the entire planet. Every installation attempting to correct the imbalance increased it. By the time we understood what was happening, the original experiment had been inactive for nearly eleven minutes. The process was continuing without us.
-
-> **11-C · Final warning**
->
-> HELIOS cannot simply be deactivated. The surviving regions are now dependent upon its continued operation. ATLAS must remain functional for as long as there is land above the clouds.
-
-#### 12 · ATLAS
-
-Deep central mass, 40–80+ m. Beyond a buried entrance the lights, ventilation and door respond. Use vertical machinery, distant moving parts, residential rooms, air processing, HELIOS communications, stabilization and operations. In Aren’s room leave a matching painted pot with a dried flower and a handwritten label underneath, *Lina’s garden*. No explanatory notification.
-
-> **12-A · Aren Solen**
->
-> There hasn't been anyone else here for sixteen years. The residential systems continue preparing breakfast for four people every morning. I've tried changing the occupancy settings twice. I've decided I rather like the company.
-
-> **12-B · Last personal entry**
->
-> I planted the last of Grandmother's Moonveil seeds in the eastern cultivation chamber. One of them opened last night. I understand now why she kept drawing them in the margins of her research notes. The archive is complete. Everything I know how to preserve is here.
-
-> **12-C · Final maintenance instruction**
->
-> Regional stabilization is operating within acceptable limits. HELIOS remains responsive. Automated maintenance should continue for the foreseeable future. I have transferred all remaining operational authority to ATLAS. No further manual intervention is anticipated.
-
-The first live regional terminal reads **ATLAS · Autonomous Territorial Life and Atmospheric Stabilization**. VEYRA-07 · Stable · Field variance 0.004% · HELIOS connected · Last operator 3,842 years ago · Registered residents 0 · Active regions 1,247 · Habitation unknown · Unregistered visitor detected. Show the network against an obscured planet. The count measures active systems, leaving survival unresolved.
-
-> Regional botanical archive available.
->
-> Preservation Initiative incomplete.
->
-> Would you like to resume?
-
-Allow refusal, return and free building. Leave the player beside a functioning machine in a world they may choose to tend.
+End the browser trail with recoverable coordinates in the atlas. Keep Veyra playable. In Godot, enable travel to the destination and back, carrying journal entries, instruments and personal discoveries between fragments.
 
 ## Further ideas · Unscheduled
 

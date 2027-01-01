@@ -1,7 +1,8 @@
-import { discoveries, designs, locationOf, nearbyDesign, type Design } from './discoveries'
+import { discoveries, designs, locationOf, nearbyFind, type Design } from './discoveries'
 import { stock } from '../build/furniture/inventory'
 import { thumbnail } from '../build/thumbnails'
-import { tablets, readable } from './tablets'
+import { tablets } from './tablets'
+import { railwayChart } from './railwayChart'
 import { favorites } from './favorites'
 import { shelf } from '../world/island'
 import { habitatName } from '../world/habitats'
@@ -112,7 +113,7 @@ export function navigation(
       button.className = 'mineral'
       button.textContent = label
       button.onclick = () => {
-        if (taken && nearbyDesign(p, book) !== kind) return
+        if (taken && nearbyFind(p, book)?.design !== kind) return
         book.recordDesign(kind, taken)
         if (!taken && learned) {
           refresh()
@@ -129,6 +130,7 @@ export function navigation(
       action('Collect original', true)
       if (!learned) action('Record design', false)
     }
+    if (kind === 'routeMap' && region.formation) card.append(railwayChart(region.formation))
     return card
   }
   function refresh() {
@@ -322,8 +324,13 @@ export function navigation(
         '</strong><p>' +
         note.text +
         '</p>'
+      if ('attachment' in note) {
+        const attachment = document.createElement('small')
+        attachment.textContent = note.attachment
+        card.append(attachment)
+      }
       const lead = region.formation?.traces?.find((t) => t.kind === note.lead)
-      if (lead) {
+      if (lead && note.label) {
         const btn = document.createElement('button')
         btn.className = 'mineral'
         btn.textContent = '↗　Set course · ' + note.label
@@ -369,7 +376,7 @@ export function navigation(
     if (!atlas.hidden) return true
     if (e.code === 'KeyQ' && !aircraft.occupied && !p.airborne && !classes.contains('building')) {
       if (!e.repeat) {
-        const design = nearbyDesign(p, book)
+        const { design, note } = nearbyFind(p, book) ?? {}
         if (design) {
           show(true, design)
           el('notes-tab').click()
@@ -377,7 +384,6 @@ export function navigation(
           cue()
           return true
         }
-        const note = readable(p)
         if (note) {
           book.readTablet(note.id)
           show(true)
@@ -432,13 +438,13 @@ export function navigation(
       }
     }
     const vein = aircraft.occupied || p.airborne ? undefined : book.nearby(p)
-    const note = aircraft.occupied || classes.contains('terraform') ? undefined : readable(p)
-    const design =
+    const { note, design } =
       aircraft.occupied || classes.contains('terraform') || classes.contains('building')
-        ? undefined
-        : nearbyDesign(p, book)
+        ? {}
+        : (nearbyFind(p, book) ?? {})
     sample.hidden = !vein && !note && !design
     if (design) sample.textContent = 'Q　Inspect ' + stock[design].name
+    else if (note?.id === '02-C') sample.textContent = 'Q　Inspect unused tickets　·　02-C'
     else if (note) sample.textContent = 'Q　Read tablet ' + note.id + '　·　' + note.author
     else if (vein) sample.textContent = 'Q　Collect ' + vein.stone
     notice.hidden = expires <= climate.seconds

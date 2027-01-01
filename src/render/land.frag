@@ -1,6 +1,7 @@
 varying vec3 pos;
 varying vec3 N;
 varying float excavation;
+varying float openCut;
 #ifdef SURVEY
 uniform vec4 portalMouths[2];
 #endif
@@ -184,7 +185,7 @@ void main(){
   #ifdef AETHER
   granite=bedrock;
   #endif
-  vec4 sky=daylight(pos,n,depth);
+  vec4 sky=daylight(pos,n,depth*(1.-openCut));
   #ifdef SURVEY
   // Diffuse sky bounce from the two arch openings and cave entrance
   // beyond the range of the local voxel light field.

@@ -90,6 +90,15 @@ export class Structures {
   }
   surface(x: number, z: number, max = Infinity, includeSteps = false) {
     let y = this.sample(x, z, max)
+    // Re-enter walking mode on the exposed platform, above its buried footing.
+    if (includeSteps) {
+      const rail = this.features.get('trace:rail')
+      if (rail && Math.abs(x - rail.x) < 18 && Math.abs(z - rail.z) < 18)
+        for (const b of rail.boxes) {
+          const top = b.y + b.h / 2
+          if (top <= max && covers(b, x, z)) y = Math.max(y, top)
+        }
+    }
     for (const e of this.cells.get(key(Math.floor(x / 16), Math.floor(z / 16))) ?? []) {
       // Return from inspection mode on the tread below the camera. Keep
       // stairs out of the flat surface query used for footings and furniture.

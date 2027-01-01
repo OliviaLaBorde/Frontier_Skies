@@ -1,9 +1,37 @@
 import type { Structures } from '../build/structures.ts'
 import type { Explorer } from '../sim/explorer.ts'
 import type { Journal } from './journal.ts'
-import { withinReach } from './tablets.ts'
+import { tablets, type Tablet } from './tablets.ts'
+import { rayBox } from '../build/bounds.ts'
 
 export const discoveries = {
+  stationClock: {
+    site: 'rail',
+    a: 4.12,
+    y: 2.61,
+    c: -4.46,
+    origin: 'Veyra Transit Station',
+    detail:
+      'The clock has stopped at 06:14. A ring of bright enamel survives where the frame kept out the rain.',
+  },
+  signalLantern: {
+    site: 'rail',
+    a: 6.68,
+    y: 1.36,
+    c: 7.48,
+    origin: 'Veyra Transit Station',
+    detail:
+      'A little brass lamp for checking the line before dawn. Someone has wound a strip of cloth around the carrying handle.',
+  },
+  routeMap: {
+    site: 'rail',
+    a: 6.54,
+    y: 1.37,
+    c: 3.61,
+    origin: 'Veyra Transit Station',
+    detail:
+      'The blue line ran to Eastport on the coast. The lake and the ridge are still here. Most of the stations are gone.',
+  },
   toyEngine: {
     site: 'home',
     a: -2.23,
@@ -41,12 +69,48 @@ export function locationOf(kind: Design, book: Journal, structures: Structures) 
   if (structures.entries.has(originalId(kind))) return 'displayed'
   return book.discoveries.get(kind) ? 'carried' : 'site'
 }
-export function nearbyDesign(p: Explorer, book: Journal) {
-  return designs.find((kind) => {
-    const item = discoveries[kind]
-    return (
-      locationOf(kind, book, p.structures) === 'site' &&
-      withinReach(p, item.site, item.a, item.y + (kind === 'gardenRack' ? 0.36 : 0.21), item.c)
-    )
-  })
+
+// Compare every visible tablet and keepsake together. Looking across the
+// aisle should change Q's target even when both benches are within reach.
+export function nearbyFind(p: Explorer, book: Journal) {
+  const { mine, digSites } = p.structures
+  if (p.airborne || !mine) return
+  const site = digSites.find((s) => Math.abs(p.x - s.x) < s.back + 3 && Math.abs(p.z - s.z) < s.back + 3)
+  if (!site) return
+  type Find = { note?: Tablet; design?: Design }
+  let best: Find | undefined,
+    score = -Infinity
+  const consider = (a: number, y: number, c: number, find: Find) => {
+    const pos = site.world(a, c)
+    const d = { x: pos.x - p.x, y: site.floor + y - p.y, z: pos.z - p.z }
+    const distance = Math.hypot(d.x, d.y, d.z)
+    if (distance > 2.65) return
+    const forward =
+      (Math.sin(p.yaw) * d.x + Math.cos(p.yaw) * d.z) * Math.cos(p.pitch) - d.y * Math.sin(p.pitch)
+    const rank = forward / Math.max(distance, 0.001) - distance * 0.15
+    if (rank <= score) return
+    // Block access through sediment, the ruin and player-built walls.
+    if (p.structures.features.get('trace:' + site.kind)?.boxes.some((b) => rayBox(p, d, b) < 0.99)) return
+    for (const piece of p.structures.near(p.x, p.z, 3))
+      if (piece.boxes.some((b) => rayBox(p, d, b) < 0.99)) return
+    for (let i = 1; i <= 20; i++) {
+      const t = i / 20
+      if (mine.value(p.x + d.x * t, p.y + d.y * t, p.z + d.z * t) < 0) return
+    }
+    best = find
+    score = rank
+  }
+  for (const note of tablets) if (note.site === site.kind) consider(note.a, note.y, note.c, { note })
+  for (const design of designs) {
+    const item = discoveries[design]
+    if (item.site === site.kind && locationOf(design, book, p.structures) === 'site')
+      consider(
+        item.a,
+        item.y +
+          (design === 'routeMap' ? 0.57 : design === 'gardenRack' || design === 'stationClock' ? 0.36 : 0.21),
+        item.c,
+        { design },
+      )
+  }
+  return best
 }
