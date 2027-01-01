@@ -48,12 +48,14 @@ Meridian was the attempt to suspend entire geological regions. HELIOS is the orb
 
 Give each island a local mystery. The explorer first finds pieces of evidence scattered among its homes, workplaces and ruins. Together they reveal where to look for the next planet fragment. On Veyra those clues converge at North Ridge Observatory. Keep exploration free. Players can reach the summit early and return when they understand what the instruments are showing them.
 
-**Proposed first trail for playtesting**
+**First trail in the browser prototype**
 
 1. At the residence, Tomas’s letter points to the railway and Mira’s Moonveil notes point to the institute. Follow either lead first.
 2. At the station, align an old regional map with the lake and ridge. Identify a district beyond the end of the broken line. The map tells us where it used to be.
 3. At the institute, Mira’s correspondence and a damaged observatory chart connect the strange growth to a monitoring request. Recover a reference that identifies which observations to look up. Nera’s contact sheet in the second home independently ties Mira’s observation to North Ridge.
 4. At North Ridge, compare the old district with the tracking record. Restore the instrument, glimpse HELIOS and recover the **current coordinates of the next fragment**. Distinguish the distant orbital installation from the piece of inhabited land being tracked. Save the destination in the atlas so the player can leave and come back.
+
+**Working destination · Eastport.** For the playtest, the coastal terminus and a few streets survived together on a fragment 18.42 km east, 7.16 km south and 326 m above Veyra’s reference point. The station map, departure board and unused tickets each identify the coastal service. The institute chart and Nera’s negatives both carry the number 17. It identifies the ground trace to compare with that old service. The destination gives Tomas’s promise a place on the map. Whether the family ever made it there stays open.
 
 Test whether players can make the connection in either order. Provide alternate evidence for essential facts. Leave optional keepsakes, the flute and Moonveil outside the travel requirements. Avoid a percentage-cleared gate or a requirement to collect every tablet.
 
@@ -118,6 +120,8 @@ Sheltered lakeshore, 1–5 m. Follow broken glazing and drainage channels into s
 Summit, exposed to 2 m. A curved metal lip marks a collapsed dome, tracking room, communications equipment and sleeping compartment. Excavate the [child’s flute](#the-child-who-played-the-flute) among the personal belongings. Let its owner remain a question. A matching mark, drawing or recording on a later fragment could make the answer personal.
 
 Restore the telescope to glimpse part of a vast orbital silhouette before dawn. Use the [evidence gathered across Veyra](#finding-the-next-fragment) at the tracking desk to identify the next fragment and recover its coordinates. Keep the desk usable in daylight. Missing the dawn view should never cost the player a lead.
+
+**Playable sequence.** A brass pin has slipped out of the telescope drive. With it seated, the explorer can see HELIOS through the primary optics in clear weather from 04:45 to 06:00. At other times the instrument shows its last clear exposure from 05:12. The arc extends beyond both sides of the lens. The desk behind the telescope can now separate a moving ground return from the orbital track.
 
 > **04-A · Tracking assignment**
 >

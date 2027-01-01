@@ -1,7 +1,7 @@
 import type { Route } from './mixer'
 import type { Shelter } from '../living/subsurface'
 
-// Keep direct sounds present. Only local impacts feed the two stereo tails.
+// Keep direct sounds present. Local sounds and the flute share two stereo tails.
 // Synthetic impulses use decorrelated early reflections and a diffuse decay.
 export function stone(ctx: AudioContext, destination: AudioNode, noise: AudioBuffer, route: Route) {
   const local = ctx.createGain()
@@ -45,10 +45,17 @@ export function stone(ctx: AudioContext, destination: AudioNode, noise: AudioBuf
     }
     convolver.buffer = impulse
     local.connect(send).connect(convolver).connect(destination)
-    return send.gain
+    return { level: send.gain, convolver }
   }
   const small = response(1.05),
     large = response(3.3)
+  // Give the flute an open-air tail without adding a third convolution.
+  // In shelter the normal local sends gradually take over.
+  const flute = ctx.createGain()
+  const air = ctx.createGain()
+  flute.connect(local)
+  flute.connect(air).connect(large.convolver)
+  air.gain.value = 0.42
   const rumble = ctx.createBufferSource()
   rumble.buffer = noise
   rumble.loop = true
@@ -78,8 +85,9 @@ export function stone(ctx: AudioContext, destination: AudioNode, noise: AudioBuf
     const t = ctx.currentTime
     outside.gain.setTargetAtTime(1 - 0.947 * s, t, 0.11)
     rock.frequency.setTargetAtTime(460 + 19000 * (1 - s) ** 2, t, 0.12)
-    small.setTargetAtTime(0.84 * s * Math.cos((r * Math.PI) / 2), t, 0.12)
-    large.setTargetAtTime(1.05 * s * Math.sin((r * Math.PI) / 2), t, 0.17)
+    air.gain.setTargetAtTime(0.42 * (1 - s), t, 0.14)
+    small.level.setTargetAtTime(0.84 * s * Math.cos((r * Math.PI) / 2), t, 0.12)
+    large.level.setTargetAtTime(1.05 * s * Math.sin((r * Math.PI) / 2), t, 0.17)
     // Slow, overlapping swells around a low fundamental and a more audible
     // upper band. The bed never feeds its own room response.
     const swell = 1 + 0.17 * Math.sin(t * 0.74) + 0.12 * Math.sin(t * 0.31 + 1.1)
@@ -104,5 +112,5 @@ export function stone(ctx: AudioContext, destination: AudioNode, noise: AudioBuf
     osc.start(t)
     osc.stop(t + 0.11)
   }
-  return { outside, local, update, drip }
+  return { outside, local, flute, update, drip }
 }

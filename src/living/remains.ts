@@ -1,3 +1,5 @@
+import { observatory, woodenFlute } from './observatory'
+import { instruments } from './ridge'
 import { designs, discoveries, locationOf, originalId } from './discoveries'
 import type { Journal } from './journal'
 import { furnish } from '../build/furniture/model'
@@ -350,27 +352,7 @@ function remains(t: Trace, h: Float32Array) {
     }
     for (const a of [-3, -1, 1, 3]) for (const c of [-2, 0, 2]) panel(a, -3.16, c, 1.88, 0.07, 0.1, steel)
   } else if (kind === 'observatory') {
-    for (let i = 0; i < 28; i++) {
-      if (i === 8 || i === 9) continue
-      const p = (a: number, r = 1): Point => [
-        6 * r * Math.cos(a),
-        1.8 + r * 4.2 * Math.sin(a),
-        0.8 * Math.cos(a),
-      ]
-      const a = (i * Math.PI) / 28,
-        next = ((i + 1) * Math.PI) / 28
-      tube(p(a), p(next), 0.36, i % 6 === 0 ? rust : chalk)
-      tube(p(a, 0.77), p(next, 0.77), 0.13, steel)
-      tube(p(a), p(i % 2 ? a : next, 0.77), 0.065, enamel)
-      if (i % 4 === 0) tube(p(a), p(a, 0.77), 0.08, brass)
-    }
-    for (const a of [-6, 6]) {
-      const base = Math.min(-3, terrain(a, a / 7) - 1)
-      panel(a, (base + 1.95) / 2, a / 7, 1.64, 1.95 - base, 1.6, steel, true)
-      panel(a, 1.36, a / 7, 1.7, 0.37, 1.7, brass)
-      tube([a, 1.32, a / 7], [a * 0.72, 1.32, a / 7], 0.48, steel)
-    }
-    serviceBox(0, 0, -2)
+    observatory(g, proxy, terrain)
   } else if (kind === 'survey') {
     for (const a of [-3, 0, 3]) {
       const v = terrain(a, 0)
@@ -399,22 +381,43 @@ function remains(t: Trace, h: Float32Array) {
 }
 
 export function installDiscoveries(scene: Scene, structures: Structures, build: Builder, book: Journal) {
-  for (const kind of designs) {
-    const { site, a, y, c } = discoveries[kind]
-    const dig = structures.digSites.find((d) => d.kind === site)
-    if (!dig) continue
-    const g = new Geometry()
-    furnish(g, { ...part(kind, 0, 0, 0), id: originalId(kind) })
-    const mesh = g.mesh('Find · ' + kind, scene, build.materials.solid)
+  function place(
+    dig: ReturnType<typeof digSite>,
+    g: Geometry,
+    name: string,
+    a: number,
+    y: number,
+    c: number,
+    visible: () => boolean,
+  ) {
+    const mesh = g.mesh('Find · ' + name, scene, build.materials.solid)
     const pos = dig.world(a, c),
       ahead = dig.world(0, 1)
     mesh.position.set(pos.x, dig.floor + y, pos.z)
     mesh.rotation.y = Math.atan2(ahead.x - dig.x, ahead.z - dig.z)
     mesh.freezeWorldMatrix()
     build.materials.attach(mesh)
-    const sync = () => mesh.setEnabled(locationOf(kind, book, structures) === 'site')
+    const sync = () => mesh.setEnabled(visible())
     sync()
     scene.onBeforeRenderObservable.add(sync)
+  }
+  const ridge = structures.digSites.find((s) => s.kind === 'observatory')
+  if (ridge) {
+    const { a, y, c } = instruments.flute
+    const g = new Geometry()
+    woodenFlute(g)
+    place(ridge, g, 'Child’s flute', a, y, c, () => !book.ridge.flute)
+    const pin = new Geometry()
+    pin.tube([0, 0, 0], [0, 0, -0.08], 0.045, brass, 0.775, 0.065, 12)
+    place(ridge, pin, 'Drive pin', -2, 1.49, -1.63, () => !!book.ridge.telescope)
+  }
+  for (const kind of designs) {
+    const { site, a, y, c } = discoveries[kind]
+    const dig = structures.digSites.find((d) => d.kind === site)
+    if (!dig) continue
+    const g = new Geometry()
+    furnish(g, { ...part(kind, 0, 0, 0), id: originalId(kind) })
+    place(dig, g, kind, a, y, c, () => locationOf(kind, book, structures) === 'site')
   }
 }
 
@@ -427,7 +430,11 @@ export function installRemains(scene: Scene, region: Region, structures: Structu
     const road = kind === 'road' || kind === 'across'
     const reach = road ? 37 : kind === 'rail' ? 15 : 9
     const site =
-      kind === 'glasshouse' || kind === 'home' || kind === 'studio' || kind === 'rail'
+      kind === 'glasshouse' ||
+      kind === 'home' ||
+      kind === 'studio' ||
+      kind === 'rail' ||
+      kind === 'observatory'
         ? digSite(t, region.heights)
         : undefined
     const { g, boxes } = remains(site ? { ...t, y: site.floor } : t, region.heights)
@@ -477,7 +484,10 @@ export function installRemains(scene: Scene, region: Region, structures: Structu
         if (t.kind === 'rail') return Math.abs(a) < 12 && c > -23 && c < 16
         return (
           Math.abs(a) < 10 &&
-          Math.abs(c) < (t.kind === 'glasshouse' || t.kind === 'home' || t.kind === 'studio' ? 16 : 9)
+          Math.abs(c) <
+            (t.kind === 'glasshouse' || t.kind === 'home' || t.kind === 'studio' || t.kind === 'observatory'
+              ? 16
+              : 9)
         )
       })
     )

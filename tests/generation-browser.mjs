@@ -38,7 +38,8 @@ async function run(gl) {
   const rail = process.argv.includes('--rail')
   const studio = process.argv.includes('--studio')
   const garden = process.argv.includes('--garden')
-  const dig = garden || studio || rail || home || process.argv.includes('--dig')
+  const ridge = process.argv.includes('--ridge')
+  const dig = ridge || garden || studio || rail || home || process.argv.includes('--dig')
   const journal = process.argv.includes('--journal')
   const veyra = journal || traces || dig || process.argv.includes('--veyra')
   const world = veyra ? 'aether-v3' : 'aether-v2'
@@ -156,10 +157,10 @@ async function run(gl) {
             kind,
           }
         },
-        studio ? 'studio' : rail ? 'rail' : home ? 'home' : 'glasshouse',
+        ridge ? 'observatory' : studio ? 'studio' : rail ? 'rail' : home ? 'home' : 'glasshouse',
       )
       const { x, y, z, dx, dz, floor } = site
-      const sitePrefix = studio ? 'studio-' : rail ? 'rail-' : home ? 'home-' : 'dig-'
+      const sitePrefix = ridge ? 'ridge-' : studio ? 'studio-' : rail ? 'rail-' : home ? 'home-' : 'dig-'
       const view = (a, b, c, turn, tilt) =>
         pose(x + a * dz + c * dx, floor + b, z - a * dx + c * dz, Math.atan2(dx, dz) + turn, tilt)
       const ready = () => page.waitForFunction(() => !window.sim.patches.busy)
@@ -174,13 +175,15 @@ async function run(gl) {
         }
         await key('p')
       }
-      const angle = studio
-        ? ['', -6.1, 12.5, -16, 0.31, 0.55]
-        : rail
-          ? ['', -11, 16, -24, 0.47, 0.54]
-          : home
-            ? ['', -7.3, 12, -15.6, 0.42, 0.54]
-            : ['', -5.5, 9.3, -13.8, 0.43, 0.45]
+      const angle = ridge
+        ? ['', -7.3, 11.6, -15.3, 0.44, 0.52]
+        : studio
+          ? ['', -6.1, 12.5, -16, 0.31, 0.55]
+          : rail
+            ? ['', -11, 16, -24, 0.47, 0.54]
+            : home
+              ? ['', -7.3, 12, -15.6, 0.42, 0.54]
+              : ['', -5.5, 9.3, -13.8, 0.43, 0.45]
       await reveal('found', [
         angle,
         studio
@@ -232,6 +235,121 @@ async function run(gl) {
         )
       }
       const rows = (aa, cc) => cc.flatMap((c) => aa.map((a) => [a, c]))
+      if (ridge) {
+        console.log('ridge', site)
+        await clear(2, rows([-5, -3, -1, 1], [-4, -2, 0]))
+        await reveal('lip', [angle])
+        await clear(6, rows([-5, -3, -1, 1, 3, 5], [-6, -4, -2, 0, 2]))
+        await clear(4, rows([-2, 3.5], [-12, -10, -8, -6]))
+        await reveal('open', [
+          angle,
+          ['-pier', -3.4, 2.1, -5.5, 0.27, -0.07],
+          ['-desk', -2.89, 1.74, 1.91, 0.2, 0.12],
+          ['-case', 3.41, 1.63, -2.5, 0.82, 0.47],
+          ['-bunk', 2.5, 1.74, 0.09, 0.56, 0.24],
+        ])
+        await key('t')
+        const point = async (a, c, turn, tilt, expect) => {
+          await view(a, 1.74, c, turn, tilt)
+          await key('f')
+          await frame()
+          const prompt = page.locator('#specimen')
+          console.log(expect, await prompt.textContent())
+          assert.ok((await prompt.isVisible()) && (await prompt.textContent()).includes(expect))
+          await key('q')
+          await page.waitForSelector('body.mapping', { state: 'attached' })
+        }
+        const leave = async () => {
+          await key('Escape')
+          await lock()
+          await key('f')
+        }
+        const panel = page.locator('#north-ridge')
+        // Walk the cut into the sleeping wing and back before inspecting artifacts.
+        await view(3.45, 8, -12.5, 0, 0.01)
+        await key('f')
+        const walkTo = async (keyName, to) => {
+          await page.keyboard.down(keyName)
+          try {
+            await page.waitForFunction(
+              ({ site, to }) => {
+                const p = window.sim.player
+                const c = (p.x - site.x) * site.dx + (p.z - site.z) * site.dz
+                return to > 0 ? c > to : c < to
+              },
+              { site, to },
+            )
+          } finally {
+            await page.keyboard.up(keyName)
+          }
+        }
+        await walkTo('w', 0.4)
+        await walkTo('s', -11)
+        await key('k')
+        assert.equal(await page.isVisible('#flute'), false)
+        await key('f')
+        await point(-1.55, 3.01, 0, 0.24, 'tracking desk')
+        await photos('ridge-early')
+        assert.ok(!(await panel.textContent()).includes('Eastport'))
+        await leave()
+        for (const [a, id] of [
+          [-4.49, '04-A'],
+          [4.67, '04-B'],
+        ]) {
+          await point(a, 3.17, 0, 0.48, id)
+          await page.locator('#records [data-tablet="' + id + '"]').waitFor()
+          await leave()
+        }
+        await point(-2, -3.06, 0, 0, 'telescope')
+        await panel.getByText('Reseat the pin').click()
+        await photos('ridge-helios')
+        assert.match(await panel.textContent(), /Last clear exposure/)
+        await leave()
+        await hour(5.2)
+        await point(-2, -3.06, 0, 0, 'telescope')
+        assert.match(await panel.textContent(), /Live/)
+        await leave()
+        await hour(10.6)
+        await page.evaluate(() => {
+          const { book } = window.sim
+          book.readTablet('PV-B')
+          book.readTablet('02-C')
+        })
+        await point(-1.55, 3.01, 0, 0.24, 'tracking desk')
+        await panel.getByText('Match the coast line', { exact: false }).click()
+        await photos('ridge-destination')
+        assert.ok(await page.evaluate(() => window.sim.book.ridge.eastport && !window.sim.book.ridge.flute))
+        await leave()
+        await point(3.45, -2.48, 0.92, 0.47, 'wooden flute')
+        await photos('ridge-keepsake')
+        await panel.getByText('Play flute').click()
+        await page.waitForSelector('#flute:visible')
+        await key('Escape')
+        await lock()
+        await key('k')
+        await page.waitForSelector('#flute:visible')
+        await key('Escape')
+        await lock()
+        await wait(500)
+        await enter(url)
+        assert.deepEqual(await page.evaluate(() => window.sim.book.ridge), {
+          telescope: true,
+          flute: true,
+          eastport: true,
+        })
+        await key('u')
+        await page.click('#notes-tab')
+        await page.waitForSelector('#records [data-ridge=eastport]')
+        await page.click('.fj-toggle')
+        await page.getByRole('button', { name: 'Collection', exact: true }).click()
+        await page.locator('.fj-list button').filter({ hasText: 'Child’s flute' }).click()
+        await photos('ridge-journal')
+        await page.locator('.fj-reader [data-ridge=flute] button').click()
+        await page.waitForSelector('#flute:visible')
+        assert.deepEqual(errors, [])
+        console.log('North Ridge passed')
+        return
+      }
       if (studio) {
         await clear(2, rows([-5, -3, -1], [-6, -4, -2]))
         await reveal('shallow', [angle, ['-near', -5.7, 6.3, -10, 0.45, 0.49]])
@@ -545,7 +663,7 @@ async function run(gl) {
       const low = await top()
       await enter(url + '&hour=10.6')
       await ready()
-      assert.equal(await page.evaluate(() => window.sim.player.structures.digSites.length), 4)
+      assert.equal(await page.evaluate(() => window.sim.player.structures.digSites.length), 5)
       if (garden) assert.ok(await page.evaluate(() => window.sim.book.moonveil.flowered))
       const records = studio
         ? ['PV-A', 'PV-B']
@@ -638,7 +756,7 @@ async function run(gl) {
     await photos('atlas')
     if (veyra) {
       assert.equal(plan.traces.length, 15)
-      for (const kind of ['home', 'rail', 'glasshouse', 'road', 'studio']) {
+      for (const kind of ['home', 'rail', 'glasshouse', 'road', 'studio', 'observatory']) {
         await page.click('[data-trace="' + kind + '"]')
         const spot = plan.traces.find((t) => t.kind === kind)
         const pin = await page.evaluate(() => window.sim.book.pin)

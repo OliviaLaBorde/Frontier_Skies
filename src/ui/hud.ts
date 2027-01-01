@@ -8,7 +8,8 @@ import { cameraClear } from '../sim/freeCamera'
 import { motionPanel } from './motion'
 import { controls } from '../sim/input'
 import { ASSISTS, type Aircraft, type Assist } from '../flight/aircraft'
-import type { SoundMixer } from '../audio/mixer'
+import type { sound } from '../audio/sound'
+import { flutePanel } from './flute'
 import { soundPanel } from './mixer'
 import type { FrameProfile } from '../render/profile'
 import { performancePanel } from './performance'
@@ -27,7 +28,7 @@ export function hud(
   climate: Climate,
   atlas: ReturnType<typeof navigation>,
   earthworks: ReturnType<typeof terraform>,
-  desk: SoundMixer,
+  audio: ReturnType<typeof sound>,
   profile: FrameProfile,
 ) {
   const closeMotion = motionPanel(player.motion)
@@ -142,6 +143,7 @@ export function hud(
     time()
   }
   function show(open: boolean) {
+    if (open) flute.close()
     if (open && document.pointerLockElement) document.exitPointerLock()
     if (!open) {
       graphics.close()
@@ -151,7 +153,7 @@ export function hud(
     input.clear()
   }
   let returnToGame = false
-  const mixer = soundPanel(desk, diag, toggleDiagnostics)
+  const mixer = soundPanel(audio.desk, diag, toggleDiagnostics)
   const panel = performancePanel(diag, profile, graphics.describe)
   function toggleDiagnostics() {
     diag.hidden = !diag.hidden
@@ -162,6 +164,7 @@ export function hud(
       if (returnToGame) document.exitPointerLock()
     } else if (
       returnToGame &&
+      !flute.open &&
       !document.pointerLockElement &&
       !build.paused &&
       !atlas.paused &&
@@ -268,11 +271,33 @@ export function hud(
     player,
     aircraft,
     action,
-    (e) => build.seatKey(e) || earthworks.key(e) || atlas.key(e) || build.key(e),
+    (e) => {
+      if (flute.open) return flute.key(e)
+      if (e.code === 'KeyK' && !e.ctrlKey && !e.altKey && !e.metaKey && canPlay()) {
+        if (!e.repeat) flute.show()
+        return true
+      }
+      return build.seatKey(e) || earthworks.key(e) || atlas.key(e) || build.key(e)
+    },
     (time) => profile.input(time),
   )
+  const flute = flutePanel(audio, input.clear, input.capture, toggleDiagnostics)
+  const fluteHint = element('#flute-hint')
+  function canPlay() {
+    return (
+      atlas.hasFlute &&
+      !aircraft.occupied &&
+      !player.airborne &&
+      !player.swimming &&
+      !build.seat &&
+      !build.paused &&
+      !earthworks.paused &&
+      !atlas.paused &&
+      !body.matches('.settings,.building,.terraform,.tuning')
+    )
+  }
   earthworks.bind(input)
-  atlas.bind(input)
+  atlas.bind(input, () => flute.show(true))
   build.bind(input)
   element('#menu').onclick = () => show(true)
   element('#close').onclick = () => show(false)
@@ -294,6 +319,18 @@ export function hud(
     tape.style.transform = 'translateX(' + -angle * 3.8 + 'px)'
     flight()
     mixer.update()
+    const playable = canPlay()
+    if (flute.open && !playable) flute.close()
+    if (fluteHint.hidden === playable) fluteHint.hidden = !playable
+    audio.activity(
+      flute.open
+        ? 'flute'
+        : body.classList.contains('building')
+          ? 'build'
+          : body.classList.contains('terraform')
+            ? 'terrain'
+            : undefined,
+    )
     const indicator = element('#lamp')
     indicator.hidden = !lamp && (!underCover || aircraft.occupied)
     if (lamp) {

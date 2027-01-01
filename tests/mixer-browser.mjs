@@ -14,7 +14,7 @@ const vite = await createServer({
         if (id.endsWith('/src/main.ts'))
           return source.replace(
             'engine.runRenderLoop(frame)',
-            'window.sim={player,aircraft,engine,climate,ui,audio};engine.runRenderLoop(frame)',
+            'window.sim={player,aircraft,engine,climate,ui,audio,book};engine.runRenderLoop(frame)',
           )
       },
     },
@@ -112,6 +112,176 @@ async function run(gl) {
       console.log(label, db)
       return db
     }
+    if (process.argv.includes('--flute')) {
+      await enter(url.replace('world=aether&', 'world=aether-v3&type=veyra&'))
+      await key('f')
+      await hour(18.75)
+      await pose(-368, 25, 80, 0.97, 0.02)
+      await key('k')
+      assert.equal(await page.isVisible('#flute'), false)
+      await key('f')
+      await wait(900)
+      await page.evaluate(() => window.sim.book.recoverAtRidge('flute'))
+      await key('k')
+      await page.waitForSelector('#flute:visible')
+      await page.waitForFunction(() => !document.pointerLockElement)
+      const lit = () => page.locator('.flute-keys [aria-pressed=true] span').allTextContents()
+      await page.keyboard.down('a')
+      await page.keyboard.down('f')
+      await page.keyboard.down('f')
+      await photos('flute')
+      assert.deepEqual(await lit(), ['F5'])
+      await page.keyboard.up('f')
+      assert.deepEqual(await lit(), ['C5'])
+      await page.keyboard.up('a')
+      for (const k of 'sghjkuetb8w') await key(k)
+      assert.deepEqual(await lit(), [])
+      assert.equal(
+        await page.evaluate(
+          () =>
+            window.sim.player.airborne ||
+            window.sim.ui.paused ||
+            document.body.matches('.building,.terraform'),
+        ),
+        false,
+      )
+      await page.click('#flute-sound')
+      await page.fill('#flute-air', '0')
+      await key('F3')
+      await solo('flute')
+      await page.keyboard.down('h')
+      await photos('instrument')
+      const tone = await page.evaluate(() => {
+        const node = window.sim.audio.desk.master
+        const tap = node.context.createAnalyser()
+        tap.fftSize = 8192
+        node.connect(tap)
+        return new Promise((resolve) =>
+          setTimeout(() => {
+            const bins = new Float32Array(tap.frequencyBinCount)
+            tap.getFloatFrequencyData(bins)
+            node.disconnect(tap)
+            const peak = Math.max(...bins)
+            resolve({ hz: (bins.indexOf(peak) * node.context.sampleRate) / tap.fftSize, peak })
+          }, 350),
+        )
+      })
+      console.log('A5', tone)
+      assert.ok(Math.abs(tone.hz - 880) < 5 && tone.peak > -60)
+      await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+      await page.keyboard.up('h')
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      assert.deepEqual(await lit(), [])
+      const tail = await rms('flute reverb')
+      assert.ok(tail > -90 && tail < -32)
+      await wait(3100)
+      assert.ok((await rms('released')) < -90)
+      // A single impulse makes the dry path and each stereo tap measurable.
+      const taps = await page.evaluate(async () => {
+        const { podDelay } = await import('/src/audio/pods.ts')
+        const ctx = new OfflineAudioContext(2, 48000 * 3, 48000)
+        const src = ctx.createBufferSource()
+        src.buffer = ctx.createBuffer(1, 1, 48000)
+        src.buffer.getChannelData(0)[0] = 1
+        src.connect(podDelay(ctx, ctx.destination))
+        src.start()
+        const rendered = await ctx.startRendering()
+        return [0, 1, 2, 3, 4].map((beat) =>
+          [0, 1].map((ch) => {
+            const frame = Math.round((beat * 60 * 48000) / 85)
+            return rendered
+              .getChannelData(ch)
+              .slice(frame, frame + 960)
+              .reduce((a, n) => a + n * n, 0)
+          }),
+        )
+      })
+      const energy = taps.map(([l, r]) => l + r)
+      assert.ok(
+        energy[0] > energy[1] &&
+          energy[1] > energy[2] &&
+          energy[2] > energy[3] &&
+          energy[3] > 0 &&
+          energy[4] === 0,
+      )
+      assert.ok(taps[1][0] > taps[1][1] && taps[2][0] < taps[2][1])
+      await page.click('#mix-clear')
+      if (process.argv.includes('--capture')) {
+        await page.fill('#flute-air', '45')
+        await solo('pods')
+        await solo('flute', true)
+        await key('Escape')
+        await wait(1200)
+        const take = page.waitForEvent('download', { timeout: 20000 })
+        await page.click('#mix-record')
+        await wait(2200)
+        await key('k')
+        await wait(1500)
+        await page.keyboard.down('f')
+        await wait(2100)
+        await page.keyboard.up('f')
+        await wait(2100)
+        await key('Escape')
+        await (await take).saveAs(prefix + 'marsh-duet.wav')
+        await page.click('#mix-clear')
+        await key('F3')
+        await page.click('#play')
+        await lock()
+        await key('k')
+      } else await key('F3')
+      await page.waitForFunction(() => !document.pointerLockElement)
+      // Local PCM noise fixture. The player should keep running after closing the strip.
+      const wav = Buffer.alloc(44 + 8000 * 12, 128)
+      wav.write('RIFF')
+      wav.writeUInt32LE(wav.length - 8, 4)
+      wav.write('WAVEfmt ', 8)
+      wav.writeUInt32LE(16, 16)
+      wav.writeUInt16LE(1, 20)
+      wav.writeUInt16LE(1, 22)
+      wav.writeUInt32LE(8000, 24)
+      wav.writeUInt32LE(8000, 28)
+      wav.writeUInt16LE(1, 32)
+      wav.writeUInt16LE(8, 34)
+      wav.write('data', 36)
+      wav.writeUInt32LE(wav.length - 44, 40)
+      for (let i = 44; i < wav.length; i++) wav[i] += Math.floor(Math.random() * 24) - 12
+      await page.setInputFiles('#flute-file', { name: 'test.wav', mimeType: 'audio/wav', buffer: wav })
+      await page.waitForFunction(() => window.sim.audio.recording.currentTime > 0)
+      await page.selectOption('#flute-repeat', 'loop')
+      await key('F3')
+      await solo('music')
+      assert.ok((await rms('recording')) > -80)
+      await mute('music')
+      assert.ok((await rms('recording muted')) < -95)
+      await page.click('#mix-clear')
+      await key('F3')
+      await page.keyboard.down('k')
+      assert.deepEqual(await lit(), ['C6'])
+      await key('Escape')
+      await page.keyboard.up('k')
+      assert.equal(await page.isVisible('#flute'), false)
+      await lock()
+      assert.ok(
+        await page.evaluate(() => window.sim.audio.recording.loop && !window.sim.audio.recording.paused),
+      )
+      await key('k')
+      await page.click('#flute-toggle')
+      assert.ok(await page.evaluate(() => window.sim.audio.recording.paused))
+      const finger = page.locator('.flute-keys button').nth(2)
+      await finger.hover()
+      await page.mouse.down()
+      assert.deepEqual(await lit(), ['E5'])
+      await page.mouse.up()
+      await frame()
+      assert.deepEqual(await lit(), [])
+      await page.click('#flute-close')
+      await lock()
+      await key('f')
+      assert.ok(await page.evaluate(() => window.sim.player.airborne))
+      assert.deepEqual(errors, [])
+      console.log('flute passed')
+      return
+    }
     await enter()
     await key('f')
     await hour(6.45)
@@ -119,7 +289,7 @@ async function run(gl) {
     await key('F3')
     await page.waitForSelector('#mixer:visible')
     await page.waitForFunction(() => !document.pointerLockElement)
-    assert.equal(await page.locator('.mix-row').count(), 18)
+    assert.equal(await page.locator('.mix-row').count(), 20)
     const checkDefaults = async () => {
       assert.deepEqual(
         await page.evaluate(() =>

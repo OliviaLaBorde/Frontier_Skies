@@ -120,13 +120,15 @@ On this seed, turn north from launch and follow the low pass to the lake. Look n
 
 [Explore the ruins on GitHub Pages](https://olivialaborde.github.io/Frontier_Skies/?world=aether-v3&type=veyra&seed=71403&hour=9.7&weather=Clear). Press **U** and scroll down in **Field notes** to **Surface traces**. Choose **Severed road** and press **U** to follow the course. Stand between the yellow lines and look across the gap. Where else can you find the mark on the building?
 
-Four sites support excavation. Choose **Paired drains** for the [Gardener’s Residence](screenshots/residence/README.md), **Two rails** for [Veyra Transit Station](screenshots/station/README.md), **Copper swallow** for the [photographer’s house](screenshots/photographer/README.md) or **Broken frames** for the [greenhouse](screenshots/greenhouse/README.md). Press **8** and aim at the soil to switch to **Hand dig**. Click to clear one layer or hold and sweep. Work downhill to clear an entrance slope. **Ctrl Z** undoes a stroke and **T** puts the tool away.
+Five sites support excavation. Choose **Paired drains** for the [Gardener’s Residence](screenshots/residence/README.md), **Two rails** for [Veyra Transit Station](screenshots/station/README.md), **Copper swallow** for the [photographer’s house](screenshots/photographer/README.md), **Split arch** for [North Ridge Observatory](screenshots/north-ridge/README.md) or **Broken frames** for the [greenhouse](screenshots/greenhouse/README.md). Press **8** and aim at the soil to switch to **Hand dig**. Click to clear one layer or hold and sweep. Work downhill to clear an entrance slope. **Ctrl Z** undoes a stroke and **T** puts the tool away.
 
-On seed 71403, approach the house from the south and the greenhouse from the east. Look for two gold-edged tablets on the writing desks at home and three among the pots on the greenhouse benches. Put tools away with **T**, walk up to an exposed tablet and press **Q**. Turn toward the other bench to change the prompt. Revisit records in **U → Field notes**. Some include a course button. Following the lead from the greenhouse takes you to the surface remains at North Ridge.
+On seed 71403, approach the house from the south and the greenhouse from the east. Look for two gold-edged tablets on the writing desks at home and three among the pots on the greenhouse benches. Put tools away with **T**, walk up to an exposed tablet and press **Q**. Turn toward the other bench to change the prompt. Revisit records in **U → Field notes**. Some include a course button. Following the lead from the greenhouse takes you to the buried observatory at North Ridge.
 
 **Veyra Transit Station.** Follow **Two rails** directly or use the course in 01-A at the house. On seed 71403, start about 17 m north of the marker and face south. Look for two sleepers in the grass. Follow the rails down, clearing a walking slope on the right toward the Veyra sign. You can reach the ticket machines and walk through the waiting room to the maintenance desk while the other track is still buried. Use **L** for light. Try **Q** at the left machine, then look closely at the papers in the office.
 
 **The photographer’s house.** On seed 71403, approach **Copper swallow** from the east, facing west. Start just in front of the weather vane and follow the coloured tiles when you reach them. Both wings have their own entrances. You can leave the roofs buried. Read the letter and examine the prints with **Q**. You can revisit both in **U → Field notes**.
+
+**North Ridge Observatory.** Follow the lead on 03-B or PV-B, or select **U → Field notes → Split arch**. On seed 71403, approach from the south and face north. Clear the downhill side of the arch first. Look for a separate entrance to the right. Press **Q** on foot to investigate the instruments and personal belongings. Bring your torch. The tracking desk works at any hour. Your existing Veyra saves carry forward.
 
 **Collectible decorations.** With tools put away, walk up to an exposed object and press **Q**. Choose **Record design** to leave it there or **Collect original** to take it with you. Either choice unlocks **B → Tab → Discoveries** in this world. Your first placement uses the original if you’re carrying it. Further placements and blueprint copies are replicas. Remove a displayed original to carry it again, then use **U → Field notes → Return to site** to put it back. Your design stays unlocked.
 
@@ -207,6 +209,20 @@ Try [dawn on Aether Rift](http://127.0.0.1:5173/?world=aether&seed=71403&hour=6.
 3. **R** returns you to the apron. **E** boards the aircraft. Use **Space** to lift just a few metres and **V** to compare the cockpit and chase views. Try [a low hover over water](screenshots/stage49f/spray.jpg). Cross the rim and descend in open sky to hear the lower resonance below the island. Wind gusts affect lateral drift according to flight assistance. Updrafts move the particles and leave altitude under pilot control.
 
 For a quick free-camera tour press **F**, use **WASD**, **E / Q** and **Shift**, then check coordinates with **F3**. Try X −417, Y 6, Z −324 looking west for the shore, or X −490, Y 9, Z −366 looking north and up for the canopy. The Air line counts the new visible mote and mist candidates and reports windward lift or roof cover. **P** hides the interface.
+
+### Play the flute
+
+On Veyra, recover the [child’s flute](screenshots/music/flute.jpg) at North Ridge. Play it immediately, or return to **U → Journal → Collection → Child’s flute**. On foot with your tools put away, press **K** to take it out anywhere. Worlds without an observatory keep the listening preview.
+
+| Key | A | S | D | F | G | H | J | K |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Note | C5 | D5 | E5 | F5 | G5 | A5 | B5 | C6 |
+
+Hold a key or press a note on screen. Overlap two notes to change pitch in one breath. Release the newer one to return to the held note. **Esc** puts the flute away. In Luminous Marsh the pods keep a quiet pattern going. Taking out the flute brings them forward, with more frequent strikes and a stereo delay. Hold a note to hear them continue alongside the flute’s reverb. Put the flute away to hear the echoes fade back into the marsh. Gusts vary the force and brightness of the pods while the notes stay in C major, sharing the pitches of F Lydian.
+
+Open [Sound check](screenshots/music/sound-check.jpg) to adjust the air in the flute. **Open audio…** plays a recording from this device. Choose **Once**, **Loop** or **Rest 30–90 s** between plays. Music continues when you put the flute away. Reopen the strip to pause it. The file stays local and is forgotten on reload. The music channel starts silent.
+
+In **F3**, solo **Child’s flute** and Shift-click **S** on **Seed pods** or **Music** to combine them. Try a ten-second WAV take. Anything you play through Music is included in the recording unless muted.
 
 ### Isolate a sound with F3
 
@@ -665,6 +681,7 @@ Speed is horizontal km/h. Radar altitude (AGL) measures skid clearance over terr
 | E on foot | Use the object in view, or board the aircraft nearby |
 | Q on foot | Collect a nearby sample outside build mode |
 | N · L | Switch day / night · toggle torch or aircraft light |
+| K on foot | [Play the flute](#play-the-flute) · A through K for notes · Esc to put away |
 | F3 · P | Toggle diagnostics and the sound mixer · toggle normal HUD |
 
 **H** pauses simulation and exposes sound level, flight assistance, time, weather and graphics presets. Choose **Explore** to recapture the mouse. Leaving the ±2,048 m bounds resets the explorer. Free camera is available on foot. Each **F** session starts with collision on. **O** allows inspection through rock or walls and shows *No clip* on the HUD. Leaving free camera or resetting clears this override. The temporary bore study uses unrestricted movement inside its separate preview mesh. Reloading starts a new session.
@@ -702,10 +719,12 @@ npm.cmd run smoke:facilities
 npm.cmd run smoke:island
 npm.cmd run smoke:geology
 npm.cmd run smoke:mixer
+npm.cmd run smoke:mixer -- --flute
 npm.cmd run smoke:immersion
 npm.cmd run smoke:worlds
 npm.cmd run smoke:worlds -- recovery
 npm.cmd run smoke:generation
+npm.cmd run smoke:generation -- --ridge
 npm.cmd run smoke:habitats
 npm.cmd run bench:dense
 ```

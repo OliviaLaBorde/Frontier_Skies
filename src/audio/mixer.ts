@@ -16,13 +16,15 @@ export const groups = [
     ],
   ],
   [
-    'Weather & places',
+    'Weather, places & music',
     [
       ['rain', 'Rain hiss'],
       ['drops', 'Raindrops'],
       ['sites', 'Landmarks'],
       ['cave', 'Cave rumble'],
       ['drips', 'Cave drips'],
+      ['flute', 'Child’s flute'],
+      ['music', 'Music'],
     ],
   ],
   [

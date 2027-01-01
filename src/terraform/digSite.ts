@@ -11,7 +11,8 @@ export function digSite(t: Trace, h: Float32Array) {
   const home = kind === 'home'
   const rail = kind === 'rail'
   const studio = kind === 'studio'
-  const width = rail ? 8.5 : studio ? 6.2 : home ? 5.5 : 4
+  const ridge = kind === 'observatory'
+  const width = ridge ? 6 : rail ? 8.5 : studio ? 6.2 : home ? 5.5 : 4
   const front = rail ? 10.5 : 5.6
   const back = rail ? 12 : 6
   const approach = rail ? 22 : 14
@@ -22,10 +23,10 @@ export function digSite(t: Trace, h: Float32Array) {
     c: (u - x) * dx + (v - z) * dz,
   })
   const surface = (a: number, c: number) => ground(h, x + a * dz + c * dx, z - a * dx + c * dz)
-  let floor = t.y - (rail ? 3.95 : studio ? 4.1 : home ? 4.45 : 4.75)
+  let floor = t.y - (ridge ? 3.78 : rail ? 3.95 : studio ? 4.1 : home ? 4.45 : 4.75)
   for (let a = -width; a <= width; a++)
     for (let c = rail ? -4 : -5; c <= (rail ? 9 : 5); c++)
-      floor = Math.min(floor, surface(a, c) - (rail ? 3.66 : 3.8))
+      floor = Math.min(floor, surface(a, c) - (ridge ? 3.53 : rail ? 3.66 : 3.8))
   const contains = (p: Target) => {
     const { a, c } = local(p.x, p.z)
     return Math.abs(a) <= margin + 1 && c >= -approach && c <= back + 2 && p.y >= floor - (rail ? 1.9 : 0.6)
@@ -65,6 +66,13 @@ export function pocket(h: Float32Array, site: DigSite) {
         8.86 - c,
         c + 2.5 - 0.39 * y + 0.24 * (a - 4) + slip * 0.45,
       )
+      return Math.round(clamp(127.5 * (1 + d), 0, 255))
+    }
+    if (site.kind === 'observatory') {
+      // The dome filled with earth. An unbroken rear roof protects the tracking
+      // consoles, with a drift through the separate entrance to the bunk.
+      const bank = (a > 1.6 ? -0.74 : 1.77) + 0.26 * y + 0.23 * slip
+      const d = Math.min(y + 0.12, 3.04 - y, 5.72 - Math.abs(a), 5.56 - c, c - bank)
       return Math.round(clamp(127.5 * (1 + d), 0, 255))
     }
     if (site.kind === 'studio') {

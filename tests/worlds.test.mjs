@@ -13,6 +13,17 @@ import { part } from '../src/build/parts.ts'
 import { address as terrainKey } from '../src/terraform/field.ts'
 import { featureId, pageBytes } from '../src/terraform/landscape.ts'
 
+test('North Ridge records and the saved destination survive export without granting a flute', async () => {
+  const a = sample()
+  const b = a.changes.book
+  b.tablets = ['04-A', '04-B', '02-C', 'PV-B']
+  b.ridge = { telescope: true, eastport: true }
+  assert.deepEqual(await importFile(exportFile(a)), a)
+  for (const bad of [{ eastport: true }, { flute: 'yes' }, { alien: true }, null]) {
+    b.ridge = bad
+    assert.throws(() => validate(a))
+  }
+})
 test('portable Moonveil progress survives packing and rejects malformed or impossible growth', async () => {
   const a = sample()
   const b = a.changes.book

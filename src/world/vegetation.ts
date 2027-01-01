@@ -491,6 +491,7 @@ export function vegetation(
                 (Math.abs(a - 7.4 * side) < 3.6 && c >= -11 && c <= 2)
               )
             }
+            if (t.kind === 'observatory') return Math.abs(a + 2) < 3.8 && Math.abs(c + 1) < 2.5
             if (t.kind === 'studio') return Math.abs(a + 2.04) < 1.15 && Math.abs(c + 4) < 0.79
             if (t.kind === 'rail')
               return (

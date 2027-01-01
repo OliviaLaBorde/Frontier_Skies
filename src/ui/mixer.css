@@ -162,7 +162,7 @@ body.building.mixing #diagnostics {
   letter-spacing: 1px;
 }
 .mix-row {
-  height: clamp(26px, calc((100dvh - 415px) / 18), 34px);
+  height: clamp(23px, calc((100dvh - 415px) / 20), 34px);
   display: grid;
   grid-template-columns: 128px 25px 25px minmax(65px, 1fr) 41px;
   gap: 6px;

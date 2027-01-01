@@ -4,32 +4,14 @@ import type { LocalAir } from '../living/air'
 import type { Climate } from '../living/climate'
 import { clamp, random } from '../world/noise'
 
-// Damped clusters of hollow impacts, overlapping leaf grains and water.
+import { PodClock, podDelay, strike, type Activity } from './pods'
+
+// Overlapping leaf grains and water.
 function textures(ctx: AudioContext, seed: number) {
   const rng = random(seed ^ 32295)
   const rate = ctx.sampleRate
-  const pods = ctx.createBuffer(1, rate * 19, rate)
   const foliage = ctx.createBuffer(1, rate * 7, rate)
-  const taps = pods.getChannelData(0),
-    leaves = foliage.getChannelData(0)
-  for (let t = 0.4; t < 18; t += 1.1 + rng() * 2.6) {
-    const n = 1 + Math.floor(4 * rng())
-    const pitch = 330 + 350 * rng()
-    let at = t
-    for (let i = 0; i < n; i++) {
-      const start = Math.floor(at * rate),
-        decay = 16 + 21 * rng(),
-        freq = pitch * (0.86 + 0.33 * rng())
-      const power = (0.28 + 0.41 * rng()) / (1 + 0.36 * i)
-      for (let j = 0; j < rate * 0.42; j++) {
-        const s = j / rate,
-          phase = 6.283 * freq * (s + 0.002 * (1 - Math.exp(-s * 36)))
-        const shell = Math.sin(phase) + 0.38 * Math.sin(phase * 2.71) * Math.exp(-s * 45)
-        taps[(start + j) % taps.length] += power * shell * Math.exp(-s * decay) * Math.min(1, s * 750)
-      }
-      at += 0.056 + 0.178 * rng()
-    }
-  }
+  const leaves = foliage.getChannelData(0)
   for (let i = 0; i < 1600; i++) {
     const start = Math.floor(rng() * leaves.length),
       span = rate * (0.04 + 0.125 * rng()),
@@ -67,10 +49,10 @@ function textures(ctx: AudioContext, seed: number) {
       lap[(start + j) % lap.length] += level * prior * 4.5 * Math.sin(Math.PI * u) * (1 - u) ** 2
     }
   }
-  return { pods, foliage, water }
+  return { foliage, water }
 }
 
-// Six persistent, decorrelated mono sources. A view-space pan and smoothed
+// Five persistent, decorrelated mono sources. A view-space pan and smoothed
 // gain per source avoid spawning Web Audio nodes as scatter cells stream.
 export function habitatAudio(
   ctx: AudioContext,
@@ -79,7 +61,10 @@ export function habitatAudio(
   seed: number,
   route: Route,
 ) {
-  const { pods, foliage, water: laps } = textures(ctx, seed)
+  const { foliage, water: laps } = textures(ctx, seed)
+  const clock = new PodClock()
+  const pods = route('pods', output)
+  let echoes: GainNode | undefined
   function voice(id: Channel, buffer: AudioBuffer, q: number, offset: number, cutoff?: number) {
     const src = ctx.createBufferSource()
     src.buffer = buffer
@@ -111,12 +96,19 @@ export function habitatAudio(
     }
   }
   const foliageBed = voice('leaves', foliage, 0.86, 0, 1550),
-    podsBed = voice('pods', pods, 0.48, 0),
     crystal = voice('rock', noise, 26, 0.13),
     breath = voice('rim', noise, 3.8, 2.3),
     swash = voice('waves', noise, 0.83, 1.7, 920),
     ripple = voice('ripples', laps, 0.68, 2.9, 1550)
-  return (air: LocalAir, c: Climate, camera: FreeCamera, night: number) => {
+  return (
+    air: LocalAir,
+    c: Climate,
+    camera: FreeCamera,
+    night: number,
+    paused: boolean,
+    score: boolean,
+    activity: Activity,
+  ) => {
     const m = camera.getViewMatrix().m,
       p = camera.position
     function pan(point: LocalAir['stone']) {
@@ -141,14 +133,25 @@ export function habitatAudio(
       930 + 1410 * gust + 330 * ember - 380 * night,
       0.67 + gust * 0.49,
     )
-    const seedPods =
-      (0.38 * green + 0.94 * ember + 0.18 * glass + 0.52 * violet + marsh + 0.64 * under) * air.near
-    podsBed(
-      air.alien ? (0.49 * leaves + 0.56 * seedPods) * (1 - 0.76 * c.rain) * (0.044 + 0.051 * night) : 0,
-      pan(leaves > 0.05 ? canopy : anchor),
-      875 + 510 * marsh + 190 * ember,
-      0.79 + 0.21 * ember + 0.46 * marsh - 0.28 * under + 0.13 * gust,
-    )
+    if (air.alien) {
+      const note = clock.tick(
+        ctx.currentTime,
+        w,
+        air.near,
+        gust,
+        night,
+        c.rain,
+        pan(leaves > 0.05 ? canopy : anchor),
+        paused,
+        score,
+        activity,
+      )
+      if (note) {
+        // Route only new strikes into the delay. Existing echoes can ring out.
+        const input = activity === 'flute' ? (echoes ??= podDelay(ctx, pods)) : pods
+        strike(ctx, input, noise, note)
+      }
+    }
     const echo = Math.max(
       rock.strength,
       air.near * (0.69 * glass + 0.48 * violet + 0.61 * snow + 0.4 * under),

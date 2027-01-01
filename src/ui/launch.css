@@ -56,10 +56,11 @@ body:not(.ready) {
   z-index: -2;
   top: 10%;
   left: 68%;
-  width: 18vmin;
-  height: 18vmin;
+  --radius: 9vmin;
+  width: calc(2 * var(--radius));
+  height: calc(2 * var(--radius));
   border-radius: 50%;
-  background: linear-gradient(215deg, #ffdda090, transparent 60%);
+  background: linear-gradient(215deg, #ffdda090, transparent 60%), #04101c80;
   box-shadow: inset -2px 2px 2px #fce3bb55;
   transform: rotate(15deg);
 }
@@ -70,6 +71,11 @@ body:not(.ready) {
   border-radius: 50%;
   border: 2px solid #ffdda038;
   border-bottom: 4px solid #ffdda059;
+  /* Keep the entire near arc, and only the far arc outside the globe.
+     The masks rotate with the ring, before the planet's own tilt. */
+  mask-image:
+    linear-gradient(transparent 50%, black 50%),
+    radial-gradient(circle, transparent calc(var(--radius) - 0.5px), black var(--radius));
   transform: rotate(-35deg);
 }
 #loading img {

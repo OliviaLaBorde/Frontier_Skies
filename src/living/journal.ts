@@ -1,3 +1,4 @@
+import { references, validRidge, type Ridge } from './ridge.ts'
 import { advance, growingConditions, planter, validMoonveil, type Moonveil } from './moonveil.ts'
 import type { Structures } from '../build/structures.ts'
 import { isDesign, type Design } from './discoveries.ts'
@@ -11,6 +12,7 @@ import { validPlaces, type Place } from '../worlds/places.ts'
 export type Pin = { place?: string; x: number; z: number; label: string; altitude?: number }
 export type Cargo = { id: string; name: string; box?: string }
 export type RecordBook = {
+  ridge?: Ridge
   moonveil?: Moonveil
   discoveries?: { kind: Design; taken: boolean }[]
   tablets?: TabletId[]
@@ -30,6 +32,16 @@ export function bearing(from: { x: number; z: number }, to: { x: number; z: numb
 export const distanceText = (n: number) => (n >= 1000 ? (n / 1000).toFixed(2) + ' km' : Math.round(n) + ' m')
 export const degreesText = (n: number) => String(n).padStart(3, '0') + '°'
 export class Journal {
+  ridge: Ridge = {}
+  recoverAtRidge(item: keyof Ridge) {
+    if (this.ridge[item]) return
+    if (item === 'eastport') {
+      const { route, chart } = references(this)
+      if (!route || !chart || !this.ridge.telescope) return
+    }
+    this.ridge[item] = true
+    this.record()
+  }
   moonveil?: Moonveil
   recoverSeeds() {
     if (this.moonveil) return
@@ -70,6 +82,7 @@ export class Journal {
   storage = 'Saved locally'
   save: (value: RecordBook) => void
   constructor(sites: Site[], save: (s: RecordBook) => void = () => {}, data?: Partial<RecordBook>) {
+    if (data?.ridge && validRidge(data.ridge)) this.ridge = { ...data.ridge }
     if (data?.moonveil && validMoonveil(data.moonveil)) this.moonveil = { ...data.moonveil }
     if (Array.isArray(data?.tablets))
       for (const id of data.tablets) if (tablets.some((note) => note.id === id)) this.tablets.add(id)
@@ -160,6 +173,7 @@ export class Journal {
   private record() {
     this.save({
       visited: [...this.visited],
+      ...(Object.keys(this.ridge).length ? { ridge: { ...this.ridge } } : {}),
       ...(this.moonveil ? { moonveil: { ...this.moonveil } } : {}),
       ...(this.discoveries.size
         ? { discoveries: Array.from(this.discoveries, ([kind, taken]) => ({ kind, taken })) }

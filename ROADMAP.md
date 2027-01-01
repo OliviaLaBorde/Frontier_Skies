@@ -44,7 +44,7 @@
 | 5L · Stability and release candidate | Regression routes, performance and packaging | Planned |
 | [6A · Veyra terrain](#6a--planetary-terrain) | Opt-in V3 world, lowlands, range, fracture faces and detached land | Approved |
 | [6B · Historical geography](#6b--historical-geography-and-surface-evidence) | District placement, surface clues and a road across a fracture | First pass ready for review |
-| [6C · Buried structures](#6c--buried-structures-and-protection) | Greenhouse, Gardener’s Residence, Veyra Transit Station, photographer’s house, ten records, seven collectible designs and world reset | Playable |
+| [6C · Buried structures](#6c--buried-structures-and-protection) | Greenhouse, Gardener’s Residence, Veyra Transit Station, photographer’s house, North Ridge Observatory, twelve records, one playable flute, seven collectible designs and world reset | Playable |
 | [6D–6G · Archaeology](#6--the-meridian-archives) | Sediment, precision tools, survey and archives | Discovery journal playable · precision tools and survey planned |
 | [6H–6J · The Meridian Archives](STORY.md#the-twelve-sites-and-their-tablets) | [Collectible decorations](#collectible-decorations), horticulture, the remaining sites and ATLAS | Collectibles and Moonveil playable · full arc planned for Godot |
 
@@ -64,7 +64,7 @@ Use one island to find out which experiences hold up over repeated visits. The b
 
 ### Before the playtest pause
 
-Both homes, the greenhouse and the railway station are playable. Ten records, seven collectible designs and world reset are available for testing. Aim for roughly two to four hours of voluntary exploration. Let curiosity determine the pace. Stop adding sites when these questions can be tested.
+Both homes, the greenhouse the railway station and North Ridge Observatory are playable. Twelve records, a playable flute, seven collectible designs and world reset are available for testing. Aim for roughly two to four hours of voluntary exploration. Let curiosity determine the pace. Stop adding sites when these questions can be tested.
 
 | Next work | What the player can do | What we want to learn |
 | --- | --- | --- |
@@ -72,8 +72,8 @@ Both homes, the greenhouse and the railway station are playable. Ten records, se
 | 2 · [Veyra Transit Station](screenshots/station/README.md) · playable | Follow the tracks through a wider dig, read 02-A and 02-B, compare the regional map with the landscape and inspect two tickets (02-C). | Does a long, shallow excavation feel different from entering a house? Does anyone remember the binoculars? |
 | 3 · [The photographer’s house](screenshots/photographer/README.md) · playable | Follow the tiled path between two buried doorways. Compare the paper swallows with Lina’s letter and the contact sheet with Mira’s account. | Can a room introduce a person before the player reads their name? |
 | 4 · [Journal and Moonveil](screenshots/moonveil/README.md) · playable | Revisit evidence under Locations, People, Archive, Collection and Timeline. Grow one recovered Moonveil in the decorated planter and see it flower after dark. | Do players connect records on their own and bring something home because it matters to them? |
-| 5 · Listen in Luminous Marsh | Try the tuned pods against the creator’s first music and an early playable flute sound. Give the other biomes their own sparse responses using the same synthesis tools. | Does it feel good to stay and listen? Can the player hear a place change with their eyes closed? |
-| 6 · North Ridge Observatory | Uncover the child’s flute, play along with the world, restore the telescope, glimpse HELIOS and recover the next fragment’s coordinates. | Does the player want to linger at the summit and also know what lies beyond it? |
+| 5 · [Listen in Luminous Marsh](README.md#play-the-flute) · playable | Play the flute on foot with **K**, try a local recording and listen for different responses in all seven habitats. | Does it feel good to stay and listen? Can the player hear a place change with their eyes closed? |
+| 6 · [North Ridge Observatory](screenshots/north-ridge/README.md) · playable | Uncover the child’s flute, play along with the world, restore the telescope, glimpse HELIOS and recover the next fragment’s coordinates. | Does the player want to linger at the summit and also know what lies beyond it? |
 
 Keep [Nera’s house](STORY.md#the-second-home) optional. In Godot, expand on the station dig with more of the railway district to uncover, including the homes of people who used the line. Let the journal show only recovered evidence, including when sites are explored out of order. The browser gardening experiment needs just one species, shelter, light and time. No upkeep penalty.
 
@@ -352,11 +352,11 @@ Ready for review on `248eda5`. [Selection and copying](README.md#edit-a-group) n
 
 **The score is in F Lydian.** F is home, and B natural gives it the characteristic raised fourth. The synthesized seed pods, other pitched habitat sounds and playable flute share the seven natural notes of C major. The common pitches let the player join in by ear. Keep the sense of F in the composition. Listen for clashes against sustained harmonies and for voices masking one another even when all the notes belong to the scale.
 
-**Three independent voices.** The composer controls the recorded music and its silences. Each biome contributes a recognizable synthesized sound shaped by local conditions. The player controls every flute note. A gap in the music might expose a few pods across the water. The player can answer them, hold a note through a gust or simply listen. Vary the spacing and strength of environmental replies so the same passage can feel different on each visit. Leave some phrases unanswered. Keep the flute and habitat sounds available when music is off.
+**Three independent voices.** The composer controls the recorded music and its silences. Each biome contributes a recognizable synthesized sound shaped by local conditions. The player controls every flute note. A gap in the music might expose a few pods across the water. The player can answer them, hold a note through a gust or simply listen. The pods keep their own time throughout a phrase, including while the player sustains a note. Keep the flute and habitat sounds available when music is off.
 
-1. **Listen in Luminous Marsh first.** Solo Seed pods in F3 at night and save a reference of their current timbre. In [habitats.ts](src/audio/habitats.ts), the pods currently repeat a 19-second synthesized buffer with free pitches. Habitat and gusts change its playback speed. Schedule individual tuned strikes instead. Let the composer audition the register, note selection and balance against the flute and score.
-2. **Give the wind room to play.** Keep pitch independent of gusts and habitat blending. Vary the likelihood, brightness, strength, spacing, decay and position of each response. Try leaving extra space during a sustained flute or recorded phrase and letting a pod occasionally answer in the gap. Keep the player’s timing intact. Leave rain, footsteps, engines and leaf noise recognizable.
-3. **Carry the theme across habitats.** Use the existing habitat weights to crossfade timbre and event density continuously, including the descent below the island. Share a limit on simultaneous voices, let tails decay and leave space while the lead is playing. Keep distance, shelter and cave acoustics audible. Try these colors with the composer before settling on instruments.
+1. **Listen in Luminous Marsh first.** The original 19-second loop changed pitch with the weather. [PodClock](src/audio/pods.ts) now schedules separate diatonic strikes. Compare the register and balance with the [flute](src/audio/flute.ts) and the creator’s first recording in **K → Sound check**. Use F3 to isolate Seed pods.
+2. **Play together.** The pods keep a quiet pattern going in the background. Opening the flute raises their level by about 11 dB and shortens the intervals between strikes. Three progressively darker echoes alternate across the stereo field at quarter-note intervals at 85 BPM (about 706, 1,412 and 2,118 ms after each strike). The flute has an open-air reverb that blends into the existing room acoustics in shelter. The pods respond to having the flute out and choose their own pitches independently. Weather changes their strength and brightness while their tuning stays fixed.
+3. **Carry the theme across habitats.** Use the existing habitat weights to crossfade timbre and event density continuously, including the descent below the island. Share a limit on simultaneous voices, let tails decay and keep the flute audible over the accompaniment. Keep distance, shelter and cave acoustics audible. Try these colors with the composer before settling on instruments.
 
 | Place or activity | Listening experiment |
 | --- | --- |
@@ -377,7 +377,7 @@ Ready for review on `248eda5`. [Selection and copying](README.md#edit-a-group) n
 
 ##### The child’s flute
 
-**Playable in the browser prototype once implemented.** Excavate the small instrument in the sleeping quarters at [North Ridge Observatory](STORY.md#04--north-ridge-observatory). Preserve [details that identify the owner later](STORY.md#the-child-who-played-the-flute). The flute is a portable keepsake. Carry it away from the observatory and play it anywhere on foot, including at home and beside the seed pods.
+**Playable keepsake.** Recover the wooden flute at [North Ridge Observatory](STORY.md#04--north-ridge-observatory). Two windows and a crooked roof preserve [a clue about its owner](STORY.md#the-child-who-played-the-flute). Carry it away from the observatory and play it anywhere on foot with **K**. Worlds without this dig retain the listening preview.
 
 - **Enter Play mode.** Inspect the exposed flute with **Q** and try it immediately. After recovery, offer **Play flute** in its Field notes entry. Keep the world visible, the weather moving and the current music uninterrupted. Close the atlas and give the instrument keyboard focus. Prevent movement, building, digging and other shortcuts from firing while playing.
 - **Show the player the instrument.** Display a small keyboard strip with both key labels and note names. Highlight the sounding note and show **Esc · Put away**. The following one-octave mapping is a first listening test. Let the composer choose the final register and tone.
@@ -439,7 +439,7 @@ Replace most prominent ground crystals in this world with weathered pipes, ceram
 
 [Road](screenshots/stage6b/road.jpg) · [Across the fracture](screenshots/stage6b/crossing.jpg) · [Far side](screenshots/stage6b/across.jpg) · [Garden](screenshots/stage6b/home.jpg) · [Transit](screenshots/stage6b/rail.jpg) · [Glasshouse](screenshots/stage6b/glasshouse.jpg) · [Observatory](screenshots/stage6b/observatory.jpg)
 
-The survey compares the surviving surface to the pre-fracture terrain. It checks dry ground and rock thickness over 32 m plots and scores likely routes, slope and distance to water. The twelve sites have exterior evidence, including one station on the underside. The atlas offers five surface leads including one for a supporting home outside the numbered sites. Old builds and excavated anchors can suppress individual traces. Veyra replaces scattered crystal outcrops with basalt and keeps the dedicated mineral sites. Run `npm.cmd run smoke:generation -- --traces` to check the courses and capture both renderers. The generation tests also check site depth and road alignment across open sky.
+The survey compares the surviving surface to the pre-fracture terrain. It checks dry ground and rock thickness over 32 m plots and scores likely routes, slope and distance to water. The twelve sites have exterior evidence, including one station on the underside. The atlas offers six surface leads including one for a supporting home outside the numbered sites. Old builds and excavated anchors can suppress individual traces. Veyra replaces scattered crystal outcrops with basalt and keeps the dedicated mineral sites. Run `npm.cmd run smoke:generation -- --traces` to check the courses and capture both renderers. The generation tests also check site depth and road alignment across open sky.
 
 **Still to do.** Validate approaches against the remaining room layouts, add fallback leads for conflicts, and tie diagrams and written references to the generated geography. Most sites should be buried with only a small clue visible. Keep a few exposed landmarks such as the broken road and reserve completely hidden sites for later leads.
 
@@ -453,9 +453,11 @@ The survey compares the surviving surface to the pre-fracture terrain. It checks
 
 Use `npm.cmd run smoke:generation -- --studio` to dig both entrances, check the photo strip and recover the camera. Use `npm.cmd run smoke:generation -- --rail` to test the station. Run `npm.cmd run smoke:generation -- --home` to check the dig, walk in and out, read the tablets, follow both courses and reload. Use `--dig` for the greenhouse to test the three bench tablets, the course from 03-B and both collectibles. All four runs exercise reset and backup recovery in a separate browser profile.
 
+**[North Ridge Observatory](screenshots/north-ridge/README.md)** adds an exposed arch, a buried telescope, tracking bay, sleeping quarters, 04-A and 04-B. Run `npm.cmd run smoke:generation -- --ridge` for the excavation, early desk visit, telescope repair, next destination, instrument recovery and journal replay after reload.
+
 **[Greenhouse prototype and excavation gallery](screenshots/greenhouse/README.md).** Use **Broken frames** on Veyra. Two roof ribs emerge from the meadow. The downhill bay is filled with earth and the uphill benches survive in an air pocket. On seed 71403, clearing the eastern approach lets the player walk in and out before clearing the entire roof. Try retaining some cover over the back of the room.
 
-This first pass uses the existing 50 cm mine grid. **8** switches to Hand dig on site with a 1–2 m radius and up to 0.9 m per downward pass. The floor and approach limit the cut. Large terrain operations and backfill are blocked across the footprint. Fine sediment, movable finds, seeds and repair interactions are still planned. Run `npm.cmd run smoke:generation -- --dig` to capture the stages and check undo, redo, walking access and reload in both renderers.
+This first pass uses the existing 50 cm mine grid. **8** switches to Hand dig on site with a 1–2 m radius and up to 0.9 m per downward pass. The floor and approach limit the cut. Large terrain operations and backfill are blocked across the footprint. Fine sediment remains a future experiment. Run `npm.cmd run smoke:generation -- --dig` to capture the stages and check undo, redo, walking access and reload in both renderers.
 
 - Generate authored structural assemblies, intact air spaces and collision against pristine terrain, drawing on the existing generated vaults. Homes were buried by soil, floods and collapses. Deep facilities were built underground. Accept entry from a window, exposed underside, roof, broken wall or service passage.
 - Give each site broad bounds, structural protection, irregular sediment deposits, interior air and interaction regions. Heavy edits clip against protected material over their entire swept volume, even from behind, beneath or beyond a wall. Keep cutting ordinary ground around it. Cover surface lowering, grading, terraces, smoothing, restore, box cuts, cylindrical bores, construction tools, backfill and history. Current build protection for rock additions alone cannot do this.
@@ -518,9 +520,9 @@ In Godot, expand to all twelve sites and 15–20 smaller reusable finds. Include
 
 ### Finding the next fragment
 
-Implement the [clue trail in STORY](STORY.md#finding-the-next-fragment) in any discovery order. Allow early visits to the tracking desk, record essential evidence from alternate sources and keep it available after reload. Keep collectibles, music performance and excavation percentages optional.
+The [clue trail in STORY](STORY.md#finding-the-next-fragment) accepts the coastal service on the route map, 02-A or 02-C and the monitoring reference on 03-B or PV-B. Restore the drive under the arch, then compare the records at the tracking desk. The player can visit the desk first. The flute, gardening, excavation percentages and time of day are optional.
 
-End the browser trail with recoverable coordinates in the atlas. Keep Veyra playable. In Godot, enable travel to the destination and back, carrying journal entries, instruments and personal discoveries between fragments.
+The desk saves the next fragment’s position in Field notes and the journal. This is the browser ending. Keep Veyra playable and pause for a fresh playthrough before expanding the story. In Godot, enable travel to the destination and back, carrying journal entries, instruments and personal discoveries between fragments.
 
 ## Further ideas · Unscheduled
 

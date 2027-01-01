@@ -7,6 +7,7 @@ export const places = {
   rail: 'Veyra Transit Station',
   glasshouse: 'Botanical Institute',
   studio: 'The photographer’s house',
+  observatory: 'North Ridge Observatory',
 }
 type Place = keyof typeof places
 export const sections = ['Locations', 'People', 'Archive', 'Collection', 'Timeline'] as const
@@ -18,6 +19,7 @@ export type Page = {
   items: Design[]
   site?: Place
   plant?: boolean
+  ridge?: keyof Journal['ridge']
 }
 
 // Reference only the names actually in the recovered material. In particular,
@@ -30,6 +32,8 @@ const mentions: Partial<Record<TabletId, string[]>> = {
   'PV-B': ['Mira'],
 }
 const pairs: [TabletId, TabletId, string][] = [
+  ['04-A', '04-B', 'What could fill the entire field of a telescope?'],
+  ['04-A', '03-B', 'Mira’s monitoring chart leads to the instrument reassigned to HELIOS.'],
   ['01-A', '02-C', 'Two places on the coastal service. Did anyone ever use the binoculars?'],
   ['02-B', '03-A', 'Two requests for measurements. What had changed at the station and the nursery?'],
   [
@@ -52,12 +56,17 @@ export function evidence(book: Journal, section: Section, name: (kind: Design) =
   const items = [...book.discoveries.keys()]
   if (section === 'Locations') {
     const sites = new Set<Place>([...notes.map((t) => t.site), ...items.map((k) => discoveries[k].site)])
+    if (Object.keys(book.ridge).length) sites.add('observatory')
     if (book.moonveil) sites.add('glasshouse')
     return Array.from(sites, (site) => {
       const records = notes.filter((t) => t.site === site),
         designs = items.filter((k) => discoveries[k].site === site)
       const plant = site === 'glasshouse' && !!book.moonveil
-      const count = records.length + designs.length + Number(plant)
+      const count =
+        records.length +
+        designs.length +
+        Number(plant) +
+        (site === 'observatory' ? Object.keys(book.ridge).length : 0)
       return {
         site,
         title: places[site],
@@ -73,7 +82,7 @@ export function evidence(book: Journal, section: Section, name: (kind: Design) =
     const names = new Map<string, string>()
     for (const note of notes) {
       const list = mentions[note.id]?.slice() ?? []
-      if (note.author !== 'Veyra Regional Transit') {
+      if (note.author !== 'Veyra Regional Transit' && note.site !== 'observatory') {
         const first = note.author.split(' ')[0]
         names.set(first, note.author)
         list.unshift(first)
@@ -106,6 +115,22 @@ export function evidence(book: Journal, section: Section, name: (kind: Design) =
       notes: [],
       items: [k],
     }))
+    if (book.ridge.flute)
+      pages.unshift({
+        title: 'Child’s flute',
+        caption: places.observatory,
+        notes: [],
+        items: [],
+        ridge: 'flute',
+      })
+    if (book.ridge.eastport)
+      pages.unshift({
+        title: 'Eastport',
+        caption: 'Fragment coordinates',
+        notes: [],
+        items: [],
+        ridge: 'eastport',
+      })
     if (book.moonveil)
       pages.unshift({
         title: 'Moonveil',

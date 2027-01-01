@@ -1,0 +1,126 @@
+#north-ridge {
+  display: grid;
+  grid-template-columns: 1.22fr 1fr;
+  width: min(94vw, 990px);
+  max-height: 92dvh;
+  overflow: auto;
+  color: #e9f0ec;
+  border-radius: 18px;
+  border: 1px solid #9fc2c247;
+  background: linear-gradient(133deg, #153139, #0c202b);
+  box-shadow: 0 26px 90px #00121e96;
+}
+.nr-art {
+  padding: 6%;
+  background: radial-gradient(ellipse, #18383d, #04121d 79%);
+  display: grid;
+  place-items: center;
+}
+.nr-art svg,
+.nr-card svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke: none;
+}
+.nr-card svg {
+  max-width: 340px;
+  margin: auto;
+}
+.nr-copy {
+  padding: clamp(22px, 4vw, 50px) clamp(22px, 3.3vw, 40px);
+  align-self: center;
+}
+.nr-copy h2 {
+  margin: 14px 0 7px;
+  font:
+    400 clamp(30px, 3vw, 44px)/1.14 Georgia,
+    serif;
+  color: #fff3da;
+  text-transform: none;
+  letter-spacing: -0.6px;
+  padding: 0;
+  border: none;
+}
+.nr-copy small,
+.nr-copy b {
+  color: #ffd18d;
+  font:
+    600 11px/1.4 'Segoe UI',
+    sans-serif;
+  letter-spacing: 2px;
+}
+.nr-copy b {
+  color: #90d7ce;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+.nr-copy p {
+  margin: 19px 0;
+  color: #d1e1e2;
+  line-height: 1.55;
+  font-size: 16px;
+}
+.nr-copy .nr-fix,
+.nr-copy .nr-row {
+  font-size: 14px;
+  color: #ffe2ad;
+  border-left: 2px solid #e6a96a;
+  padding: 3px 12px;
+}
+.nr-copy .mineral,
+.nr-card .mineral {
+  padding: 11px 15px;
+  border-radius: 7px;
+  font:
+    600 14px 'Segoe UI',
+    sans-serif;
+  color: #112731;
+  background: #ffd18d;
+  margin: 5px 8px 0 0;
+}
+.nr-copy .mineral:last-child {
+  color: #c8e3e1;
+  background: #23454d;
+}
+.nr-copy .mineral:hover,
+.nr-card .mineral:hover {
+  filter: brightness(1.13);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nr-beacon {
+    animation: nr-beacon 4s ease-in-out infinite;
+  }
+  @keyframes nr-beacon {
+    0%,
+    30%,
+    100% {
+      opacity: 0.12;
+    }
+    15% {
+      opacity: 1;
+    }
+  }
+  .nr-transit {
+    animation: nr-drift 55s linear infinite alternate;
+  }
+  @keyframes nr-drift {
+    from {
+      transform: translate(-15px, -6px);
+    }
+    to {
+      transform: translate(20px, 4px);
+    }
+  }
+}
+@media (max-width: 720px) {
+  #north-ridge {
+    grid-template-columns: 1fr;
+  }
+  .nr-art {
+    padding: 12px;
+  }
+  .nr-art svg {
+    max-height: 38vh;
+  }
+}

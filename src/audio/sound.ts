@@ -1,6 +1,8 @@
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import type { Shelter } from '../living/subsurface'
 import { SoundMixer } from './mixer'
+import { flute } from './flute'
+import type { Activity } from './pods'
 import { habitatAudio } from './habitats'
 import type { LocalAir } from '../living/air'
 import { stone } from './stone'
@@ -17,10 +19,12 @@ export type ConstructionCue = 'fit' | 'remove' | 'door' | 'switch' | 'drill' | '
 // so boarding, throttle changes and view switches can crossfade without clicks.
 export function sound(a: Aircraft, p: Explorer, seed: number) {
   const desk = new SoundMixer()
+  const recording = new Audio()
+  let activity: Activity
   let mix: ReturnType<typeof mixer> | undefined
   const unlock = () => {
     if (!window.AudioContext) return
-    mix ??= mixer(seed, desk)
+    mix ??= mixer(seed, desk, recording)
     if (mix.ctx.state === 'suspended') void mix.ctx.resume()
   }
   function visibility() {
@@ -33,6 +37,12 @@ export function sound(a: Aircraft, p: Explorer, seed: number) {
   document.addEventListener('visibilitychange', visibility)
   return {
     desk,
+    recording,
+    play: (note?: number) => mix?.instrument.play(note),
+    air: (value: number) => mix?.instrument.air(value),
+    activity: (mode: Activity) => {
+      activity = mode
+    },
     drip: (pan: number, level: number, pitch: number) => mix?.drip(pan, level, pitch),
     construction: (action: ConstructionCue) => mix?.construction(action),
     update(
@@ -47,7 +57,21 @@ export function sound(a: Aircraft, p: Explorer, seed: number) {
       night: number,
       ambience: number,
     ) {
-      mix?.update(a, p, volume, steps, paused, climate, sites, camera, listener, air, night, ambience)
+      mix?.update(
+        a,
+        p,
+        volume,
+        steps,
+        paused,
+        climate,
+        sites,
+        camera,
+        listener,
+        air,
+        night,
+        ambience,
+        activity,
+      )
     },
     silence() {
       mix?.silence()
@@ -56,12 +80,14 @@ export function sound(a: Aircraft, p: Explorer, seed: number) {
       document.removeEventListener('pointerdown', unlock, true)
       document.removeEventListener('keydown', unlock, true)
       document.removeEventListener('visibilitychange', visibility)
+      recording.pause()
+      if (recording.src) URL.revokeObjectURL(recording.src)
       void mix?.ctx.close()
     },
   }
 }
 
-function mixer(seed: number, desk: SoundMixer) {
+function mixer(seed: number, desk: SoundMixer, recording: HTMLAudioElement) {
   const ctx = new AudioContext()
   function gain(output: AudioNode, value = 0) {
     const node = ctx.createGain()
@@ -82,6 +108,16 @@ function mixer(seed: number, desk: SoundMixer) {
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
   }
   const room = stone(ctx, filter, noise, route)
+  const instrument = flute(ctx, route('flute', room.flute), noise)
+  const music = route('music', master)
+  // Leave headroom for mastered recordings. Measure the audible return so
+  // muted music and quiet passages leave room for the environment.
+  const score = ctx.createAnalyser()
+  score.fftSize = 512
+  const samples = new Float32Array(score.fftSize)
+  ctx.createMediaElementSource(recording).connect(gain(music, 0.12))
+  desk.strips.get('music')!.fader!.connect(score)
+  let phraseEnd = 0
   const engine = gain(route('motor', room.outside))
   const rotor = gain(route('rotors', room.outside))
   function air(out: AudioNode, q: number) {
@@ -206,6 +242,7 @@ function mixer(seed: number, desk: SoundMixer) {
     local: LocalAir,
     night: number,
     ambience: number,
+    activity: Activity,
   ) {
     const t = ctx.currentTime
     if (t - last < 0.018) return
@@ -218,7 +255,11 @@ function mixer(seed: number, desk: SoundMixer) {
     set(nature.gain, ambience * (local.cabin ? 0.33 : 1) * (inside ? 0.49 : 1), 0.14)
     room.update(listener, ambience)
     weather(climate, sites, camera, sheltered)
-    habitats(local, climate, camera, night)
+    if (!recording.paused) {
+      score.getFloatTimeDomainData(samples)
+      if (samples.some((value) => Math.abs(value) > 0.001)) phraseEnd = t + 0.5
+    }
+    habitats(local, climate, camera, night, paused, t < phraseEnd, activity)
     const speed = a.occupied ? Math.hypot(a.speed, a.vy) : Math.hypot(p.vx, p.vz, p.vy)
     const y = camera.position.y
     const distance = a.occupied ? 0 : Math.hypot(p.x - a.x, p.z - a.z, p.y - a.y)
@@ -306,5 +347,5 @@ function mixer(seed: number, desk: SoundMixer) {
     if (!muted) master.gain.setTargetAtTime(0, ctx.currentTime, 0.05)
     muted = true
   }
-  return { ctx, update, construction, drip: room.drip, silence }
+  return { ctx, instrument, update, construction, drip: room.drip, silence }
 }

@@ -28,6 +28,7 @@ export function fieldJournal(
   region: Formation | undefined,
   noteCard: (t: Tablet) => HTMLElement,
   designCard: (k: Design) => HTMLElement,
+  ridgeCard: (kind: keyof Journal['ridge']) => HTMLElement,
   locate: (x: number, z: number, label: string) => void,
 ) {
   const panel = document.createElement('section')
@@ -109,6 +110,10 @@ export function fieldJournal(
     if (trace) heading.append(button('↗　Set course', () => locate(trace.x, trace.z, page.title), 'mineral'))
     reader.append(heading)
     if (active === 'Locations' || active === 'People') reader.append(node('h2', page.title))
+    if (page.ridge) reader.append(ridgeCard(page.ridge))
+    if (page.site === 'observatory')
+      for (const kind of ['eastport', 'flute', 'telescope'] as const)
+        if (book.ridge[kind]) reader.append(ridgeCard(kind))
     if (page.plant) reader.append(botanical())
     for (const t of page.notes) {
       const card = noteCard(t)

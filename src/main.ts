@@ -216,7 +216,7 @@ async function start() {
     climate,
     atlas,
     earthworks,
-    audio.desk,
+    audio,
     profile,
   )
   const saves = session(currentWorld, available, () =>

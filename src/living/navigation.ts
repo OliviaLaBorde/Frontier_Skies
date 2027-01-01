@@ -1,3 +1,4 @@
+import { northRidge } from './northRidge'
 import { fieldJournal } from './fieldJournal'
 import { nearbyPot, care, planter } from './moonveil'
 import { discoveries, designs, locationOf, nearbyFind, type Design } from './discoveries'
@@ -174,6 +175,30 @@ export function navigation(
     }
     return card
   }
+  let playFlute: () => void
+  const ridge = northRidge(
+    layer,
+    book,
+    climate,
+    cue,
+    () => {
+      show(false)
+    },
+    () => {
+      if (
+        p.airborne ||
+        aircraft.occupied ||
+        p.swimming ||
+        classes.contains('building') ||
+        classes.contains('terraform')
+      ) {
+        return false
+      }
+      show(false, undefined, false)
+      playFlute()
+      return true
+    },
+  )
   const journal = fieldJournal(
     atlas,
     book,
@@ -182,6 +207,7 @@ export function navigation(
     region.formation,
     noteCard,
     designCard,
+    ridge.card,
     locate,
   )
   function refresh() {
@@ -274,6 +300,7 @@ export function navigation(
             ['glasshouse', 'Broken frames'],
             ['road', 'Severed road'],
             ['studio', 'Copper swallow'],
+            ['observatory', 'Split arch'],
           ] as const
           const traces = plan.traces
           if (traces?.length) {
@@ -367,11 +394,14 @@ export function navigation(
     }
     for (const kind of designs)
       if (book.discoveries.has(kind) && inspecting !== kind) list.prepend(designCard(kind))
+    for (const kind of ['telescope', 'flute', 'eastport'] as const)
+      if (book.ridge[kind]) list.prepend(ridge.card(kind))
     if (inspecting) list.prepend(designCard(inspecting))
     list.scrollTop = top
     journal.draw()
   }
-  function show(open: boolean, design?: Design) {
+  function show(open: boolean, design?: Design, capture = true) {
+    ridge.close()
     journal.close()
     inspecting = design
     input.clear()
@@ -381,7 +411,7 @@ export function navigation(
       if (document.pointerLockElement) document.exitPointerLock()
       places.reset()
       refresh()
-    } else input.capture()
+    } else if (capture) input.capture()
   }
   function flash(title: string, text: string, subtitle: string) {
     notice.querySelector('small')!.textContent = title
@@ -393,6 +423,10 @@ export function navigation(
   function key(e: KeyboardEvent) {
     if (classes.contains('settings') || classes.contains('palette') || e.metaKey || e.ctrlKey || e.altKey)
       return false
+    if (ridge.visible) {
+      if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyU')) show(false)
+      return true
+    }
     if (e.code === 'Escape' && journal.visible) {
       journal.close()
       return true
@@ -410,7 +444,15 @@ export function navigation(
       !classes.contains('building')
     ) {
       if (!e.repeat) {
-        const { design, note, seeds } = nearbyFind(p, book) ?? {}
+        const { design, note, seeds, instrument } = nearbyFind(p, book) ?? {}
+        if (instrument) {
+          input.clear()
+          if (document.pointerLockElement) document.exitPointerLock()
+          classes.add('mapping')
+          ridge.open(instrument)
+          cue()
+          return true
+        }
         if (seeds) {
           book.recoverSeeds()
           flash(
@@ -458,6 +500,7 @@ export function navigation(
   }
   const world = document.getElementById('world-name')
   function update() {
+    if (ridge.visible) return
     if (!atlas.hidden) {
       if (el('journal-status').textContent !== book.storage) el('journal-status').textContent = book.storage
       return
@@ -494,12 +537,25 @@ export function navigation(
       }
     }
     const vein = aircraft.occupied || p.airborne ? undefined : book.nearby(p)
-    const tools = aircraft.occupied || classes.contains('terraform') || classes.contains('building')
-    const { note, design, seeds } = tools ? {} : (nearbyFind(p, book) ?? {})
+    const tools =
+      aircraft.occupied ||
+      classes.contains('playing-flute') ||
+      classes.contains('terraform') ||
+      classes.contains('building')
+    const { note, design, seeds, instrument } = tools ? {} : (nearbyFind(p, book) ?? {})
     const m = book.moonveil
     const pot = m && !tools && nearbyPot(p, m)
-    sample.hidden = !vein && !note && !design && !seeds && !pot
-    if (seeds) sample.textContent = 'Q　Recover Moonveil seeds'
+    sample.hidden =
+      classes.contains('playing-flute') || (!instrument && !vein && !note && !design && !seeds && !pot)
+    if (instrument)
+      sample.textContent =
+        'Q　' +
+        {
+          flute: 'Inspect wooden flute',
+          desk: 'Use tracking desk',
+          telescope: book.ridge.telescope ? 'Look through telescope' : 'Inspect telescope drive',
+        }[instrument]
+    else if (seeds) sample.textContent = 'Q　Recover Moonveil seeds'
     else if (pot && m)
       sample.textContent = planter(m, p.structures)
         ? 'Q　Check Moonveil'
@@ -540,15 +596,19 @@ export function navigation(
     refresh()
   }
   return {
-    bind: (i: typeof input) => {
+    bind: (i: typeof input, play: () => void) => {
+      playFlute = play
       input = i
     },
     key,
     open: () => show(true),
     invalidate: map.invalidate,
     update,
+    get hasFlute() {
+      return !!book.ridge.flute || !p.structures.digSites.some((s) => s.kind === 'observatory')
+    },
     get paused() {
-      return !atlas.hidden
+      return ridge.visible || !atlas.hidden
     },
   }
 }
