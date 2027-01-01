@@ -121,7 +121,7 @@ All 184 tests and the production build passed. `npm.cmd run smoke:infrastructure
 
 ## Before Stage 5 · Camera comfort
 
-The [5A–5L plan](ROADMAP.md#5--optimization-and-polish) and camera changes were committed in `61fd9cf`.
+The 5A–5L plan and camera changes were committed in `61fd9cf`.
 
 - **F** enters free camera with solid contacts and the original speeds. **O** allows temporary pass-through and switches it off in clear air. Leaving free camera or resetting restores the default. The temporary bore study stays unrestricted. Rock contact uses density probes, and objects use simplified shapes. An edit can still enclose the eye. Use **O** to move clear in that case.
 - **V** in the Peregrine switches to the gentler cockpit. Motor displacement is reduced from 7 to 1.4 mm at full thrust. Touchdown easing is visual only. Review hover, turns and touchdown for comfort.
@@ -387,7 +387,7 @@ These short runs approach the browser's 60 Hz cadence. The moving view had frame
 ## Limits and next review
 
 - The island retains its original terrain, placement and seed scheme. Habitat rules approximate exposure and moisture. Changing seeds still preserves the broad layout. The distant canopy blends two projections and can change silhouette when detailed geometry takes over. Collision uses trunk proxies, so branches and leaves can overlap buildings.
-- Lantern pods reflect daylight. Night emission and full habitats are planned for 4.9C. Review the forests from flight altitude, shoreline color and clearance around existing builds before authorizing [4.9B, alien geology](ROADMAP.md#49b--alien-geology). Stage 5 and wildlife remain on hold.
+- Lantern pods reflect daylight. Night emission and full habitats are planned for 4.9C. Review the forests from flight altitude, shoreline color and clearance around existing builds before authorizing 4.9B, alien geology. Stage 5 and wildlife remain on hold.
 
 </details>
 
@@ -434,7 +434,7 @@ Earlier in development the stationary interior measured 39 FPS, and the unoptimi
 <details>
 <summary>Stage 4.8 · Interactive facilities</summary>
 
-Stage 4.6F was already committed as `9b56084`. Stage 4.8 is a separate local checkpoint awaiting review. No push or live deployment was performed in this pass. See [deployment and verification](README.md#github-pages). Wildlife is [deferred](ROADMAP.md#47--wildlife-and-environmental-detail--deferred) until the theme is chosen. The mountains and world bounds remain unchanged. Stage 5 has not started.
+Stage 4.6F was already committed as `9b56084`. Stage 4.8 is a separate local checkpoint awaiting review. No push or live deployment was performed in this pass. See [deployment and verification](README.md#github-pages). Wildlife is deferred until the theme is chosen. The mountains and world bounds remain unchanged. Stage 5 has not started.
 
 ## Try the changes
 
@@ -584,7 +584,7 @@ Headless Chrome 159.0.8154.113 on Windows, Balanced, 1600 × 900, 120 animation 
 
 ## Known limits and review
 
-- Release the brake before moving. Q sets speed targets, so slow down before the threshold. The shutter and blast doors switch collision at interaction and animate to their new state. Operate them on foot. The fuel skid is decorative. Moving passenger and freight lifts and remote controls remain separate work. See the [lift assessment](ROADMAP.md#d--aircraft-and-underground-infrastructure).
+- Release the brake before moving. Q sets speed targets, so slow down before the threshold. The shutter and blast doors switch collision at interaction and animate to their new state. Operate them on foot. The fuel skid is decorative. Moving passenger and freight lifts and remote controls remain separate work.
 - Cut guides follow the current excavation history. After reload use grid placement or snap to a built part. The existing protection around outposts limits excavation near completed pieces. Walk and vehicle collisions approximate curves with boxes. The windsock sleeve can intersect nearby objects. Only the mast has collision.
 - Only six nearby fixtures illuminate surfaces at once. Emissive markers stay visible farther away. A reload returns pilot and aircraft to the original launch area. It does not restore a parked vehicle. Check the feel of Q, the threshold camera and switching between areas on your own hardware before 4.6E.
 
@@ -631,7 +631,7 @@ A separate WebGPU comparison at the same camera with the door closed alternated 
 
 - Furniture, machinery, charts and screens are decorative. Sitting, sleeping, storage access and live displays are on the 4.8 roadmap. Use a straight wall or window for wall pieces. Placement uses quarter turns. Manual height offsets can intentionally leave objects above a surface.
 - Collision uses boxes, so tight fits may feel wider than the visible model. Some handles and trim extend up to 5 cm beyond the nominal dimensions. Soft contact shading approximates indoor surfaces and fades with distance.
-- Review small item placement and camera movement on a furnished site. Repeat frame pacing measurements under controlled GPU load before drawing performance conclusions. The next planned pass is [4.6D aircraft and underground infrastructure](ROADMAP.md#d--aircraft-and-underground-infrastructure).
+- Review small item placement and camera movement on a furnished site. Repeat frame pacing measurements under controlled GPU load before drawing performance conclusions. The next planned pass is 4.6D aircraft and underground infrastructure.
 
 </details>
 
@@ -651,7 +651,7 @@ A second test built an [overwater pavilion](screenshots/stage46b/gpu-round-east.
 - The searchable catalogue has 52 components and two assemblies. It adds 35 individual parts and the lake house. The house at the review site contains 42 editable parts including the approach ramp. Thumbnails are generated from the same geometry that appears in the world.
 - Twelve opaque finishes, clear and smoked glazing, six tint choices including Natural, and four trim colours. Main panels, decks and roof skins support separate faces. Components use their existing ID and trim field. The new fields are optional and save with the piece. The browser profile, origin and seed still identify the world.
 - Quarter-turn placement, collision, shelter and selection cover partial and curved decks, glazed walls, roof pitches and trim. New access pieces use animated leaves. Fit a ladder to a hatch for a walkable upper deck. Cabin ramps now check the threshold for hollows. An existing frame no longer blocks operating a door while standing close to its jamb.
-- [Implementation notes](ARCHITECTURE.md#modular-construction) · [Asset manifest](ASSETS.md#construction-kit) · [Roadmap](ROADMAP.md)
+- [Implementation notes](ARCHITECTURE.md#modular-construction) · [Asset manifest](ASSETS.md#construction-kit)
 
 ## Verification
 
@@ -721,7 +721,7 @@ An earlier run measured 5.7 and 18.2 FPS respectively on WebGPU and 23.0 and 59.
 <details>
 <summary>Previous checkpoint · 4.5E excavation refinement</summary>
 
-[Run and controls](README.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Assets](ASSETS.md)
+[Run and controls](README.md) · [Architecture](ARCHITECTURE.md) · [Assets](ASSETS.md)
 
 ## Try it in a tunnel
 

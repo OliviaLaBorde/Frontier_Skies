@@ -7,7 +7,6 @@ import { Climate, celestial, forecast } from '../src/living/climate.ts'
 import { locate, clearSites } from '../src/living/sites.ts'
 import { bearing, Journal } from '../src/living/journal.ts'
 import { tablets } from '../src/living/tablets.ts'
-import { readFileSync } from 'node:fs'
 import { Mine, mines } from '../src/terraform/mine.ts'
 import { digSite, pocket } from '../src/terraform/digSite.ts'
 import { generate } from '../src/world/generate.ts'
@@ -163,12 +162,14 @@ test('greenhouse finds follow the gaze across the aisle and respect soil and pla
   assert.equal(target()?.note.id, '03-C')
   assert.equal(book.discoveries.size, 0)
 })
-test('playable tablet transcripts match the story document', () => {
-  const story = readFileSync(new URL('../STORY.md', import.meta.url), 'utf8').replaceAll('\r', '')
+test('playable tablets retain their journal IDs, readable transcripts and paired course labels', () => {
+  assert.deepEqual(
+    tablets.map((note) => note.id).sort(),
+    ['01-A', '01-B', '02-A', '02-B', '02-C', '03-A', '03-B', '03-C', '04-A', '04-B', 'PV-A', 'PV-B'],
+  )
   for (const note of tablets) {
-    const start = story.indexOf('> **' + note.id + ' ·')
-    assert.ok(start >= 0)
-    assert.equal(story.slice(start).split('\n')[2], '> ' + note.text)
+    for (const field of [note.author, note.title, note.text]) assert.ok(field.trim(), note.id)
+    assert.equal(Boolean(note.lead), Boolean(note.label), note.id)
   }
 })
 test('tablet readings survive other journal changes and cannot duplicate', () => {

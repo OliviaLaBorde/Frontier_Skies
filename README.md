@@ -120,7 +120,7 @@ On this seed, turn north from launch and follow the low pass to the lake. Look n
 
 [Explore the ruins on GitHub Pages](https://olivialaborde.github.io/Frontier_Skies/?world=aether-v3&type=veyra&seed=71403&hour=9.7&weather=Clear). Press **U** and scroll down in **Field notes** to **Surface traces**. Choose **Severed road** and press **U** to follow the course. Stand between the yellow lines and look across the gap. Where else can you find the mark on the building?
 
-Five sites support excavation. Choose **Paired drains** for the [Gardener’s Residence](screenshots/residence/README.md), **Two rails** for [Veyra Transit Station](screenshots/station/README.md), **Copper swallow** for the [photographer’s house](screenshots/photographer/README.md), **Split arch** for [North Ridge Observatory](screenshots/north-ridge/README.md) or **Broken frames** for the [greenhouse](screenshots/greenhouse/README.md). Press **8** and aim at the soil to switch to **Hand dig**. Click to clear one layer or hold and sweep. Work downhill to clear an entrance slope. **Ctrl Z** undoes a stroke and **T** puts the tool away.
+Five sites support excavation. Choose **Paired drains** for the Gardener’s Residence, **Two rails** for Veyra Transit Station, **Copper swallow** for the photographer’s house, **Split arch** for North Ridge Observatory or **Broken frames** for the greenhouse. Press **8** and aim at the soil to switch to **Hand dig**. Click to clear one layer or hold and sweep. Work downhill to clear an entrance slope. **Ctrl Z** undoes a stroke and **T** puts the tool away.
 
 On seed 71403, approach the house from the south and the greenhouse from the east. Look for two gold-edged tablets on the writing desks at home and three among the pots on the greenhouse benches. Put tools away with **T**, walk up to an exposed tablet and press **Q**. Turn toward the other bench to change the prompt. Revisit records in **U → Field notes**. Some include a course button. Following the lead from the greenhouse takes you to the buried observatory at North Ridge.
 
@@ -162,7 +162,6 @@ The journal uses your current world. If you’ve already cleared the greenhouse,
 
 There’s one living specimen per world. Moving the planted pot keeps the plant with it. Removing the pot lets you replant with **Q** at another one. The plant keeps its progress. Copies of the planter start empty.
 
-[See the journal and growth stages](screenshots/moonveil/README.md)
 
 </details>
 
@@ -757,4 +756,4 @@ With the development server running, `node tests/day-browser.mjs` runs a separat
 
 The platform check uses an isolated Vite test server to compare small camera movements at 40, 100 and 200 metres and measure the horizon after a deck landing. The terrain check uses another isolated server for exact terrain contacts and camera poses. It exercises surface edits, underground geometry, landing, construction, reload, seed isolation and unavailable storage. The excavation check cuts into a pit wall, walks through the bore, checks collision, tests backfill and history, builds a lit chamber and verifies reload and seed isolation. The landscape suite tests material blending, grass suppression, object collision and removal, a cabin built on cleared land, a shaft through a trail, storage failure and reload. The underground check measures the rain mix and reverb, mounts and switches a lamp, restores the lit outpost and drills and seals a skylight. The refinement check measures the same wall after each finishing pass, checks the opposite surface, holds Ctrl during undo, verifies a box room, a round extension and a skylight after reload, and builds on the new floor. Other smoke tests launch a local preview and headless installed Chrome. They write screenshots and frame samples to `tests/output/`. Append `-- gpu` or `-- gl` to a construction, weather, terrain, excavation, landscape, underground, refinement or survey smoke command to check one renderer. Set `BASE_URL` to the root URL of a running server to test it instead. Run `npm.cmd run format` to format TS, CSS, HTML and tests.
 
-See [current results](STATUS.md), [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md) and [asset credits](ASSETS.md).
+See [current results](STATUS.md), [architecture](ARCHITECTURE.md) and [asset credits](ASSETS.md).

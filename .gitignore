@@ -5,3 +5,8 @@ dist
 *.log
 public/compiler
 tests/output
+
+# Keep private design and writing files out of the public prototype.
+/*ROADMAP*.md
+/STORY.md
+/initial prompt.md
