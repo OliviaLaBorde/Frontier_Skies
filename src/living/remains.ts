@@ -11,6 +11,7 @@ import { Geometry, TAU, type Point } from '../render/geometry'
 import { ground, type Region } from '../world/field'
 import { hash, random } from '../world/noise'
 import type { Trace } from '../world/district'
+import { photographerHouse } from './photographerHouse'
 import { station } from './station'
 import { residence } from './residence'
 import { tablets } from './tablets'
@@ -204,6 +205,8 @@ function remains(t: Trace, h: Float32Array) {
     }
   } else if (kind === 'home') {
     residence(g, proxy, terrain)
+  } else if (kind === 'studio') {
+    photographerHouse(g, proxy, terrain)
   } else if (kind === 'rail') {
     station(g, proxy, terrain)
   } else if (kind === 'glasshouse') {
@@ -422,7 +425,9 @@ export function installRemains(scene: Scene, region: Region, structures: Structu
     const road = kind === 'road' || kind === 'across'
     const reach = road ? 37 : kind === 'rail' ? 15 : 9
     const site =
-      kind === 'glasshouse' || kind === 'home' || kind === 'rail' ? digSite(t, region.heights) : undefined
+      kind === 'glasshouse' || kind === 'home' || kind === 'studio' || kind === 'rail'
+        ? digSite(t, region.heights)
+        : undefined
     const { g, boxes } = remains(site ? { ...t, y: site.floor } : t, region.heights)
     // Old V3 saves take priority. Do not bury a player's construction or
     // materialise a surface clue above a previously cleared excavation.
@@ -468,7 +473,10 @@ export function installRemains(scene: Scene, region: Region, structures: Structu
         if (t.kind === 'road' || t.kind === 'across')
           return c >= -38 && c <= 5 && Math.abs(a) < (c < -15 ? 7 : 14)
         if (t.kind === 'rail') return Math.abs(a) < 12 && c > -23 && c < 16
-        return Math.abs(a) < 10 && Math.abs(c) < (t.kind === 'glasshouse' || t.kind === 'home' ? 16 : 9)
+        return (
+          Math.abs(a) < 10 &&
+          Math.abs(c) < (t.kind === 'glasshouse' || t.kind === 'home' || t.kind === 'studio' ? 16 : 9)
+        )
       })
     )
       continue

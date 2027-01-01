@@ -6,7 +6,27 @@ export function discovery({ g, k, id, box, rod, can, finish }: Studio) {
   const worn = id === originalId(k)
   const enamel = finish(0x16847f)
   const gold = 0xf5b756
-  if (k === 'stationClock') {
+  if (k === 'fieldCamera') {
+    const leather = finish(worn ? 0x783826 : 0x943b27)
+    box(0, 0.027, 0, 0.52, 0.054, 0.46, umber)
+    box(0, 0.208, 0.127, 0.48, 0.326, 0.155, leather)
+    for (const s of sides) {
+      box(s * 0.227, 0.205, 0.108, 0.032, 0.336, 0.204, copper)
+      box(s * 0.198, 0.066, -0.086, 0.027, 0.027, 0.276, gold)
+      rod([s * 0.224, 0.235, 0.034], [s * 0.184, 0.079, -0.16], 0.012, copper)
+    }
+    for (let j = 0; j < 7; j++) {
+      box(0, 0.204, 0.049 - 0.025 * j, 0.36 - j * 0.012, 0.281 - j * 0.01, 0.024, j % 2 ? 0x151b24 : charcoal)
+    }
+    box(0, 0.211, -0.129, 0.3, 0.278, 0.04, leather)
+    rod([0, 0.211, -0.144], [0, 0.211, -0.205], 0.11, copper, 0.1, 24)
+    rod([0, 0.211, -0.202], [0, 0.211, -0.226], 0.085, charcoal, 0.091, 24)
+    rod([0, 0.211, -0.226], [0, 0.211, -0.23], 0.068, 0x246481, 0.068, 24)
+    rod([-0.026, 0.237, -0.23], [-0.026, 0.237, -0.231], 0.017, ivory)
+    box(-0.128, 0.39, 0.136, 0.116, 0.077, 0.122, charcoal)
+    box(-0.128, 0.39, 0.073, 0.078, 0.044, 0.013, enamel)
+    can(0.156, 0.383, 0.131, 0.038, 0.04, gold)
+  } else if (k === 'stationClock') {
     const face = (x: number, y: number, z: number): [number, number, number] => [x, 0.39 + y, z]
     rod(face(0, 0, 0.079), face(0, 0, -0.042), 0.39, enamel, 0.39, 40)
     rod(face(0, 0, -0.042), face(0, 0, -0.05), 0.356, worn ? copper : gold, 0.356, 40)

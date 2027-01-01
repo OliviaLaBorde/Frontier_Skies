@@ -5,6 +5,7 @@ import { hash } from './noise.ts'
 
 export type TraceKind =
   | 'home'
+  | 'studio'
   | 'rail'
   | 'glasshouse'
   | 'observatory'
@@ -183,5 +184,7 @@ export function districtSurvey(h: Float32Array, b: Float32Array, old: Float32Arr
   place('settlement', 39, (p) => Math.abs(p.y - 81) * 0.43 - p.thickness * 0.15)
   place('control', 56, (p) => Math.abs(p.y - 190) * 0.5 - p.thickness * 0.18)
   place('atlas', 88, (p) => Math.hypot(p.x, p.z) * 0.12 - p.thickness * 0.4)
+  // Append supporting homes after the original survey so existing seeds keep every landmark.
+  place('studio', 4, (p) => route(p) + Math.abs(distance(p, home) - 205) * 0.35 + p.footing * 25)
   return traces
 }

@@ -36,7 +36,8 @@ async function run(gl) {
   const traces = process.argv.includes('--traces')
   const home = process.argv.includes('--home')
   const rail = process.argv.includes('--rail')
-  const dig = rail || home || process.argv.includes('--dig')
+  const studio = process.argv.includes('--studio')
+  const dig = studio || rail || home || process.argv.includes('--dig')
   const veyra = traces || dig || process.argv.includes('--veyra')
   const world = veyra ? 'aether-v3' : 'aether-v2'
   const terrain = veyra ? 'Veyra' : 'Archipelago'
@@ -115,9 +116,10 @@ async function run(gl) {
             kind,
           }
         },
-        rail ? 'rail' : home ? 'home' : 'glasshouse',
+        studio ? 'studio' : rail ? 'rail' : home ? 'home' : 'glasshouse',
       )
       const { x, y, z, dx, dz, floor } = site
+      const sitePrefix = studio ? 'studio-' : rail ? 'rail-' : home ? 'home-' : 'dig-'
       const view = (a, b, c, turn, tilt) =>
         pose(x + a * dz + c * dx, floor + b, z - a * dx + c * dz, Math.atan2(dx, dz) + turn, tilt)
       const ready = () => page.waitForFunction(() => !window.sim.patches.busy)
@@ -128,28 +130,32 @@ async function run(gl) {
         await key('p')
         for (const [suffix, ...camera] of shots) {
           await view(...camera)
-          await photos((rail ? 'rail-' : home ? 'home-' : 'dig-') + name + suffix)
+          await photos(sitePrefix + name + suffix)
         }
         await key('p')
       }
-      const angle = rail
-        ? ['', -11, 16, -24, 0.47, 0.54]
-        : home
-          ? ['', -7.3, 12, -15.6, 0.42, 0.54]
-          : ['', -5.5, 9.3, -13.8, 0.43, 0.45]
+      const angle = studio
+        ? ['', -6.1, 12.5, -16, 0.31, 0.55]
+        : rail
+          ? ['', -11, 16, -24, 0.47, 0.54]
+          : home
+            ? ['', -7.3, 12, -15.6, 0.42, 0.54]
+            : ['', -5.5, 9.3, -13.8, 0.43, 0.45]
       await reveal('found', [
         angle,
-        rail
-          ? ['-near', -3.65, 6.1, -21.2, 0.5, 0.27]
-          : home
-            ? ['-near', -6.7, 6.55, -11.6, 0.58, 0.29]
-            : ['-near', -3.8, 6.45, -9.7, 0.54, 0.24],
+        studio
+          ? ['-near', -4.16, 5.62, -7.74, 0.46, 0.21]
+          : rail
+            ? ['-near', -3.65, 6.1, -21.2, 0.5, 0.27]
+            : home
+              ? ['-near', -6.7, 6.55, -11.6, 0.58, 0.29]
+              : ['-near', -3.8, 6.45, -9.7, 0.54, 0.24],
       ])
       await view(0, 11, -4, 0, Math.PI / 2)
       await key('8')
       await frame()
       assert.equal(await page.locator('#tf-tool').textContent(), 'Hand dig')
-      await photos(rail ? 'rail-tool' : home ? 'home-tool' : 'dig-tool')
+      await photos(sitePrefix + 'tool')
       const before = await top()
       await key('Enter')
       await ready()
@@ -186,7 +192,17 @@ async function run(gl) {
         )
       }
       const rows = (aa, cc) => cc.flatMap((c) => aa.map((a) => [a, c]))
-      if (rail) {
+      if (studio) {
+        await clear(2, rows([-5, -3, -1], [-6, -4, -2]))
+        await reveal('shallow', [angle, ['-near', -5.7, 6.3, -10, 0.45, 0.49]])
+        await clear(3, rows([-5, -3, -1], [-6, -4, -2, 0]))
+        await clear(4, rows([-3.4], [-12, -10, -8, -6, -4, -2]))
+        await reveal('door', [
+          angle,
+          ['-near', -3.44, 2.19, -7, 0.015, 0.09],
+          ['-room', -3.37, 1.79, -1.19, 0.04, 0.04],
+        ])
+      } else if (rail) {
         await clear(2, rows([1, 3, 5, 7], [-10, -8, -6, -4]))
         await reveal('shallow', [angle, ['-sign', 2, 6, -14, 0.46, 0.43]])
         await clear(3, rows([2, 4, 6, 8], [-12, -10, -8, -6, -4, -2]))
@@ -211,7 +227,7 @@ async function run(gl) {
         ])
       }
       await key('t')
-      await view(rail ? 4 : 0, 8, rail ? -20 : -13, 0, 0.05)
+      await view(studio ? -3.4 : rail ? 4 : 0, 8, rail ? -20 : -13, 0, 0.05)
       await key('f')
       assert.ok(await page.evaluate(() => !window.sim.player.airborne))
       const walk = async (direction, end) => {
@@ -248,16 +264,21 @@ async function run(gl) {
           const el = document.querySelector('#specimen')
           return !el.hidden && el.textContent.includes(id)
         }, id)
-        await photos((rail ? 'rail-' : home ? 'home-' : 'dig-') + id + '-prompt')
+        await photos(sitePrefix + id + '-prompt')
         await key('q')
         await page.waitForSelector('[data-tablet="' + id + '"]')
-        await photos((rail ? 'rail-' : home ? 'home-' : 'dig-') + id)
+        await photos(sitePrefix + id)
+        if (id === 'PV-B') {
+          const sheet = await page.locator('.contact-sheet').boundingBox()
+          const log = await page.locator('#log').boundingBox()
+          assert.ok(sheet.height > 80 && sheet.y + sheet.height <= log.y + log.height)
+        }
         const link = page.locator('[data-tablet="' + id + '"] button')
         if (course) {
           await link.click()
           const pin = await page.evaluate(() => window.sim.book.pin)
           assert.equal(pin.label, course)
-          if (id === '03-B' || id === '02-B') {
+          if (id === '03-B' || id === '02-B' || id === 'PV-B') {
             const trace = await page.evaluate(
               (kind) => window.sim.region.formation.traces.find((t) => t.kind === kind),
               id === '02-B' ? 'survey' : 'observatory',
@@ -269,12 +290,25 @@ async function run(gl) {
         await lock()
         await key('f')
       }
+      if (studio) await read(-4.61, -0.21, 0, 'PV-A', 'Paired drains')
       if (home) {
         await read(-0.8, -1.09, -1.1, '01-A', 'Two rails')
         await read(2.26, 2.23, 0.33, '01-B', 'Broken frames')
       }
       await key('8')
-      if (rail) {
+      if (studio) {
+        await clear(5, rows([0, 2, 4, 6], [-6, -4, -2, 0, 2]))
+        await clear(4, rows([3.4], [-12, -10, -8, -6, -4, -2]))
+        await clear(2, rows([-5, -3, -1, 1, 3, 5], [2, 4]))
+        await clear(4, rows([-1, 1], [-12, -10, -8, -6]))
+        await reveal('open', [
+          angle,
+          ['-front', 0, 3.85, -10.8, 0, 0.29],
+          ['-room', 3.37, 1.78, -0.39, 0.02, 0.11],
+          ['-desk', 3.27, 1.73, 2.12, 0.03, 0.13],
+          ['-bed', -3.66, 1.74, 1.18, 0.49, 0.14],
+        ])
+      } else if (rail) {
         await clear(4, rows([-7, -5, -3, -1, 1], [-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10, 12]))
         await clear(2, rows([3, 5, 7], [-2, 0, 2, 4, 6, 8, 10]))
         await reveal('open', [
@@ -329,7 +363,15 @@ async function run(gl) {
         )
         await key('f')
       }
-      if (rail) {
+      if (studio) {
+        await view(3.4, 8, -13, 0, 0.05)
+        await key('f')
+        await walk('w', 1)
+        await walk('s', -12)
+        await key('f')
+        await read(2.51, 2.36, 0, 'PV-B', 'North Ridge Observatory')
+        await inspect('fieldCamera', [4.48, 1.76, 2.46, 0.08, 0.43], true)
+      } else if (rail) {
         await read(6.14, -7.57, 0, '02-A')
         await read(4.24, 5.94, 0, '02-B', 'Geological Survey Station 7')
         await read(5.42, 5.96, 0, '02-C')
@@ -352,13 +394,15 @@ async function run(gl) {
         await page
           .locator('#options [data-piece]:visible')
           .evaluateAll((els) => els.map((el) => el.dataset.piece)),
-        rail
-          ? ['stationClock', 'signalLantern', 'routeMap']
-          : home
-            ? ['toyEngine']
-            : ['moonveil', 'gardenRack'],
+        studio
+          ? ['fieldCamera']
+          : rail
+            ? ['stationClock', 'signalLantern', 'routeMap']
+            : home
+              ? ['toyEngine']
+              : ['moonveil', 'gardenRack'],
       )
-      await photos(rail ? 'rail-discoveries' : home ? 'home-discoveries' : 'dig-discoveries')
+      await photos(sitePrefix + 'discoveries')
       if (home) {
         // Provide a clear test deck away from the ruin and place through the live builder.
         await page.evaluate(async ({ x, y, z }) => {
@@ -386,24 +430,32 @@ async function run(gl) {
       const low = await top()
       await enter(url + '&hour=10.6')
       await ready()
-      assert.equal(await page.evaluate(() => window.sim.player.structures.digSites.length), 3)
-      const records = rail ? ['02-A', '02-B', '02-C'] : home ? ['01-A', '01-B'] : ['03-C', '03-A', '03-B']
+      assert.equal(await page.evaluate(() => window.sim.player.structures.digSites.length), 4)
+      const records = studio
+        ? ['PV-A', 'PV-B']
+        : rail
+          ? ['02-A', '02-B', '02-C']
+          : home
+            ? ['01-A', '01-B']
+            : ['03-C', '03-A', '03-B']
       assert.deepEqual(await page.evaluate(() => [...window.sim.book.tablets]), records)
       assert.equal(await top(), low)
       assert.deepEqual(
         await page.evaluate(() => [...window.sim.book.discoveries]),
-        rail
-          ? [
-              ['stationClock', false],
-              ['signalLantern', true],
-              ['routeMap', false],
-            ]
-          : home
-            ? [['toyEngine', true]]
-            : [
-                ['moonveil', false],
-                ['gardenRack', true],
-              ],
+        studio
+          ? [['fieldCamera', true]]
+          : rail
+            ? [
+                ['stationClock', false],
+                ['signalLantern', true],
+                ['routeMap', false],
+              ]
+            : home
+              ? [['toyEngine', true]]
+              : [
+                  ['moonveil', false],
+                  ['gardenRack', true],
+                ],
       )
       page.setDefaultTimeout(30000)
       await key('h')
@@ -428,7 +480,10 @@ async function run(gl) {
       await page.waitForSelector('body.ready', { state: 'attached', timeout: 60000 })
       await ready()
       assert.equal(await top(), low)
-      assert.equal(await page.evaluate(() => window.sim.book.discoveries.size), rail ? 3 : home ? 1 : 2)
+      assert.equal(
+        await page.evaluate(() => window.sim.book.discoveries.size),
+        rail ? 3 : home || studio ? 1 : 2,
+      )
       assert.deepEqual(await page.evaluate(() => [...window.sim.book.tablets]), records)
       if (home) assert.equal(await page.evaluate(() => window.project.parts.length), 3)
       assert.deepEqual(errors, [])
@@ -464,8 +519,8 @@ async function run(gl) {
     await key('u')
     await photos('atlas')
     if (veyra) {
-      assert.equal(plan.traces.length, 14)
-      for (const kind of ['home', 'rail', 'glasshouse', 'road']) {
+      assert.equal(plan.traces.length, 15)
+      for (const kind of ['home', 'rail', 'glasshouse', 'road', 'studio']) {
         await page.click('[data-trace="' + kind + '"]')
         const spot = plan.traces.find((t) => t.kind === kind)
         const pin = await page.evaluate(() => window.sim.book.pin)

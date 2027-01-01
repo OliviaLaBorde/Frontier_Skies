@@ -10,7 +10,8 @@ export function digSite(t: Trace, h: Float32Array) {
   const { x, z, dx, dz, kind } = t
   const home = kind === 'home'
   const rail = kind === 'rail'
-  const width = rail ? 8.5 : home ? 5.5 : 4
+  const studio = kind === 'studio'
+  const width = rail ? 8.5 : studio ? 6.2 : home ? 5.5 : 4
   const front = rail ? 10.5 : 5.6
   const back = rail ? 12 : 6
   const approach = rail ? 22 : 14
@@ -21,7 +22,7 @@ export function digSite(t: Trace, h: Float32Array) {
     c: (u - x) * dx + (v - z) * dz,
   })
   const surface = (a: number, c: number) => ground(h, x + a * dz + c * dx, z - a * dx + c * dz)
-  let floor = t.y - (rail ? 3.95 : home ? 4.45 : 4.75)
+  let floor = t.y - (rail ? 3.95 : studio ? 4.1 : home ? 4.45 : 4.75)
   for (let a = -width; a <= width; a++)
     for (let c = rail ? -4 : -5; c <= (rail ? 9 : 5); c++)
       floor = Math.min(floor, surface(a, c) - (rail ? 3.66 : 3.8))
@@ -64,6 +65,13 @@ export function pocket(h: Float32Array, site: DigSite) {
         8.86 - c,
         c + 2.5 - 0.39 * y + 0.24 * (a - 4) + slip * 0.45,
       )
+      return Math.round(clamp(127.5 * (1 + d), 0, 255))
+    }
+    if (site.kind === 'studio') {
+      // Two sealed wings. The darkroom is set back across a sunken tiled yard.
+      // Keep the courtyard full so either doorway can be uncovered first.
+      const bank = (a < 0 ? -2.9 : -0.88) + y * 0.37 + slip * 0.39
+      const d = Math.min(y + 0.12, 3.23 - y, 2.73 - Math.abs(Math.abs(a) - 3.4), 5.14 - c, c - bank)
       return Math.round(clamp(127.5 * (1 + d), 0, 255))
     }
     if (site.kind === 'home') {

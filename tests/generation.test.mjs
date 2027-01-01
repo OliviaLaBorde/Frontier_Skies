@@ -47,8 +47,8 @@ function check(r) {
   const region = generateRecipe(r)
   const { heights: h, keel: b, formation: p, trees, reefs, habitats: m } = region
   if (r.version === 3) {
-    assert.equal(p.traces.length, 14)
-    assert.equal(new Set(p.traces.map((t) => t.kind)).size, 14)
+    assert.equal(p.traces.length, 15)
+    assert.equal(new Set(p.traces.map((t) => t.kind)).size, 15)
     for (const t of p.traces) {
       const { x, y, z, dx, dz, depth } = t
       assert.equal(Math.hypot(dx, dz), 1)
@@ -83,6 +83,44 @@ function check(r) {
       restored.load(compose(air, differential(bay, air)))
       assert.equal(restored.top(front.x, front.z), top())
       assert.deepEqual(restored.span(x, site.floor + 1.7, z), room)
+    }
+    const studio = digSite(
+      p.traces.find((t) => t.kind === 'studio'),
+      h,
+    )
+    const rooms = pocket(h, studio)
+    const yard = new Mine(h)
+    yard.load(rooms)
+    const inside = (a, c) => {
+      const { x, z } = studio.world(a, c)
+      return yard.span(x, studio.floor + 1.73, z)
+    }
+    for (const a of [-3.4, 3.4]) {
+      const room = inside(a, 2)
+      assert.ok(!room.solid && room.ceiling - room.floor > 2.8)
+      const { x, z } = studio.world(a, 2)
+      assert.ok(room.ceiling < ground(h, x, z))
+    }
+    assert.ok(inside(0, 2).solid)
+    assert.ok(inside(-3.4, -4).solid && inside(3.4, -2).solid)
+    // Enter the darkroom first, leave Lina's letter sealed, save, then reopen.
+    for (const c of [-4, -2, 0]) {
+      const { x, z } = studio.world(3.4, c)
+      for (let i = 0; i < 9; i++) {
+        uncover(yard, studio, { x, y: yard.top(x, z), z })
+        yard.finish()
+      }
+    }
+    assert.ok(!inside(3.4, -2).solid && inside(-3.4, -4).solid)
+    const saved = new Mine(h)
+    saved.load(compose(rooms, differential(yard, rooms)))
+    for (const [a, c] of [
+      [3.4, -2],
+      [-3.4, -4],
+      [0, 2],
+    ]) {
+      const { x, z } = studio.world(a, c)
+      assert.deepEqual(saved.span(x, studio.floor + 1.73, z), inside(a, c))
     }
     const rail = digSite(
       p.traces.find((t) => t.kind === 'rail'),

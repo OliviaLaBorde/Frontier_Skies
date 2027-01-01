@@ -2,6 +2,7 @@ import { discoveries, designs, locationOf, nearbyFind, type Design } from './dis
 import { stock } from '../build/furniture/inventory'
 import { thumbnail } from '../build/thumbnails'
 import { tablets } from './tablets'
+import { contactSheet } from './contactSheet'
 import { railwayChart } from './railwayChart'
 import { favorites } from './favorites'
 import { shelf } from '../world/island'
@@ -222,6 +223,7 @@ export function navigation(
             ['rail', 'Two rails'],
             ['glasshouse', 'Broken frames'],
             ['road', 'Severed road'],
+            ['studio', 'Copper swallow'],
           ] as const
           const traces = plan.traces
           if (traces?.length) {
@@ -329,6 +331,7 @@ export function navigation(
         attachment.textContent = note.attachment
         card.append(attachment)
       }
+      if (note.id === 'PV-B') card.querySelector('p')!.before(contactSheet())
       const lead = region.formation?.traces?.find((t) => t.kind === note.lead)
       if (lead && note.label) {
         const btn = document.createElement('button')
@@ -444,6 +447,8 @@ export function navigation(
         : (nearbyFind(p, book) ?? {})
     sample.hidden = !vein && !note && !design
     if (design) sample.textContent = 'Q　Inspect ' + stock[design].name
+    else if (note?.id === 'PV-A') sample.textContent = 'Q　Read folded letter　·　PV-A'
+    else if (note?.id === 'PV-B') sample.textContent = 'Q　Inspect contact sheet　·　PV-B'
     else if (note?.id === '02-C') sample.textContent = 'Q　Inspect unused tickets　·　02-C'
     else if (note) sample.textContent = 'Q　Read tablet ' + note.id + '　·　' + note.author
     else if (vein) sample.textContent = 'Q　Collect ' + vein.stone

@@ -92,7 +92,7 @@ function sample() {
 }
 test('Veyra archives preserve terrain version and underground edits', async () => {
   const a = { ...sample(), terrain: recipe('Veyra', r.seed, r.tuning) }
-  a.changes.book.tablets = ['03-C', '01-B', '02-B', '03-A', '03-B', '01-A', '02-C', '02-A']
+  a.changes.book.tablets = ['03-C', '01-B', '02-B', '03-A', '03-B', '01-A', '02-C', '02-A', 'PV-A', 'PV-B']
   assert.deepEqual(await importFile(exportFile(a)), a)
   a.changes.book.tablets.push('01-A')
   assert.throws(() => validate(a))

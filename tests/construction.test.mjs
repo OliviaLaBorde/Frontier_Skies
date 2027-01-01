@@ -522,7 +522,7 @@ test('standing against the jamb allows opening but closing on the pilot is block
 })
 
 test('furnished buildings validate piece by piece on all four headings and preserve existing saves', () => {
-  assert.equal(Object.keys(stock).length, 106)
+  assert.equal(Object.keys(stock).length, 107)
   assert.equal(new Set(catalogue.map(([kind]) => kind)).size, catalogue.length)
   for (const [room] of roomTools)
     for (let rot = 0; rot < 4; rot++) {
@@ -548,7 +548,7 @@ test('worktops hold small items above the floor and block removal until cleared'
     build(part('floor', x, y + 2, z), part('writingDesk', x, y + 2, z, rot))
     const desk = project.parts.at(-1)
     const target = aim(site, local(desk, 0.5, 2, 0.1), 0, Math.PI / 2)
-    for (const kind of ['moonveil', 'signalLantern']) {
+    for (const kind of ['moonveil', 'signalLantern', 'fieldCamera']) {
       const pot = proposal(site, target, options(kind, rot))
       assert.ok(!pot.issue)
       assert.equal(validate(pot.items, p, craft), '')

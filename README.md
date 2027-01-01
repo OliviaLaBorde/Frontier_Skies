@@ -120,20 +120,24 @@ On this seed, turn north from launch and follow the low pass to the lake. Look n
 
 [Explore the ruins on GitHub Pages](https://olivialaborde.github.io/Frontier_Skies/?world=aether-v3&type=veyra&seed=71403&hour=9.7&weather=Clear). Press **U** and scroll down in **Field notes** to **Surface traces**. Choose **Severed road** and press **U** to follow the course. Stand between the yellow lines and look across the gap. Where else can you find the mark on the building?
 
-Three sites support excavation. Choose **Paired drains** for the [Gardener’s Residence](screenshots/residence/README.md), **Two rails** for [Veyra Transit Station](screenshots/station/README.md) or **Broken frames** for the [greenhouse](screenshots/greenhouse/README.md). Press **8** and aim at the soil to switch to **Hand dig**. Click to clear one layer or hold and sweep. Work downhill to clear an entrance slope. **Ctrl Z** undoes a stroke and **T** puts the tool away.
+Four sites support excavation. Choose **Paired drains** for the [Gardener’s Residence](screenshots/residence/README.md), **Two rails** for [Veyra Transit Station](screenshots/station/README.md), **Copper swallow** for the [photographer’s house](screenshots/photographer/README.md) or **Broken frames** for the [greenhouse](screenshots/greenhouse/README.md). Press **8** and aim at the soil to switch to **Hand dig**. Click to clear one layer or hold and sweep. Work downhill to clear an entrance slope. **Ctrl Z** undoes a stroke and **T** puts the tool away.
 
 On seed 71403, approach the house from the south and the greenhouse from the east. Look for two gold-edged tablets on the writing desks at home and three among the pots on the greenhouse benches. Put tools away with **T**, walk up to an exposed tablet and press **Q**. Turn toward the other bench to change the prompt. Revisit records in **U → Field notes**. Some include a course button. Following the lead from the greenhouse takes you to the surface remains at North Ridge.
 
 **Veyra Transit Station.** Follow **Two rails** directly or use the course in 01-A at the house. On seed 71403, start about 17 m north of the marker and face south. Look for two sleepers in the grass. Follow the rails down, clearing a walking slope on the right toward the Veyra sign. You can reach the ticket machines and walk through the waiting room to the maintenance desk while the other track is still buried. Use **L** for light. Try **Q** at the left machine, then look closely at the papers in the office.
 
+**The photographer’s house.** On seed 71403, approach **Copper swallow** from the east, facing west. Start just in front of the weather vane and follow the coloured tiles when you reach them. Both wings have their own entrances. You can leave the roofs buried. Read the letter and examine the prints with **Q**. You can revisit both in **U → Field notes**.
+
 **Collectible decorations.** With tools put away, walk up to an exposed object and press **Q**. Choose **Record design** to leave it there or **Collect original** to take it with you. Either choice unlocks **B → Tab → Discoveries** in this world. Your first placement uses the original if you’re carrying it. Further placements and blueprint copies are replicas. Remove a displayed original to carry it again, then use **U → Field notes → Return to site** to put it back. Your design stays unlocked.
 
 <details>
-<summary>Where to find the six decorations</summary>
+<summary>Where to find the seven decorations</summary>
 
 Look on the right-hand bench near the greenhouse entrance for the Moonveil planter. Check beneath the pipe on the back wall for the garden tool rack. At the residence, look on the floor beside the bed for Lina’s toy engine. The planter and engine fit on floors or worktops. The engine also fits on a bookshelf. Mount the rack on a straight wall.
 
 At the station, check the front of the canopy, the wall beside the office door and the end of the maintenance desk. The clock and regional map hang on walls. The railway lantern fits on a worktop. Inspect the framed map in Field notes to compare the former rail network with the surviving terrain.
+
+At the photographer’s house, check the bench beneath the drying prints. Nera’s folding field camera fits on a worktop. Its role in the prototype is decorative.
 
 </details>
 
@@ -505,7 +509,7 @@ Try [a rainy flight](http://127.0.0.1:5173/?world=kestrel&weather=Rain&hour=16&d
 
 ### Architectural kit
 
-**B → Tab** opens the [field kit](screenshots/stage46c/gpu-home.jpg). Browse categories or type a search, then click a thumbnail or press **Enter** for the first match. The kit includes 52 architectural components, 100 standard furnishings, six discoverable decorations in Veyra and five assemblies. The first nine shortcuts are unchanged.
+**B → Tab** opens the [field kit](screenshots/stage46c/gpu-home.jpg). Browse categories or type a search, then click a thumbnail or press **Enter** for the first match. The kit includes 52 architectural components, 100 standard furnishings, seven discoverable decorations in Veyra and five assemblies. The first nine shortcuts are unchanged.
 
 **Try the [lake house](screenshots/stage46b/gpu-exterior.jpg)** on a clear shore. Allow 12 × 12 m plus 4 m for the entry ramp. Rotate the terrace toward the view. The assembly places as one undoable edit. Its doors, decking, trusses, skylights and other components remain editable. For the pictured site use [seed 71403](http://127.0.0.1:5173/?world=kestrel&seed=71403&hour=9.3&day=0&weather=Clear), **F** and **F3**, aim straight down at X 180, Z 791 from about 17 m up, leave rotation at 0°, choose Ochre trim and press **+** three times. A fresh world starts without the house.
 

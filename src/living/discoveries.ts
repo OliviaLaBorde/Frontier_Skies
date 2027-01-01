@@ -14,6 +14,15 @@ export const discoveries = {
     detail:
       'The clock has stopped at 06:14. A ring of bright enamel survives where the frame kept out the rain.',
   },
+  fieldCamera: {
+    site: 'studio',
+    a: 4.61,
+    y: 0.88,
+    c: 3.96,
+    origin: 'The photographer’s house',
+    detail:
+      'Nera’s folding camera. Three little swallows are scratched into the brass lens cap. The smallest one is flying the other way.',
+  },
   signalLantern: {
     site: 'rail',
     a: 6.68,

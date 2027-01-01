@@ -44,7 +44,7 @@
 | 5L · Stability and release candidate | Regression routes, performance and packaging | Planned |
 | [6A · Veyra terrain](#6a--planetary-terrain) | Opt-in V3 world, lowlands, range, fracture faces and detached land | Approved |
 | [6B · Historical geography](#6b--historical-geography-and-surface-evidence) | District placement, surface clues and a road across a fracture | First pass ready for review |
-| [6C · Buried structures](#6c--buried-structures-and-protection) | Greenhouse, Gardener’s Residence, Veyra Transit Station, eight records, six collectible designs and world reset | Playable |
+| [6C · Buried structures](#6c--buried-structures-and-protection) | Greenhouse, Gardener’s Residence, Veyra Transit Station, photographer’s house, ten records, seven collectible designs and world reset | Playable |
 | [6D–6G · Archaeology](#6--the-meridian-archives) | Sediment, precision tools, survey and archives | Planned |
 | [6H–6J · The Meridian Archives](STORY.md#the-twelve-sites-and-their-tablets) | [Collectible decorations](#collectible-decorations), horticulture, the remaining sites and ATLAS | First finds playable · full arc planned for Godot |
 
@@ -64,18 +64,18 @@ Use one island to find out which experiences hold up over repeated visits. The b
 
 ### Before the playtest pause
 
-The residence, greenhouse and station are playable. Eight records, six collectible designs and world reset are available for testing. Aim for roughly two to four hours of voluntary exploration. Let curiosity determine the pace. Stop adding sites when these questions can be tested.
+Both homes, the greenhouse and the railway station are playable. Ten records, seven collectible designs and world reset are available for testing. Aim for roughly two to four hours of voluntary exploration. Let curiosity determine the pace. Stop adding sites when these questions can be tested.
 
 | Next work | What the player can do | What we want to learn |
 | --- | --- | --- |
 | 1 · Greenhouse tablets · playable | Find [03-A through 03-C](STORY.md#03--the-botanical-institute) in either aisle direction. Follow the monitoring reference to the observatory. | Do the upward roots and floating leaf make a player curious about gravity? |
 | 2 · [Veyra Transit Station](screenshots/station/README.md) · playable | Follow the tracks through a wider dig, read 02-A and 02-B, compare the regional map with the landscape and inspect two tickets (02-C). | Does a long, shallow excavation feel different from entering a house? Does anyone remember the binoculars? |
-| 3 · A second home | Excavate a different floor plan. Infer the resident’s work, hobbies and connection to someone familiar from a few ordinary possessions and a letter. | Can a room introduce a person before the player reads their name? |
+| 3 · [The photographer’s house](screenshots/photographer/README.md) · playable | Follow the tiled path between two buried doorways. Compare the paper swallows with Lina’s letter and the contact sheet with Mira’s account. | Can a room introduce a person before the player reads their name? |
 | 4 · Journal and Moonveil | Revisit evidence under Locations, People, Archive, Collection and Timeline. Grow one recovered Moonveil in the decorated planter and see it flower after dark. | Do players connect records on their own and bring something home because it matters to them? |
 | 5 · Listen in Luminous Marsh | Try the tuned pods against the creator’s first music and an early playable flute sound. Give the other biomes their own sparse responses using the same synthesis tools. | Does it feel good to stay and listen? Can the player hear a place change with their eyes closed? |
 | 6 · North Ridge Observatory | Uncover the child’s flute, play along with the world, restore the telescope, glimpse HELIOS and recover the next fragment’s coordinates. | Does the player want to linger at the summit and also know what lies beyond it? |
 
-Treat the [second home](STORY.md#the-second-home) as a supporting site. Let the journal show only recovered evidence, including when sites are explored out of order. The browser gardening experiment needs just one species, shelter, light and time. No upkeep penalty.
+Keep [Nera’s house](STORY.md#the-second-home) optional. In Godot, expand on the station dig with more of the railway district to uncover, including the homes of people who used the line. Let the journal show only recovered evidence, including when sites are explored out of order. The browser gardening experiment needs just one species, shelter, light and time. No upkeep penalty.
 
 ### When to pause
 
@@ -439,7 +439,7 @@ Replace most prominent ground crystals in this world with weathered pipes, ceram
 
 [Road](screenshots/stage6b/road.jpg) · [Across the fracture](screenshots/stage6b/crossing.jpg) · [Far side](screenshots/stage6b/across.jpg) · [Garden](screenshots/stage6b/home.jpg) · [Transit](screenshots/stage6b/rail.jpg) · [Glasshouse](screenshots/stage6b/glasshouse.jpg) · [Observatory](screenshots/stage6b/observatory.jpg)
 
-The survey compares the surviving surface to the pre-fracture terrain. It checks dry ground and rock thickness over 32 m plots and scores likely routes, slope and distance to water. The twelve sites have exterior evidence, including one station on the underside. Only four leads appear in the atlas. Old builds and excavated anchors can suppress individual traces. Veyra replaces scattered crystal outcrops with basalt and keeps the dedicated mineral sites. Run `npm.cmd run smoke:generation -- --traces` to check the courses and capture both renderers. The generation tests also check site depth and road alignment across open sky.
+The survey compares the surviving surface to the pre-fracture terrain. It checks dry ground and rock thickness over 32 m plots and scores likely routes, slope and distance to water. The twelve sites have exterior evidence, including one station on the underside. The atlas offers five surface leads including one for a supporting home outside the numbered sites. Old builds and excavated anchors can suppress individual traces. Veyra replaces scattered crystal outcrops with basalt and keeps the dedicated mineral sites. Run `npm.cmd run smoke:generation -- --traces` to check the courses and capture both renderers. The generation tests also check site depth and road alignment across open sky.
 
 **Still to do.** Validate approaches against the remaining room layouts, add fallback leads for conflicts, and tie diagrams and written references to the generated geography. Most sites should be buried with only a small clue visible. Keep a few exposed landmarks such as the broken road and reserve completely hidden sites for later leads.
 
@@ -449,7 +449,9 @@ The survey compares the surviving surface to the pre-fracture terrain. It checks
 
 **[Veyra Transit Station](screenshots/station/README.md).** Follow **Two rails** or use Tomas’s letter (01-A). A short stretch of track and the top edge of the platform sign break the surface. Dig beside the rails to reach the ticket machines, waiting room and maintenance office. Look for the timetable, a survey reference and two unused tickets. The player can uncover the damaged carriage and freight siding separately. Compare the framed network diagram in Field notes with the surviving lake and ridge. The survey lead sets a course. Travel to other fragments comes later.
 
-Use `npm.cmd run smoke:generation -- --rail` to test the station. Run `npm.cmd run smoke:generation -- --home` to check the dig, walk in and out, read the tablets, follow both courses and reload. Use `--dig` for the greenhouse to test the three bench tablets, the course from 03-B and both collectibles. All three runs exercise reset and backup recovery in a separate browser profile.
+**[The photographer’s house](screenshots/photographer/README.md).** Follow **Copper swallow**. The weather vane points across a tiled yard to a separate darkroom. Each wing has its own bank of soil, entrance and preserved interior. Find Lina’s folded letter and a strip of three exposures in either order. The evidence points back to the residence and ahead to North Ridge. The folding camera is a collectible decoration.
+
+Use `npm.cmd run smoke:generation -- --studio` to dig both entrances, check the photo strip and recover the camera. Use `npm.cmd run smoke:generation -- --rail` to test the station. Run `npm.cmd run smoke:generation -- --home` to check the dig, walk in and out, read the tablets, follow both courses and reload. Use `--dig` for the greenhouse to test the three bench tablets, the course from 03-B and both collectibles. All four runs exercise reset and backup recovery in a separate browser profile.
 
 **[Greenhouse prototype and excavation gallery](screenshots/greenhouse/README.md).** Use **Broken frames** on Veyra. Two roof ribs emerge from the meadow. The downhill bay is filled with earth and the uphill benches survive in an air pocket. On seed 71403, clearing the eastern approach lets the player walk in and out before clearing the entire roof. Try retaining some cover over the back of the room.
 
@@ -475,7 +477,7 @@ Use faint aircraft anomalies, directional handheld estimates and visible evidenc
 
 ### 6G · Tablets and the field atlas
 
-**Playable.** Read the gold-edged tablets on foot with **Q**. The prompt uses distance, view direction and line of sight to choose between nearby finds. Each record persists once per world in Field notes. An attached reference can point to a trace on the current seed. Keep the eight playable records in sync with [STORY](STORY.md#the-twelve-sites-and-their-tablets).
+**Playable.** Read the gold-edged tablets, letters, tickets and prints on foot with **Q**. The prompt uses distance, view direction and line of sight to choose between nearby finds. Each record persists once per world in Field notes. An attached reference can point to a trace on the current seed. Keep the ten playable records in sync with [STORY](STORY.md#the-twelve-sites-and-their-tablets).
 
 **Later.** Clean and activate weathered ceramic, dark glass and metal tablets. Let the workstation recover damaged records. Also include photographs, letters, recordings, children's drawings, illustrated manuals, ordinary books, recipes, maps and marginal notes. Give the atlas locations, archives, people, botany, fossils, personal annotations, unresolved references and a timeline built only from recovered evidence. Ensure multiple paths to key facts. Support out-of-order discovery and no permanently missable evidence.
 
@@ -485,9 +487,9 @@ Test a rolling valley, one range, severed infrastructure, a shallow residence, a
 
 #### Collectible decorations
 
-**Playable at sites 01, 02 and 03.** Give each major site at least one distinctive object to find alongside its tablets. A player might go looking for an explanation of the disaster and come home with a new idea for their garden. Let the object tell a small part of the story through its shape, wear and placement.
+**Playable at sites 01, 02, 03 and the photographer’s house.** Give each major site at least one distinctive object to find alongside its tablets. A player might go looking for an explanation of the disaster and come home with a new idea for their garden. Let the object tell a small part of the story through its shape, wear and placement.
 
-**Current playtest.** The Moonveil planter sits among plain pots on the near greenhouse bench. The tool rack hangs below the rear irrigation pipe. At the residence, Lina’s toy engine lies beside the bed. At the station, check the canopy clock, the regional map beside the office door and the lantern on the desk. Inspect any exposed find with **Q** on foot. All six work in existing excavations. **H → My Worlds → Reset world…** backs up the current world before restarting the seed for repeat digs.
+**Current playtest.** The Moonveil planter sits among plain pots on the near greenhouse bench. The tool rack hangs below the rear irrigation pipe. At the residence, Lina’s toy engine lies beside the bed. At the station, check the canopy clock, the regional map beside the office door and the lantern on the desk. Nera’s folding field camera sits beside the contact sheet. Inspect any exposed find with **Q** on foot. All seven work in existing excavations. **H → My Worlds → Reset world…** backs up the current world before restarting the seed for repeat digs.
 
 **Later.** Try a partly collapsed bench if the planter is too easy to spot. Keep tablet 03-C independent of both greenhouse finds. In 6I, let players grow Moonveil in the planters.
 

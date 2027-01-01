@@ -35,6 +35,34 @@ test('repeatable weather fronts, drifting cloud field and wrap at midnight', () 
   assert.equal(celestial(0).night, 1)
   assert.ok(celestial(18).twilight > 0.9999)
 })
+test('the photographer’s camera and contact sheet are independent finds in any orientation', () => {
+  const h = new Float32Array(SIZE * SIZE).fill(30)
+  for (const [dx, dz] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ]) {
+    const mine = new Mine(h)
+    mines.set(h, mine)
+    const site = digSite({ kind: 'studio', x: 0, z: 0, y: 30, dx, dz }, h)
+    const p = new Explorer(h)
+    p.structures.digSites.push(site)
+    const book = new Journal([])
+    const find = (a, c) => {
+      Object.assign(p, site.world(a, c), { y: site.floor + 1.73, yaw: Math.atan2(dx, dz), pitch: 0.43 })
+      return nearbyFind(p, book)
+    }
+    assert.equal(find(2.51, 2.36), undefined)
+    mine.load(pocket(h, site))
+    assert.equal(find(2.51, 2.36)?.note?.id, 'PV-B')
+    assert.equal(find(4.61, 2.36)?.design, 'fieldCamera')
+    book.recordDesign('fieldCamera', true)
+    assert.equal(find(4.61, 2.36)?.design, undefined)
+    assert.equal(find(2.51, 2.36)?.note?.id, 'PV-B')
+    assert.equal(find(-4.61, -0.21)?.note?.id, 'PV-A')
+  }
+})
 
 test('a buried tablet requires a clear approach on foot', () => {
   const h = new Float32Array(SIZE * SIZE).fill(30)

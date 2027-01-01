@@ -148,7 +148,7 @@ async function run(gl, room) {
         return { vertices, count: Object.keys(stock).length, over }
       })
       console.log('models', models)
-      assert.equal(models.count, 106)
+      assert.equal(models.count, 107)
       assert.deepEqual(models.over, [])
     }
     await key('f')

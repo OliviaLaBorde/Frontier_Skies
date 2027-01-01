@@ -129,6 +129,7 @@ export const stock = {
   stationClock: discovery('Enamel platform clock', 0.78, 0.78, 0.16, 'wall'),
   signalLantern: discovery('Railway lantern', 0.32, 0.57, 0.32, 'small'),
   routeMap: discovery('Regional railway map', 1.94, 1.2, 0.095, 'wall'),
+  fieldCamera: discovery('Folding field camera', 0.54, 0.44, 0.48, 'small'),
   toyEngine: discovery('Lina’s toy engine', 0.44, 0.31, 0.226, 'small'),
   moonveil: discovery('Moonveil planter', 0.55, 0.44, 0.55, 'small'),
   gardenRack: discovery('Garden tool rack', 1.08, 0.72, 0.16, 'wall'),

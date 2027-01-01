@@ -97,6 +97,32 @@ export const tablets = [
     lead: undefined,
     label: undefined,
   },
+  {
+    id: 'PV-A',
+    site: 'studio',
+    a: -4.61,
+    c: 1.36,
+    y: 0.91,
+    author: 'Lina Solen',
+    title: 'The one that turns left',
+    text: 'Dear Nera, I did the wings just like you showed me. Mine still turns left. Mum says real swallows turn left sometimes too. Will you save me the white edges when you cut up the pictures? I want to make a whole sky for my room. Love, Lina',
+    lead: 'home',
+    label: 'Paired drains',
+    attachment: 'Folded twice · One corner missing',
+  },
+  {
+    id: 'PV-B',
+    site: 'studio',
+    a: 2.51,
+    c: 3.96,
+    y: 0.91,
+    author: 'Nera Vale',
+    title: 'Three exposures',
+    text: 'Mira asked for a clock in the frame. I used the darkroom timer. Watch the second hand, then look at the leaf against the window catch. I sent the negatives to North Ridge with her monitoring request. I kept this strip.',
+    lead: 'observatory',
+    label: 'North Ridge Observatory',
+    attachment: 'Botanical Institute · Roll 17 · Frames 8–10',
+  },
 ] as const
 export type TabletId = (typeof tablets)[number]['id']
 export type Tablet = (typeof tablets)[number]

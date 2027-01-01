@@ -52,7 +52,7 @@ Give each island a local mystery. The explorer first finds pieces of evidence sc
 
 1. At the residence, Tomas’s letter points to the railway and Mira’s Moonveil notes point to the institute. Follow either lead first.
 2. At the station, align an old regional map with the lake and ridge. Identify a district beyond the end of the broken line. The map tells us where it used to be.
-3. At the institute, Mira’s correspondence and a damaged observatory chart connect the strange growth to a monitoring request. Recover a reference that identifies which observations to look up. Let another record in the second home corroborate a missing clue.
+3. At the institute, Mira’s correspondence and a damaged observatory chart connect the strange growth to a monitoring request. Recover a reference that identifies which observations to look up. Nera’s contact sheet in the second home independently ties Mira’s observation to North Ridge.
 4. At North Ridge, compare the old district with the tracking record. Restore the instrument, glimpse HELIOS and recover the **current coordinates of the next fragment**. Distinguish the distant orbital installation from the piece of inhabited land being tracked. Save the destination in the atlas so the player can leave and come back.
 
 Test whether players can make the connection in either order. Provide alternate evidence for essential facts. Leave optional keepsakes, the flute and Moonveil outside the travel requirements. Avoid a percentage-cleared gate or a requirement to collect every tablet.
@@ -296,7 +296,21 @@ Could a recovered recording reveal how its owner played it? Could a sound first 
 
 ### The second home
 
-A small supporting site outside the twelve numbered locations. Try a photographer, a teacher or a retired railway engineer. Choose a daily routine, an unfinished task and one connection to another household. What would a stranger learn from the room without reading a word? Could something here corroborate the institute’s monitoring request?
+**The photographer’s house · Nera Vale.** A supporting site outside the twelve numbered locations. Nera photographs the valley for a living. She cuts the white margins from her prints at breakfast and teaches Lina to fold them into swallows. The scraps beside the scissors are already the right size for Lina’s next visit. Leave open whether she came back for them.
+
+A copper swallow turns above the house. Across the tiled yard, six drying prints hang above the workbench. Let the player find either room first. Someone who starts in the darkroom might know Nera as the person Mira trusted with an extraordinary photograph before they learn what she did with the offcuts.
+
+> **PV-A · The one that turns left · Letter beside the scissors**
+>
+> Dear Nera, I did the wings just like you showed me. Mine still turns left. Mum says real swallows turn left sometimes too. Will you save me the white edges when you cut up the pictures? I want to make a whole sky for my room. Love, Lina
+
+> **PV-B · Three exposures · Back of a contact sheet**
+>
+> Mira asked for a clock in the frame. I used the darkroom timer. Watch the second hand, then look at the leaf against the window catch. I sent the negatives to North Ridge with her monitoring request. I kept this strip.
+
+**Evidence.** In frames 8–10 of roll 17, the timer advances by 36 seconds. The leaf stays in place. Compare this with the complaint about ventilation in 03-B. At the observatory, consider letting either record identify the same monitoring request.
+
+**Keepsake.** Nera’s folding field camera. Two swallows face one way on its brass cap. A smaller one turns left. In Godot, try letting the player line up Nera’s old photographs with the landscape and see what has disappeared.
 
 ### Notes for the next writing session
 

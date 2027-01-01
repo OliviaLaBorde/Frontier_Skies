@@ -15,6 +15,25 @@ export function drawTablet(g: Geometry, note: Tablet) {
     const v = side ? c - side * x : c + z
     plate(g, u, y + h, v, side ? d : w, height, side ? w : d, color, color === pale ? 0.704 : 0.775)
   }
+  if (note.id === 'PV-A') {
+    detail(0, -0.022, 0, 0.46, 0.014, 0.57, pale)
+    detail(0, -0.013, 0, 0.46, 0.004, 0.011, 0xca9c6d)
+    for (let i = 0; i < 7; i++)
+      detail(-0.021, -0.009, 0.19 - i * 0.06, i === 6 ? 0.14 : 0.29 - (i % 3) * 0.044, 0.006, 0.012, dark)
+    detail(0.153, -0.008, -0.188, 0.074, 0.008, 0.076, 0xb3442e)
+    return
+  }
+  if (note.id === 'PV-B') {
+    detail(0, -0.023, 0, 0.93, 0.014, 0.45, pale)
+    for (const x of [-0.294, 0, 0.294]) {
+      detail(x, -0.014, 0, 0.272, 0.007, 0.36, dark)
+      detail(x, -0.009, 0.03, 0.22, 0.005, 0.235, 0x739693)
+      detail(x + 0.06, -0.005, 0, 0.044, 0.005, 0.058, pale)
+      for (const z of [-0.15, 0.164])
+        for (let i = -2; i < 3; i++) detail(x + i * 0.049, -0.004, z, 0.018, 0.006, 0.013, pale)
+    }
+    return
+  }
   if (note.id === '02-C') {
     // Two unpunched paper tickets, offset so both inspection tabs remain visible.
     for (const sign of [-1, 1]) {
