@@ -40,6 +40,23 @@ test('terrain URLs exclude local IDs and renderer, direct and named worlds use s
     assert.throws(() => resolveWorld(new URLSearchParams({ world: 'aether-v2', tune: invalid })))
   }
 })
+test('world files keep display ownership and reject unknown or duplicated finds', async () => {
+  const a = sample()
+  const book = a.changes.book
+  book.discoveries = [
+    { kind: 'moonveil', taken: true },
+    { kind: 'gardenRack', taken: false },
+  ]
+  a.changes.parts.push({ ...part('moonveil', 12, 60, 10), id: 'original:moonveil' })
+  assert.deepEqual(await importFile(exportFile(a)), a)
+  book.discoveries[0].taken = false
+  assert.throws(() => validate(a))
+  book.discoveries[0].taken = true
+  book.discoveries.push({ kind: 'moonveil', taken: true })
+  assert.throws(() => validate(a))
+  book.discoveries[2].kind = 'unknown'
+  assert.throws(() => validate(a))
+})
 test('outpost count groups neighbouring map cells and separates remote outposts', () => {
   const points = [-45, -1, 0, 1, 32, 290, 291].map((x) => ({ x, z: x }))
   assert.equal(countOutposts(points), 2)
@@ -75,7 +92,12 @@ function sample() {
 }
 test('Veyra archives preserve terrain version and underground edits', async () => {
   const a = { ...sample(), terrain: recipe('Veyra', r.seed, r.tuning) }
+  a.changes.book.tablets = ['01-B', '01-A']
   assert.deepEqual(await importFile(exportFile(a)), a)
+  a.changes.book.tablets.push('01-A')
+  assert.throws(() => validate(a))
+  a.changes.book.tablets = ['unknown']
+  assert.throws(() => validate(a))
 })
 test('portable records preserve edits, cleared trees, paint, zero bricks, cargo and navigation', async () => {
   const a = sample()

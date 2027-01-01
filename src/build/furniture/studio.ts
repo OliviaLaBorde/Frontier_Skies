@@ -149,6 +149,7 @@ export function studio(g: Geometry, p: Part, k: ObjectId) {
   }
   return {
     g,
+    id: p.id,
     k,
     w,
     h,

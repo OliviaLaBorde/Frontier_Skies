@@ -21,6 +21,20 @@ export class Project {
     this.save = save
     site.set(parts)
   }
+  // Returning a carried original to its dig retires its previous display.
+  // An undo of that display's demolition can still restore a replica.
+  releaseOriginal(id: string) {
+    if (this.site.entries.has(id)) return
+    const copy = crypto.randomUUID()
+    for (const change of [...this.past, ...this.future]) {
+      for (const parts of [change.before, change.after]) {
+        for (const item of parts) {
+          if (item.id === id) item.id = copy
+          if (item.support === id) item.support = copy
+        }
+      }
+    }
+  }
   private apply(drop: Part[], add: Part[]) {
     const ids = new Set(drop.map((p) => p.id))
     this.parts = this.parts.filter((p) => !ids.has(p.id)).concat(add)

@@ -52,13 +52,13 @@ export function protect(
   const apron = p.structures.mine?.keel ? rimApron : APRON,
     spawn = p.structures.mine?.keel ? rimStart : START
   if (hits(apron.x, apron.z, 6) || hits(spawn.x, spawn.z, 1.5)) return 'Protected launch site'
-  if (change !== 'spade' && change !== 'history' && p.structures.glasshouse?.intersects(b))
+  if (change !== 'spade' && change !== 'history' && p.structures.digSites.some((s) => s.intersects(b)))
     return 'Buried structure · Press 8 and aim at the soil'
   const x = (b.x0 + b.x1) * 0.5,
     z = (b.z0 + b.z1) * 0.5,
     r = Math.max(b.x1 - x, b.z1 - z) + 2
   for (const f of p.structures.scenery(x, z, r)) {
-    if (f.trace === 'glasshouse') continue // Reserved by the full footprint above.
+    if (f.trace === 'buried') continue // Reserved by the full footprint above.
     if (f.trace) {
       if (f.boxes.some((q) => hits(q.x, q.z, q.w / 2 + 1, q.d / 2 + 1))) return 'Protected surface remains'
     } else if (hits(f.x, f.z, 21) || (f.sample && hits(f.sample.x, f.sample.z, 4)))

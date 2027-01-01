@@ -4,6 +4,48 @@
   gap: 7px;
   padding: 0 12px;
 }
+#records .transcript.discovery {
+  border-left-color: #89e3c8;
+}
+.discovery img {
+  float: right;
+  width: 84px;
+  height: 80px;
+  object-fit: contain;
+  margin-left: 8px;
+}
+.discovery div {
+  clear: both;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #9ddccc;
+}
+.discovery button {
+  margin: 10px 7px 0 0;
+}
+#records .discovery button:first-of-type {
+  background: #88e3c930;
+}
+#records .transcript {
+  border-left: 2px solid #ffbe6d;
+  padding: 14px 16px;
+  background: #203941;
+  margin: 8px 0;
+}
+.transcript small {
+  color: #ffce8f;
+  letter-spacing: 1px;
+}
+.transcript strong {
+  display: block;
+  font-size: 18px;
+  margin-top: 6px;
+}
+#log .transcript p {
+  color: #f7efdc;
+  font-size: 15px;
+}
+
 #airflow {
   font-size: 18px;
   color: #a6ede7;

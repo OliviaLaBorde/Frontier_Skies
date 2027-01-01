@@ -439,7 +439,7 @@ async function run(gl) {
     await aimTop(x, y + 4, z)
     await key('b')
     await key('Tab')
-    assert.equal(await page.locator('[data-piece]').count(), 202)
+    assert.equal(await page.locator('[data-piece]:visible').count(), 202)
     await page.locator('#groups button', { hasText: /^Airfield$/ }).click()
     await photos('catalogue')
     await page.locator('#groups button', { hasText: /^Assembly$/ }).click()

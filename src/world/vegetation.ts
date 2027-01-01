@@ -107,6 +107,7 @@ export function vegetation(
   }
   const alien = !!region.keel
   const district = region.formation?.recipe.version === 3
+  const glasshouse = contacts.structures?.digSites.find((s) => s.kind === 'glasshouse')
   const monitor = region.formation?.traces?.find((t) => t.kind === 'monitor')
   const variants =
     env.alienTrees?.map((model) => Object.assign(new VertexData(), model)) ??
@@ -472,7 +473,7 @@ export function vegetation(
       for (let i = 0; i < batch.length; i += 16) {
         const x = batch[i + 12],
           z = batch[i + 14]
-        const bay = contacts.structures?.glasshouse
+        const bay = glasshouse
         if (bay && batch === herbs && Math.abs(x - bay.x) < 9 && Math.abs(z - bay.z) < 9) {
           const { a, c } = bay.local(x, z)
           if (Math.abs(a) < 3.5 && c > -6.6 && c < -1.4) batch[i + 5] *= 0.48

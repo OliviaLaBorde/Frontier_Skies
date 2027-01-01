@@ -11,7 +11,7 @@ import {
   type Recipe,
 } from '../world/recipe'
 import { address, countOutposts, managed, terrainName, terrainURL, type Card } from './definition'
-import { create, duplicate, library, parts, recent, remove, snapshot, update } from './catalog'
+import { create, duplicate, library, parts, recent, remove, restartWorld, snapshot, update } from './catalog'
 import { exportFile, importFile } from './archive'
 import type { Session } from './session'
 import { previews } from './preview'
@@ -248,6 +248,7 @@ export function manager(current: Card, base: Region, session: Session, warning?:
           : 'Explore world →'
     button('archive').hidden = !managed(c) || !!c.backup || !!c.archived || c.id === current.id
     button('remove').hidden = !(c.backup || c.archived) || c.id === current.id
+    button('restart').hidden = c.id !== current.id
     button('backup').hidden = !!c.backup || !!c.archived
     button('save-as').hidden = !!c.backup || !!c.archived
     button('rename').hidden = !!c.backup
@@ -453,6 +454,24 @@ export function manager(current: Card, base: Region, session: Session, warning?:
       showLast()
       say('Moved to Archive. You can return this world at any time.')
     })
+  button('restart').onclick = () => {
+    ask(
+      'Reset world',
+      'CURRENT WORLD · SEED ' + current.terrain.seed,
+      current.name,
+      'Save a local backup, then restart this seed with buried sites. This clears terrain edits, builds, discoveries, field notes, favorite places and the return point in this world. Other worlds and blueprints stay intact.',
+      'Type RESET to back up and restart',
+      '',
+      async (text) => {
+        if (text !== 'RESET') throw Error('Type RESET to confirm. Nothing was changed.')
+        safe()
+        capture = false
+        await restartWorld(current)
+        session.acknowledge()
+        location.reload()
+      },
+    )
+  }
   button('remove').onclick = () => {
     const c = active
     ask(

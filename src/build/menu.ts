@@ -16,6 +16,7 @@ export function constructionMenu(
   current: () => Part[],
   use: (plan: Blueprint) => void,
   apply: EditSelection,
+  available: (k: Tool) => boolean,
 ) {
   const base = document.createElement('div')
   base.id = 'workshop'
@@ -76,7 +77,8 @@ export function constructionMenu(
   const el = (id: string) => base.querySelector<HTMLElement>('#' + id)!
   const search = base.querySelector<HTMLInputElement>('#piece-search')!
   const { kit, save, render: plans } = library(base, current, use)
-  const slots = () => kit.slots.map((tool) => catalogue.findIndex(([k]) => k === tool))
+  const slots = () =>
+    kit.slots.map((tool, i) => (available(tool) ? catalogue.findIndex(([k]) => k === tool) : i))
   let starred = false,
     fitFilter = 'Any fit'
   function page(section: string) {
@@ -208,6 +210,7 @@ export function constructionMenu(
     const words = query.split(/\s+/)
     const matches = (s: string) => words.every((word) => s.toLowerCase().includes(word))
     const scores = catalogue.map(([key, title, category, tip]) => {
+      if (!available(key)) return 0
       if ((starred && !kit.stars.includes(key)) || (fitFilter !== 'Any fit' && surface(key) !== fitFilter))
         return 0
       if (group !== 'All' && category !== group && !(group === 'Lighting' && fixture(key))) return 0
@@ -217,7 +220,11 @@ export function constructionMenu(
     })
     const best = Math.max(...scores)
     let n = 0
-    groups.forEach((b) => b.classList.toggle('selected', b.textContent === group))
+    groups.forEach((b) => {
+      b.classList.toggle('selected', b.textContent === group)
+      if (b.textContent === 'Discoveries')
+        b.hidden = !catalogue.some(([k, , g]) => g === 'Discoveries' && available(k))
+    })
     tiles.forEach((b, i) => {
       b.classList.toggle('starred', kit.stars.includes(catalogue[i][0]))
       b.hidden = !scores[i] || scores[i] < best

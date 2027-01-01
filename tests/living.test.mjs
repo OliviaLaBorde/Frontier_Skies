@@ -1,10 +1,16 @@
+import { nearbyDesign, locationOf, originalId } from '../src/living/discoveries.ts'
+import { Project } from '../src/build/project.ts'
+import { capture, instantiate } from '../src/build/creative.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Climate, celestial, forecast } from '../src/living/climate.ts'
 import { locate, clearSites } from '../src/living/sites.ts'
 import { bearing, Journal } from '../src/living/journal.ts'
+import { readable } from '../src/living/tablets.ts'
+import { Mine, mines } from '../src/terraform/mine.ts'
+import { digSite, pocket } from '../src/terraform/digSite.ts'
 import { generate } from '../src/world/generate.ts'
-import { DEFAULT_SEED, ground, START } from '../src/world/field.ts'
+import { DEFAULT_SEED, ground, SIZE, START } from '../src/world/field.ts'
 import { Explorer } from '../src/sim/explorer.ts'
 import { part } from '../src/build/parts.ts'
 import { validate } from '../src/build/placement.ts'
@@ -27,6 +33,90 @@ test('repeatable weather fronts, drifting cloud field and wrap at midnight', () 
   assert.equal(celestial(12).night, 0)
   assert.equal(celestial(0).night, 1)
   assert.ok(celestial(18).twilight > 0.9999)
+})
+
+test('a buried tablet requires a clear approach on foot', () => {
+  const h = new Float32Array(SIZE * SIZE).fill(30)
+  const mine = new Mine(h)
+  mines.set(h, mine)
+  const site = digSite({ kind: 'home', x: 0, z: 0, y: 30, dx: 0, dz: 1 }, h)
+  const p = new Explorer(h)
+  p.structures.digSites.push(site)
+  Object.assign(p, { x: -0.8, z: -0.5, y: site.floor + 1.73 })
+  assert.equal(readable(p), undefined)
+  mine.load(pocket(h, site))
+  assert.equal(readable(p)?.id, '01-A')
+  p.airborne = true
+  assert.equal(readable(p), undefined)
+  p.airborne = false
+  p.structures.features.set('trace:home', {
+    x: 0,
+    z: 0,
+    boxes: [{ x: -1.5, y: p.y, z: -0.5, w: 0.2, h: 3, d: 2 }],
+  })
+  assert.equal(readable(p), undefined)
+})
+test('exposed finds allow recording, collecting and displaying one original per world', () => {
+  const h = new Float32Array(SIZE * SIZE).fill(30)
+  const mine = new Mine(h)
+  mines.set(h, mine)
+  const site = digSite({ kind: 'home', x: 0, z: 0, y: 30, dx: 0, dz: 1 }, h)
+  const p = new Explorer(h)
+  const project = new Project(p.structures)
+  p.structures.digSites.push(site)
+  Object.assign(p, { x: -1.5, z: 2, y: site.floor + 1.73 })
+  let data
+  const book = new Journal([], (v) => (data = v))
+  const kind = 'toyEngine',
+    find = () => nearbyDesign(p, book)
+  assert.equal(find(), undefined)
+  mine.load(pocket(h, site))
+  assert.equal(find(), kind)
+  p.airborne = true
+  assert.equal(find(), undefined)
+  p.airborne = false
+  book.recordDesign(kind, false)
+  assert.equal(find(), kind)
+  book.recordDesign(kind, true)
+  book.mark(null)
+  assert.equal(find(), undefined)
+  assert.equal(new Journal([], undefined, data).discoveries.get(kind), true)
+  assert.equal(new Journal([]).discoveries.size, 0)
+  const status = () => locationOf(kind, book, p.structures)
+  assert.equal(status(), 'carried')
+  const original = { ...part(kind, 15, 30, 15), id: originalId(kind) }
+  project.edit([], [original])
+  assert.equal(status(), 'displayed')
+  const [copy] = instantiate(capture([original]), project.parts)
+  assert.notEqual(copy.id, original.id)
+  project.edit([original], [])
+  assert.equal(status(), 'carried')
+  project.reverse(false, () => true)
+  assert.equal(status(), 'displayed')
+  project.reverse(true, () => true)
+  assert.equal(status(), 'carried')
+  book.onReturn = (k) => project.releaseOriginal(originalId(k))
+  book.recordDesign(kind, false)
+  assert.equal(find(), kind)
+  assert.equal(book.discoveries.size, 1)
+  project.reverse(false, () => true)
+  assert.equal(project.parts.length, 1)
+  assert.notEqual(project.parts[0].id, originalId(kind))
+  assert.equal(find(), kind)
+  project.reverse(false, () => true)
+  assert.equal(project.parts.length, 0)
+})
+test('tablet readings survive other journal changes and cannot duplicate', () => {
+  const saves = []
+  const journal = new Journal([], (data) => saves.push(data))
+  journal.readTablet('01-A')
+  journal.readTablet('01-A')
+  assert.equal(saves.length, 1)
+  journal.readTablet('01-B')
+  journal.mark(null)
+  const restored = new Journal([], undefined, saves.at(-1))
+  assert.deepEqual([...restored.tablets], ['01-A', '01-B'])
+  assert.equal(restored.samples.size, 0)
 })
 test('fixed clock leaves weather live, rain ramps in, surfaces dry slowly, Auto resumes', () => {
   const c = new Climate(32, 11)

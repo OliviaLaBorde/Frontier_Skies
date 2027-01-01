@@ -26,7 +26,7 @@ import type { Environment } from '../render/environment'
 import { empty, include, extent, type Target, type Bounds } from './field'
 import { fits } from './contact'
 import { protect } from './target'
-import { uncover, spadeDepth, spadeRadius } from './glasshouse'
+import { uncover, spadeDepth, spadeRadius } from './digSite'
 import { blocksHistory, fillMask, rememberBuilds } from './outpost'
 import { clamp } from '../world/noise'
 import type { caveMeshes } from './patches'
@@ -154,8 +154,8 @@ export function drill(
         }
       : mine.ray(level ? { x: p.x, y: height!, z: p.z } : p, p.yaw, level ? 0 : p.pitch, depth)
     if (!ray) return
-    const site = p.structures.glasshouse
-    if (site?.contains(ray.hit)) {
+    const site = p.structures.digSites.find((s) => s.contains(ray.hit))
+    if (site) {
       const contact = ray.hit
       const radius = Math.min(spadeRadius, settings.radius)
       const issue = fill
@@ -524,7 +524,7 @@ export function drill(
     const text = hit
       ? hit.issue ||
         (hit.site
-          ? 'Clear soil around the ribs · Floor protected'
+          ? 'Clear a layer · Floor protected'
           : hit.distance.toFixed(1) + ' m away　·　' + hit.point.y.toFixed(1) + ' m elevation')
       : 'Aim at rock within 96 m'
     return {

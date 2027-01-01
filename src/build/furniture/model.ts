@@ -1,3 +1,4 @@
+import { discovery } from './discovery'
 import type { Geometry } from '../../render/geometry'
 import type { Part } from '../parts'
 import { furnishing, stock } from './inventory'
@@ -15,6 +16,7 @@ const renderers = {
   Industrial: industrial,
   Personal: personal,
   Decor: decor,
+  Discoveries: discovery,
 }
 export function furnish(g: Geometry, p: Part) {
   if (!furnishing(p.kind)) return false

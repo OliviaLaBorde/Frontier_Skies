@@ -6,7 +6,7 @@ import { tileData } from '../src/world/mesh.ts'
 import { SIZE, ground, indexAt } from '../src/world/field.ts'
 import { Explorer } from '../src/sim/explorer.ts'
 import { protect, aim } from '../src/terraform/target.ts'
-import { glasshouse } from '../src/terraform/glasshouse.ts'
+import { digSite } from '../src/terraform/digSite.ts'
 import { part } from '../src/build/parts.ts'
 
 const flat = () => new Float32Array(SIZE * SIZE).fill(48)
@@ -87,8 +87,8 @@ test('glasshouse reserves the whole room while permitting hand digging and its h
   const h = flat()
   const p = new Explorer(h)
   const craft = { x: 500, z: 500 }
-  const site = glasshouse({ ...center, dx: -1, dz: 0 }, h)
-  p.structures.glasshouse = site
+  const site = digSite({ kind: 'glasshouse', ...center, dx: -1, dz: 0 }, h)
+  p.structures.digSites.push(site)
   const b = { x0: -10, x1: 5, z0: -3, z1: 3 }
   assert.match(protect(p, craft, b), /Buried/)
   assert.match(protect(p, craft, b, 'excavate'), /Buried/)

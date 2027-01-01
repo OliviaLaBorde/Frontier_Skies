@@ -12,6 +12,47 @@ async function opened<T>(fn: (db: IDBDatabase) => Promise<T>, key: number | stri
     db.close()
   }
 }
+// Back up and verify the saved layers before touching the active world. Direct
+// terrain links still keep each layer in a different historical database.
+export async function restartWorld(c: Card) {
+  if (c.archived || c.backup) throw Error('Only playable worlds can be reset.')
+  const backup = await duplicate(c, true)
+  await snapshot(backup)
+  const key = dataKey(c),
+    k = records(key)
+  const clear = (tx: IDBTransaction, domain: Domain) => {
+    const store = tx.objectStore(domain)
+    if (domain === 'surfaces') for (const id of Object.values(k)) store.delete(id)
+    else store.delete(k.main)
+  }
+  const layers = ['outposts', 'journal', 'surfaces'] as const
+  try {
+    if (managed(c)) {
+      await opened((db) => {
+        const tx = db.transaction(stores, 'readwrite')
+        return commit(tx, () => {
+          for (const domain of layers) clear(tx, domain)
+          tx.objectStore('worlds').put({ ...c, stop: undefined, photo: undefined }, c.id)
+        })
+      })
+    } else {
+      for (const domain of layers)
+        await opened(
+          (db) => {
+            const tx = db.transaction(domain, 'readwrite')
+            return commit(tx, () => clear(tx, domain))
+          },
+          key,
+          domain,
+        )
+      await update(c, { stop: undefined, photo: undefined })
+    }
+  } catch {
+    throw Error(
+      'Reset interrupted. Your previous world is saved under Backups. Restore it before continuing.',
+    )
+  }
+}
 export function find(id: string): Promise<Card | undefined> {
   return opened((db) => result(db.transaction('worlds').objectStore('worlds').get(id)))
 }

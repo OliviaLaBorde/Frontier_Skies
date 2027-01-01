@@ -1,3 +1,7 @@
+import { designs, discoveries, locationOf, originalId } from './discoveries'
+import type { Journal } from './journal'
+import { furnish } from '../build/furniture/model'
+import { part } from '../build/parts'
 import type { Scene } from '@babylonjs/core/scene'
 import type { Builder } from '../build/builder'
 import { plate } from '../build/plate'
@@ -7,7 +11,8 @@ import { Geometry, TAU, type Point } from '../render/geometry'
 import { ground, type Region } from '../world/field'
 import { hash, random } from '../world/noise'
 import type { Trace } from '../world/district'
-import { glasshouse } from '../terraform/glasshouse'
+import { residence } from './residence'
+import { digSite } from '../terraform/digSite'
 
 const chalk = 0xdcd5bc,
   enamel = 0x407d7a,
@@ -195,36 +200,7 @@ function remains(t: Trace, h: Float32Array) {
       tube([u, base + 0.32, 2.6 + j * 0.3], [u, base + 0.32, 2.62 + j * 0.3], 0.18, rubber)
     }
   } else if (kind === 'home') {
-    // A garden wall, a shattered lintel and paired, flanged ceramic drains.
-    for (let i = 0; i < 10; i++) {
-      const a = (i - 4) * 1.3
-      panel(a, -0.44, 2, 1.27, 1.45 + rng() * 1.21, 0.51, cement, true)
-      if (i > 5) tube([a, 0, 2], [a + 0.13, 1.1 + rng() * 0.7, 2.12], 0.04, rust)
-    }
-    for (const a of [-3.4, -2.45]) {
-      tube([a, -0.24, -5.6], [a, 0.69, 1.92], 0.33, chalk, 18)
-      for (const c of [-4, -1.5, 1]) {
-        const v = 0.45 + 0.124 * c
-        tube([a, v, c], [a, v + 0.035, c + 0.26], 0.415, rust, 18)
-        tube([a, v + 0.01, c + 0.07], [a, v + 0.025, c + 0.16], 0.426, brass, 18)
-      }
-      proxy(a, 0.24, 0, 0.69, 0.92, 3.6)
-    }
-    for (const a of [0, 2.8]) {
-      panel(a, 0.95, 1.4, 0.38, 3.8, 0.4, cement, true)
-      panel(a, 2.61, 1.4, 0.41, 0.23, 0.44, enamel)
-    }
-    panel(1.4, 2.91, 1.4, 3.44, 0.34, 0.56, steel, true)
-    panel(1.4, 2.96, 1.1, 3.2, 0.12, 0.05, brass)
-    for (let j = 0; j < 3; j++) panel(1.4, -0.39, -0.6 - j * 1.13, 2.7, 1 - j * 0.19, 1.04, cement, true)
-    for (let j = 0; j < 4; j++) {
-      const a = 4 + rng() * 1.42,
-        c = -1.2 - j * 0.62
-      const v = terrain(a, c)
-      tube([a, v - 0.16, c], [a, v + 0.41, c], 0.25, rust, 16)
-      tube([a, v + 0.4, c], [a, v + 0.47, c], 0.32, chalk, 16)
-      tube([a, v + 0.47, c], [a, v + 0.48, c], 0.26, iron, 16)
-    }
+    residence(g, proxy, terrain)
   } else if (kind === 'rail') {
     for (let j = -11; j <= 10; j++) {
       const c = j * 1.25,
@@ -416,6 +392,26 @@ function remains(t: Trace, h: Float32Array) {
   return { g, boxes }
 }
 
+export function installDiscoveries(scene: Scene, structures: Structures, build: Builder, book: Journal) {
+  for (const kind of designs) {
+    const { site, a, y, c } = discoveries[kind]
+    const dig = structures.digSites.find((d) => d.kind === site)
+    if (!dig) continue
+    const g = new Geometry()
+    furnish(g, { ...part(kind, 0, 0, 0), id: originalId(kind) })
+    const mesh = g.mesh('Find · ' + kind, scene, build.materials.solid)
+    const pos = dig.world(a, c),
+      ahead = dig.world(0, 1)
+    mesh.position.set(pos.x, dig.floor + y, pos.z)
+    mesh.rotation.y = Math.atan2(ahead.x - dig.x, ahead.z - dig.z)
+    mesh.freezeWorldMatrix()
+    build.materials.attach(mesh)
+    const sync = () => mesh.setEnabled(locationOf(kind, book, structures) === 'site')
+    sync()
+    scene.onBeforeRenderObservable.add(sync)
+  }
+}
+
 export function installRemains(scene: Scene, region: Region, structures: Structures, build: Builder) {
   const plan = region.formation
   if (!plan?.traces) return
@@ -424,7 +420,7 @@ export function installRemains(scene: Scene, region: Region, structures: Structu
     const { x, y, z, kind, dx, dz } = t
     const road = kind === 'road' || kind === 'across'
     const reach = road ? 37 : kind === 'rail' ? 15 : 9
-    const site = kind === 'glasshouse' ? glasshouse(t, region.heights) : undefined
+    const site = kind === 'glasshouse' || kind === 'home' ? digSite(t, region.heights) : undefined
     const { g, boxes } = remains(site ? { ...t, y: site.floor } : t, region.heights)
     // Old V3 saves take priority. Do not bury a player's construction or
     // materialise a surface clue above a previously cleared excavation.
@@ -452,8 +448,8 @@ export function installRemains(scene: Scene, region: Region, structures: Structu
     mesh.position.set(x, site?.floor ?? y, z)
     mesh.freezeWorldMatrix()
     build.materials.attach(mesh)
-    if (site) structures.glasshouse = site
-    structures.features.set('trace:' + kind, { x, z, boxes, trace: site ? 'glasshouse' : true })
+    if (site) structures.digSites.push(site)
+    structures.features.set('trace:' + kind, { x, z, boxes, trace: site ? 'buried' : true })
     placed.push(t)
   }
   plan.traces = placed
@@ -469,7 +465,10 @@ export function installRemains(scene: Scene, region: Region, structures: Structu
           c = (x - t.x) * t.dx + (z - t.z) * t.dz
         if (t.kind === 'road' || t.kind === 'across')
           return c >= -38 && c <= 5 && Math.abs(a) < (c < -15 ? 7 : 14)
-        return Math.abs(a) < 10 && Math.abs(c) < (t.kind === 'rail' || t.kind === 'glasshouse' ? 16 : 9)
+        return (
+          Math.abs(a) < 10 &&
+          Math.abs(c) < (t.kind === 'rail' || t.kind === 'glasshouse' || t.kind === 'home' ? 16 : 9)
+        )
       })
     )
       continue

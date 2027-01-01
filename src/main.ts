@@ -1,3 +1,4 @@
+import { installDiscoveries } from './living/remains'
 import { resolveWorld, type Recipe } from './world/recipe'
 import { remember, resume } from './worlds/places'
 import { photograph, session } from './worlds/session'
@@ -134,15 +135,15 @@ async function start() {
   const build = await builder(scene, camera, env, player, aircraft, saveKey, audio.construction)
   const baseline = { ...region, heights: store.earth.original }
   const sites = installSites(scene, baseline, player.structures, build)
-  const bay = player.structures.glasshouse
-  if (bay) {
-    store.openGlasshouse(bay)
-    patches.update({ x0: bay.x - 6, x1: bay.x + 6, z0: bay.z - 6, z1: bay.z + 6 })
+  for (const bay of player.structures.digSites) {
+    store.openPocket(bay)
+    patches.update({ x0: bay.x - 8, x1: bay.x + 8, z0: bay.z - 8, z1: bay.z + 8 })
   }
   region.trees = baseline.trees
   env.beacon(sites.find((s) => s.lamp)?.lamp)
   body.sync(player.structures)
   const book = await openJournal(saveKey, sites)
+  installDiscoveries(scene, player.structures, build, book)
   const plants = vegetation(scene, region, env, player.contacts, store.earth.original, store.landscape)
   phase(7, 'Checking the arrival point')
   const stop = currentWorld.stop

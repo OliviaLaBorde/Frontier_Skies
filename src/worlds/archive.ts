@@ -1,3 +1,5 @@
+import { isDesign, designs, originalId } from '../living/discoveries.ts'
+import { tablets } from '../living/tablets.ts'
 import { validPlaces } from './places.ts'
 import { valid } from '../build/project.ts'
 import type { Part } from '../build/parts.ts'
@@ -32,6 +34,20 @@ function journal(b: RecordBook) {
         list.length <= 6 &&
         list.every((k) => ids.includes(k)) &&
         new Set(list).size === list.length,
+    )
+  if (b.discoveries !== undefined)
+    check(
+      Array.isArray(b.discoveries) &&
+        b.discoveries.length <= designs.length &&
+        b.discoveries.every((d) => d && isDesign(d.kind) && typeof d.taken === 'boolean') &&
+        new Set(b.discoveries.map((d) => d.kind)).size === b.discoveries.length,
+    )
+  if (b.tablets !== undefined)
+    check(
+      Array.isArray(b.tablets) &&
+        b.tablets.length <= tablets.length &&
+        b.tablets.every((id) => tablets.some((t) => t.id === id)) &&
+        new Set(b.tablets).size === b.tablets.length,
     )
   if (b.places !== undefined) check(validPlaces(b.places))
   const p = b.pin
@@ -77,6 +93,11 @@ export function validate(archive: Archive) {
     check(new Set(parts.map((p) => p.id)).size === parts.length)
   }
   if (book !== undefined) journal(book)
+  for (const p of parts ?? []) {
+    if (p.id.startsWith('original:')) check(isDesign(p.kind) && originalId(p.kind) === p.id)
+    if (isDesign(p.kind))
+      check(book?.discoveries?.some((d) => d.kind === p.kind && (p.id !== originalId(d.kind) || d.taken)))
+  }
   if (ground !== undefined) {
     const { indices, offsets } = ground
     check(

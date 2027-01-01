@@ -5,7 +5,7 @@ import type { Formation } from '../world/formation'
 import { Landscape, type Snapshot as LandscapeData } from './landscape.ts'
 import { Mine, mines } from './mine.ts'
 import { Earth, type Snapshot } from './field.ts'
-import { pocket, type Glasshouse } from './glasshouse.ts'
+import { pocket, type DigSite } from './digSite.ts'
 
 export async function openEarth(heights: Float32Array, seed: number | string, formation?: Formation) {
   const earth = new Earth(heights)
@@ -69,13 +69,17 @@ export async function openEarth(heights: Float32Array, seed: number | string, fo
   }
   // Only open the room once the landmark has passed the old-save checks.
   // The generated air is baseline, and a saved cut can only enlarge it.
-  function openGlasshouse(site: Glasshouse) {
+  function openPocket(site: DigSite) {
     if (!base) return
     const bay = pocket(earth.original, site)
     for (const [id, block] of bay) {
       base.set(id, block)
       const saved = mine.blocks.get(id)
-      if (saved) bay.set(id, block.map((v, i) => Math.max(v, saved[i])))
+      if (saved)
+        bay.set(
+          id,
+          block.map((v, i) => Math.max(v, saved[i])),
+        )
     }
     mine.load(bay)
   }
@@ -107,7 +111,7 @@ export async function openEarth(heights: Float32Array, seed: number | string, fo
   }
   return {
     earth,
-    openGlasshouse,
+    openPocket,
     mine,
     landscape,
     save,

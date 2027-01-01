@@ -1,7 +1,7 @@
 // Footprint in local metres, origin on the support, front toward -Z.
 // Level heights are usable horizontal surfaces, measured from that origin.
 type Fit = 'floor' | 'wall' | 'small' | 'mat'
-type Group = 'Home' | 'Galley & bath' | 'Research' | 'Industrial' | 'Personal' | 'Decor'
+type Group = 'Home' | 'Galley & bath' | 'Research' | 'Industrial' | 'Personal' | 'Decor' | 'Discoveries'
 function collection(group: Group) {
   return (name: string, w: number, h: number, d: number, fit: Fit = 'floor', levels: number[] = []) => ({
     name,
@@ -18,7 +18,8 @@ const home = collection('Home'),
   lab = collection('Research'),
   shop = collection('Industrial'),
   kit = collection('Personal'),
-  decor = collection('Decor')
+  decor = collection('Decor'),
+  discovery = collection('Discoveries')
 export const stock = {
   sofa: home('Valley sofa', 2.42, 0.91, 0.98),
   loveseat: home('Loveseat', 1.68, 0.91, 0.98),
@@ -125,6 +126,9 @@ export const stock = {
   palm: decor('Parlour palm', 0.88, 1.64, 0.88),
   succulent: decor('Succulent', 0.21, 0.24, 0.21, 'small'),
   planter: decor('Fern planter', 1.28, 0.82, 0.49),
+  toyEngine: discovery('Lina’s toy engine', 0.44, 0.31, 0.226, 'small'),
+  moonveil: discovery('Moonveil planter', 0.55, 0.44, 0.55, 'small'),
+  gardenRack: discovery('Garden tool rack', 1.08, 0.72, 0.16, 'wall'),
 }
 export type ObjectId = keyof typeof stock
 export const furnishing = (kind: string): kind is ObjectId => Object.hasOwn(stock, kind)

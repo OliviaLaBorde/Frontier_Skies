@@ -1,3 +1,4 @@
+import { isDesign, locationOf, originalId } from '../living/discoveries'
 import {
   candidate,
   canTurn,
@@ -73,6 +74,8 @@ export async function builder(
     dx = 0,
     dz = 0
   const current = () => Array.from(marked, (id) => site.entries.get(id)!.part)
+  let journal: Journal | undefined
+  const available = (kind: string) => !isDesign(kind) || !!journal?.discoveries.has(kind)
   const ui = constructionMenu(
     select,
     paint,
@@ -93,6 +96,7 @@ export async function builder(
         until = 0
       }
     },
+    available,
   )
   const project = await openProject(site, seed, (value) => {
     status = value
@@ -122,6 +126,8 @@ export async function builder(
     until = 0
   }
   function select(index: number) {
+    const direction = index < selected ? -1 : 1
+    while (!available(catalogue[(index + catalogue.length) % catalogue.length][0])) index += direction
     cancel()
     selected = (index + catalogue.length) % catalogue.length
     opts.tool = catalogue[selected][0]
@@ -172,6 +178,7 @@ export async function builder(
     return hit ? [hit] : []
   }
   function start(parts: Part[], mode: 'Move' | 'Duplicate' | 'Blueprint', label: string = mode) {
+    if (parts.some((p) => !available(p.kind))) return say('Discover these designs in this world first')
     const move = mode === 'Move'
     if (!parts.length) return say('Aim at a piece or select with V')
     const items = move
@@ -218,6 +225,14 @@ export async function builder(
     until = performance.now() + 990
   }
   function check(before: Part[], after: Part[]) {
+    for (const item of after) {
+      if (!available(item.kind)) return 'Discover this design in this world first'
+      if (
+        item.id.startsWith('original:') &&
+        (!isDesign(item.kind) || item.id !== originalId(item.kind) || !journal?.discoveries.get(item.kind))
+      )
+        return 'Original returned to site'
+    }
     if (supports(before, after)) return 'Include supported objects first'
     for (const item of before) {
       for (const b of blocks(item, site.sample))
@@ -287,6 +302,15 @@ export async function builder(
       const batch = transfer,
         angle = degrees(opts),
         lift = opts.offset
+      const item = c.items[0]
+      if (
+        !batch &&
+        item &&
+        isDesign(item.kind) &&
+        journal &&
+        locationOf(item.kind, journal, site) === 'carried'
+      )
+        item.id = originalId(item.kind)
       const done = edit(batch?.before ?? [], c.items, (batch?.label ?? catalogue[selected][1]) + ' placed')
       if (done && repeat && batch && !batch.before.length) {
         const items = instantiate(batch.items, project.parts)
@@ -317,6 +341,9 @@ export async function builder(
   let panel: ReturnType<typeof facilityPanel>
   let seat: ReturnType<typeof seatPose> | undefined
   function connect(book: Journal, c: Climate, atlas: ReturnType<typeof navigation>) {
+    journal = book
+    book.onReturn = (kind) => project.releaseOriginal(originalId(kind))
+    ui.selection(selected, opts.finish)
     panel = facilityPanel(
       p,
       craft,
@@ -773,7 +800,12 @@ export async function builder(
                     : ''
                   : (tips[opts.tool] ?? '')
       ui.fit(
-        performance.now() < until ? feedback : reason || c.label + '  ·  Ready',
+        performance.now() < until
+          ? feedback
+          : reason ||
+              (!transfer && isDesign(opts.tool) && journal
+                ? (locationOf(opts.tool, journal, site) === 'carried' ? 'Original' : 'Replica') + '  ·  Ready'
+                : c.label + '  ·  Ready'),
         !!reason,
         opts.snap +
           '   /   ' +

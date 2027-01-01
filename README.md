@@ -112,7 +112,7 @@ Wait until saving finishes. **Back up** creates a local snapshot. In **Backups**
 
 ## Generate an Aether Rift world
 
-### Veyra · Stage 6B
+### Veyra · Stage 6C
 
 Open **H → World → Aether Rift · V3 · Veyra**, enter a seed and choose **Open terrain**. For an adjustable preview choose **My Worlds → New world → Terrain → Veyra · V3**. [Try seed 71403 locally](http://127.0.0.1:5173/?world=aether-v3&type=veyra&seed=71403&hour=9.7&weather=Clear). Older worlds keep their terrain and edits.
 
@@ -120,7 +120,20 @@ On this seed, turn north from launch and follow the low pass to the lake. Look n
 
 [Explore the ruins on GitHub Pages](https://olivialaborde.github.io/Frontier_Skies/?world=aether-v3&type=veyra&seed=71403&hour=9.7&weather=Clear). Press **U** and scroll down in **Field notes** to **Surface traces**. Choose **Severed road** and press **U** to follow the course. Stand between the yellow lines and look across the gap. Where else can you find the mark on the building?
 
-For a quieter walk try **Paired drains** or **Two rails**. To excavate the [greenhouse prototype](screenshots/greenhouse/README.md), choose **Broken frames**. On seed 71403 approach the two arches from the east. Press **8** and aim at the soil to switch to **Hand dig**. Click to clear one layer or hold and sweep. Work from the ribs downhill to clear the entrance slope. **Ctrl Z** undoes a stroke and **T** puts the tool away. The [other buried rooms, tools and tablets](ROADMAP.md#6--the-meridian-archives) are still in development.
+Two sites support excavation. Choose **Paired drains** for the [Gardener’s Residence](screenshots/residence/README.md) or **Broken frames** for the [greenhouse](screenshots/greenhouse/README.md). Press **8** and aim at the soil to switch to **Hand dig**. Click to clear one layer or hold and sweep. Work downhill to clear an entrance slope. **Ctrl Z** undoes a stroke and **T** puts the tool away.
+
+On seed 71403, approach the house from the south and the greenhouse from the east. In the house, stand near a gold-edged tablet on foot and press **Q** to read it. Revisit the text in **U → Field notes** or set a course from the entry. Other sites, including **Two rails**, still protect their surface remains.
+
+**Collectible decorations.** With tools put away, walk up to an exposed object and press **Q**. Choose **Record design** to leave it there or **Collect original** to take it with you. Either choice unlocks **B → Tab → Discoveries** in this world. Your first placement uses the original if you’re carrying it. Further placements and blueprint copies are replicas. Remove a displayed original to carry it again, then use **U → Field notes → Return to site** to put it back. Your design stays unlocked.
+
+<details>
+<summary>Where to find the three decorations</summary>
+
+Look on the right-hand bench near the greenhouse entrance for the Moonveil planter. Check beneath the pipe on the back wall for the garden tool rack. At the residence, look on the floor beside the bed for Lina’s toy engine. The planter and engine fit on floors or worktops. The engine also fits on a bookshelf. Mount the rack on a straight wall.
+
+</details>
+
+**Repeat a dig.** Open **H → My Worlds → Reset world…** on the current world and type **RESET**. The game makes and checks a local backup, then restarts the same seed with all sites buried. This resets the whole world, including terrain, builds, discoveries, field notes, favorite places and the return point. Other saves, settings and blueprints stay intact. Use **My Worlds → Backups → Restore as new world** to recover the prior build and journal as a separate copy.
 
 ### V2 terrain types
 
@@ -488,7 +501,7 @@ Try [a rainy flight](http://127.0.0.1:5173/?world=kestrel&weather=Rain&hour=16&d
 
 ### Architectural kit
 
-**B → Tab** opens the [field kit](screenshots/stage46c/gpu-home.jpg). Browse 15 categories or type a search, then click a thumbnail or press **Enter** for the first match. The kit includes 52 architectural components, 100 furnishings and five assemblies. The first nine shortcuts are unchanged.
+**B → Tab** opens the [field kit](screenshots/stage46c/gpu-home.jpg). Browse categories or type a search, then click a thumbnail or press **Enter** for the first match. The kit includes 52 architectural components, 100 standard furnishings, three discoverable decorations in Veyra and five assemblies. The first nine shortcuts are unchanged.
 
 **Try the [lake house](screenshots/stage46b/gpu-exterior.jpg)** on a clear shore. Allow 12 × 12 m plus 4 m for the entry ramp. Rotate the terrace toward the view. The assembly places as one undoable edit. Its doors, decking, trusses, skylights and other components remain editable. For the pictured site use [seed 71403](http://127.0.0.1:5173/?world=kestrel&seed=71403&hour=9.3&day=0&weather=Clear), **F** and **F3**, aim straight down at X 180, Z 791 from about 17 m up, leave rotation at 0°, choose Ochre trim and press **+** three times. A fresh world starts without the house.
 

@@ -1,3 +1,5 @@
+import { isDesign, type Design } from './discoveries.ts'
+import { tablets, type TabletId } from './tablets.ts'
 import { saving } from '../worlds/writes.ts'
 import { openStorage } from '../worlds/database.ts'
 import type { Site } from './sites.ts'
@@ -7,6 +9,8 @@ import { validPlaces, type Place } from '../worlds/places.ts'
 export type Pin = { place?: string; x: number; z: number; label: string; altitude?: number }
 export type Cargo = { id: string; name: string; box?: string }
 export type RecordBook = {
+  discoveries?: { kind: Design; taken: boolean }[]
+  tablets?: TabletId[]
   visited: string[]
   samples: string[]
   pin: Pin | null
@@ -23,6 +27,8 @@ export function bearing(from: { x: number; z: number }, to: { x: number; z: numb
 export const distanceText = (n: number) => (n >= 1000 ? (n / 1000).toFixed(2) + ' km' : Math.round(n) + ' m')
 export const degreesText = (n: number) => String(n).padStart(3, '0') + '°'
 export class Journal {
+  readonly discoveries = new Map<Design, boolean>()
+  readonly tablets = new Set<TabletId>()
   readonly visited = new Set<string>()
   readonly samples = new Set<string>()
   readonly sites: Site[]
@@ -33,6 +39,12 @@ export class Journal {
   storage = 'Saved locally'
   save: (value: RecordBook) => void
   constructor(sites: Site[], save: (s: RecordBook) => void = () => {}, data?: Partial<RecordBook>) {
+    if (Array.isArray(data?.tablets))
+      for (const { id } of tablets) if (data.tablets.includes(id)) this.tablets.add(id)
+    if (Array.isArray(data?.discoveries))
+      for (const item of data.discoveries)
+        if (item && isDesign(item.kind) && typeof item.taken === 'boolean')
+          this.discoveries.set(item.kind, item.taken)
     this.sites = sites
     this.save = save
     for (const site of sites) {
@@ -102,9 +114,24 @@ export class Journal {
     }
     this.record()
   }
+  onReturn?: (kind: Design) => void
+  recordDesign(kind: Design, taken: boolean) {
+    if (!taken && this.discoveries.get(kind)) this.onReturn?.(kind)
+    this.discoveries.set(kind, taken)
+    this.record()
+  }
+  readTablet(id: TabletId) {
+    if (this.tablets.has(id)) return
+    this.tablets.add(id)
+    this.record()
+  }
   private record() {
     this.save({
       visited: [...this.visited],
+      ...(this.discoveries.size
+        ? { discoveries: Array.from(this.discoveries, ([kind, taken]) => ({ kind, taken })) }
+        : {}),
+      ...(this.tablets.size ? { tablets: [...this.tablets] } : {}),
       samples: [...this.samples],
       pin: this.pin,
       ...(this.places.length ? { places: this.places } : {}),

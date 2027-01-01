@@ -1,3 +1,7 @@
+import { discoveries, designs, locationOf, nearbyDesign, type Design } from './discoveries'
+import { stock } from '../build/furniture/inventory'
+import { thumbnail } from '../build/thumbnails'
+import { tablets, readable } from './tablets'
 import { favorites } from './favorites'
 import { shelf } from '../world/island'
 import { habitatName } from '../world/habitats'
@@ -77,6 +81,56 @@ export function navigation(
     () => show(false),
     refresh,
   )
+  let inspecting: Design | undefined
+  const images = new Map<Design, string>()
+  function designCard(kind: Design) {
+    const { origin, detail } = discoveries[kind]
+    const where = locationOf(kind, book, p.structures)
+    const learned = book.discoveries.has(kind)
+    const card = document.createElement('article')
+    card.className = 'entry transcript discovery'
+    card.dataset.design = kind
+    if (!images.has(kind)) images.set(kind, thumbnail(kind, 0, {}))
+    const img = document.createElement('img')
+    img.alt = ''
+    img.src = images.get(kind)!
+    card.innerHTML =
+      '<small>' + origin + '</small><strong>' + stock[kind].name + '</strong><p>' + detail + '</p>'
+    card.prepend(img)
+    const status = document.createElement('div')
+    status.textContent = !learned
+      ? 'Either choice unlocks copies in Build → Discoveries.'
+      : 'Build → Discoveries · ' +
+        (where === 'carried'
+          ? 'Next placement uses the original.'
+          : where === 'displayed'
+            ? 'Original on display. Remove it to carry it again.'
+            : 'Original at the site.')
+    card.append(status)
+    function action(label: string, taken: boolean) {
+      const button = document.createElement('button')
+      button.className = 'mineral'
+      button.textContent = label
+      button.onclick = () => {
+        if (taken && nearbyDesign(p, book) !== kind) return
+        book.recordDesign(kind, taken)
+        if (!taken && learned) {
+          refresh()
+          cue()
+          return
+        }
+        show(false)
+        flash(taken ? 'ORIGINAL COLLECTED' : 'DESIGN RECORDED', stock[kind].name, 'B  →  Tab  →  Discoveries')
+      }
+      card.append(button)
+    }
+    if (where === 'carried') action('Return to site', false)
+    if (where === 'site' && inspecting === kind) {
+      action('Collect original', true)
+      if (!learned) action('Record design', false)
+    }
+    return card
+  }
   function refresh() {
     places.draw()
     map.draw()
@@ -252,9 +306,43 @@ export function navigation(
         card.append(mineral)
         list.append(card)
       }
+    for (const id of book.tablets) {
+      const note = tablets.find((t) => t.id === id)
+      if (!note) continue
+      const card = document.createElement('article')
+      card.className = 'entry transcript'
+      card.dataset.tablet = note.id
+      card.innerHTML =
+        '<small>' +
+        note.id +
+        '　/　' +
+        note.author +
+        '</small><strong>' +
+        note.title +
+        '</strong><p>' +
+        note.text +
+        '</p>'
+      const lead = region.formation?.traces?.find((t) => t.kind === note.lead)
+      if (lead) {
+        const btn = document.createElement('button')
+        btn.className = 'mineral'
+        btn.textContent = '↗　Set course · ' + note.label
+        btn.onclick = () => {
+          book.mark({ x: lead.x, z: lead.z, altitude: Math.round(lead.y), label: note.label })
+          map.locate(lead.x, lead.z)
+          refresh()
+        }
+        card.append(btn)
+      }
+      list.prepend(card)
+    }
+    for (const kind of designs)
+      if (book.discoveries.has(kind) && inspecting !== kind) list.prepend(designCard(kind))
+    if (inspecting) list.prepend(designCard(inspecting))
     list.scrollTop = top
   }
-  function show(open: boolean) {
+  function show(open: boolean, design?: Design) {
+    inspecting = design
     input.clear()
     atlas.hidden = !open
     classes.toggle('mapping', open)
@@ -281,6 +369,23 @@ export function navigation(
     if (!atlas.hidden) return true
     if (e.code === 'KeyQ' && !aircraft.occupied && !p.airborne && !classes.contains('building')) {
       if (!e.repeat) {
+        const design = nearbyDesign(p, book)
+        if (design) {
+          show(true, design)
+          el('notes-tab').click()
+          el('records').scrollTop = 0
+          cue()
+          return true
+        }
+        const note = readable(p)
+        if (note) {
+          book.readTablet(note.id)
+          show(true)
+          el('notes-tab').click()
+          layer.querySelector('[data-tablet="' + note.id + '"]')?.scrollIntoView({ block: 'start' })
+          cue()
+          return true
+        }
         const item = book.collect(p)
         if (item) flash('SAMPLE RECORDED', item.stone, item.name + '   /   Field notes updated')
         else aircraft.signal('Move closer to a mineral seam')
@@ -327,8 +432,15 @@ export function navigation(
       }
     }
     const vein = aircraft.occupied || p.airborne ? undefined : book.nearby(p)
-    sample.hidden = !vein
-    if (vein) sample.textContent = 'Q　Collect ' + vein.stone
+    const note = aircraft.occupied || classes.contains('terraform') ? undefined : readable(p)
+    const design =
+      aircraft.occupied || classes.contains('terraform') || classes.contains('building')
+        ? undefined
+        : nearbyDesign(p, book)
+    sample.hidden = !vein && !note && !design
+    if (design) sample.textContent = 'Q　Inspect ' + stock[design].name
+    else if (note) sample.textContent = 'Q　Read tablet ' + note.id + '　·　' + note.author
+    else if (vein) sample.textContent = 'Q　Collect ' + vein.stone
     notice.hidden = expires <= climate.seconds
     course.hidden = !book.pin
     if (book.pin) {
