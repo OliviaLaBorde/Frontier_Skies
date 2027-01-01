@@ -13,6 +13,27 @@ import { part } from '../src/build/parts.ts'
 import { address as terrainKey } from '../src/terraform/field.ts'
 import { featureId, pageBytes } from '../src/terraform/landscape.ts'
 
+test('portable Moonveil progress survives packing and rejects malformed or impossible growth', async () => {
+  const a = sample()
+  const b = a.changes.book
+  b.moonveil = { growth: 0, flowered: false }
+  assert.deepEqual(await importFile(exportFile(a)), a)
+  b.moonveil = { pot: 'original:moonveil', growth: 45, flowered: true }
+  assert.throws(() => validate(a))
+  b.discoveries = [{ kind: 'moonveil', taken: false }]
+  assert.deepEqual(await importFile(exportFile(a)), a)
+  for (const bad of [
+    { growth: 46 },
+    { growth: 0 },
+    { pot: '' },
+    { pot: 1 },
+    { growth: NaN },
+    { flowered: 'yes' },
+  ]) {
+    b.moonveil = { pot: 'replica', growth: 45, flowered: true, ...bad }
+    assert.throws(() => validate(a))
+  }
+})
 const base = new URL('https://example.test/Frontier_Skies/?slot=private&renderer=webgl&day=0#hidden')
 const r = recipe('Verdant', 'Rim: 1 🌎', [70, 24, 50, 89, 65])
 test('terrain URLs exclude local IDs and renderer, direct and named worlds use separate keys', () => {

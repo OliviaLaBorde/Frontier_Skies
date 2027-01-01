@@ -37,8 +37,10 @@ async function run(gl) {
   const home = process.argv.includes('--home')
   const rail = process.argv.includes('--rail')
   const studio = process.argv.includes('--studio')
-  const dig = studio || rail || home || process.argv.includes('--dig')
-  const veyra = traces || dig || process.argv.includes('--veyra')
+  const garden = process.argv.includes('--garden')
+  const dig = garden || studio || rail || home || process.argv.includes('--dig')
+  const journal = process.argv.includes('--journal')
+  const veyra = journal || traces || dig || process.argv.includes('--veyra')
   const world = veyra ? 'aether-v3' : 'aether-v2'
   const terrain = veyra ? 'Veyra' : 'Archipelago'
   const prefix = 'tests/output/' + (veyra ? 'v3-' : 'v2-') + (gl ? 'gl' : 'gpu') + '-'
@@ -99,6 +101,44 @@ async function run(gl) {
     await wait(850)
   }
   try {
+    if (journal) {
+      await enter(url)
+      await key('u')
+      await page.click('.fj-toggle')
+      const reader = page.locator('#field-journal')
+      const tab = (label) => reader.locator('nav').getByText(label, { exact: true }).click()
+      assert.equal(await reader.locator('.fj-list button').count(), 0)
+      await key('u')
+      await lock()
+      // Simulate an existing save with records picked up across different sites.
+      await page.evaluate(() => {
+        const { book } = window.sim
+        for (const id of ['02-C', '01-A', 'PV-A', 'PV-B', '03-B', '03-C', '02-B', '01-B', '02-A', '03-A'])
+          book.readTablet(id)
+        for (const k of ['routeMap', 'fieldCamera', 'moonveil', 'toyEngine']) book.recordDesign(k, false)
+      })
+      await key('u')
+      await page.click('.fj-toggle')
+      await photos('journal-sites')
+      await tab('People')
+      await reader.getByText('Nera Vale', { exact: true }).first().click()
+      await photos('journal-nera')
+      await tab('Archive')
+      await reader.locator('.fj-list button').filter({ hasText: 'Three exposures' }).click()
+      await photos('journal-print')
+      await reader.locator('.fj-link').filter({ hasText: '03-B' }).click()
+      await reader.locator('[data-tablet="03-B"]').waitFor()
+      await photos('journal-link')
+      await tab('Timeline')
+      await photos('journal-timeline')
+      await tab('Collection')
+      await photos('journal-collection')
+      await tab('Locations')
+      await reader.locator('.fj-heading button').click()
+      assert.equal(await page.evaluate(() => window.sim.book.pin.label), 'Veyra Transit Station')
+      assert.deepEqual(errors, [])
+      return
+    }
     if (dig) {
       await enter(url + '&hour=10.6')
       await key('f')
@@ -386,6 +426,16 @@ async function run(gl) {
         assert.equal(await page.evaluate(() => window.sim.book.discoveries.size), 0)
         await inspect('moonveil', [0.47, 1.75, -3.11, 1.18, 0.37], false)
         await inspect('gardenRack', [0, 1.75, 3, 0, 0.48], true)
+        if (garden) {
+          await view(-0.42, 1.74, 2.44, -Math.PI / 2, 0.39)
+          await key('f')
+          await page.waitForSelector('#specimen:text("Recover Moonveil seeds")')
+          await photos('seeds')
+          await key('q')
+          await frame()
+          assert.equal(await page.evaluate(() => window.sim.book.moonveil.growth), 0)
+          await key('f')
+        }
       }
       await key('b')
       await key('Tab')
@@ -425,12 +475,78 @@ async function run(gl) {
         assert.notEqual(ids[0], ids[1])
         await page.waitForFunction(() => window.sim.build.saveStatus === 'Saved')
       }
+      if (garden) {
+        // Exercise placement and sowing with the saved design on a clear test deck.
+        await page.evaluate(async ({ x, y, z }) => {
+          const { part } = await import('/src/build/parts.ts')
+          window.project.edit([], [part('floor', x + 22, y + 10, z)])
+        }, site)
+        await page.click('[data-piece="moonveil"]')
+        await lock()
+        await pose(x + 22, y + 13, z, 0, Math.PI / 2)
+        await key('Enter')
+        await frame()
+        await key('b')
+        const pot = await page.evaluate(() => window.project.parts.find((p) => p.kind === 'moonveil'))
+        assert.ok(pot)
+        await pose(pot.x, pot.y + 1.76, pot.z - 1.32, 0, 0.68)
+        await key('f')
+        await page.waitForSelector('#specimen:text("Sow Moonveil seeds")')
+        await key('q')
+        await frame()
+        assert.equal(await page.evaluate(() => window.sim.book.moonveil.pot), pot.id)
+        await page.evaluate(async ({ x, y, z }) => {
+          const { part } = await import('/src/build/parts.ts')
+          window.project.edit([], [part('floor', x + 22, y + 13.3, z)])
+        }, site)
+        await page.waitForFunction(() => window.sim.book.moonveil.growth > 0)
+        await key('u')
+        await page.click('.fj-toggle')
+        const tab = (label) => page.locator('#field-journal nav').getByText(label, { exact: true }).click()
+        await tab('People')
+        await photos('journal-people')
+        await tab('Archive')
+        await page.locator('.fj-list button').filter({ hasText: 'Growth anomaly' }).click()
+        await tab('Timeline')
+        assert.match(await page.locator('.fj-list button').first().textContent(), /Moonveil/)
+        await tab('Collection')
+        await photos('journal-garden')
+        await key('u')
+        await lock()
+        await key('f')
+        await pose(pot.x + 0.43, pot.y + 1.35, pot.z - 1.29, -0.32, 0.45)
+        await key('p')
+        await page.waitForFunction(() => window.sim.book.moonveil.growth >= 20, null, { timeout: 40000 })
+        await photos('shoot')
+        await page.waitForFunction(() => window.sim.book.moonveil.growth === 45, null, { timeout: 55000 })
+        await photos('bud')
+        await hour(21)
+        await wait(1000)
+        await page.waitForFunction(
+          () =>
+            window.sim.book.moonveil.flowered &&
+            window.sim.scene.getMeshByName('Moonveil · blossom').isEnabled(),
+        )
+        await photos('bloom')
+        await key('p')
+        await key('u')
+        await page.click('.fj-toggle')
+        await tab('Collection')
+        await page.locator('.fj-flower svg').waitFor()
+        await photos('first-bloom')
+        await key('u')
+        await lock()
+        await page.waitForFunction(
+          () => window.sim.build.saveStatus === 'Saved' && window.sim.book.storage === 'Saved locally',
+        )
+      }
       assert.ok((await top()) < floor + 0.2)
       await page.waitForFunction(() => window.sim.store.status === 'Saved locally')
       const low = await top()
       await enter(url + '&hour=10.6')
       await ready()
       assert.equal(await page.evaluate(() => window.sim.player.structures.digSites.length), 4)
+      if (garden) assert.ok(await page.evaluate(() => window.sim.book.moonveil.flowered))
       const records = studio
         ? ['PV-A', 'PV-B']
         : rail
@@ -467,6 +583,7 @@ async function run(gl) {
       await page.waitForSelector('body.ready', { state: 'attached', timeout: 60000 })
       await ready()
       assert.equal(await top(), before)
+      if (garden) assert.equal(await page.evaluate(() => window.sim.book.moonveil), undefined)
       assert.equal(await page.evaluate(() => window.sim.book.discoveries.size), 0)
       assert.equal(await page.evaluate(() => window.sim.book.tablets.size), 0)
       assert.equal(await page.evaluate(() => window.project.parts.length), 0)
@@ -485,6 +602,7 @@ async function run(gl) {
         rail ? 3 : home || studio ? 1 : 2,
       )
       assert.deepEqual(await page.evaluate(() => [...window.sim.book.tablets]), records)
+      if (garden) assert.ok(await page.evaluate(() => window.sim.book.moonveil.flowered))
       if (home) assert.equal(await page.evaluate(() => window.project.parts.length), 3)
       assert.deepEqual(errors, [])
       console.log('Excavation saved and reloaded', site)

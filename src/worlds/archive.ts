@@ -1,3 +1,4 @@
+import { validMoonveil } from '../living/moonveil.ts'
 import { isDesign, designs, originalId } from '../living/discoveries.ts'
 import { tablets } from '../living/tablets.ts'
 import { validPlaces } from './places.ts'
@@ -42,6 +43,8 @@ function journal(b: RecordBook) {
         b.discoveries.every((d) => d && isDesign(d.kind) && typeof d.taken === 'boolean') &&
         new Set(b.discoveries.map((d) => d.kind)).size === b.discoveries.length,
     )
+  if (b.moonveil !== undefined)
+    check(validMoonveil(b.moonveil) && (!b.moonveil.pot || b.discoveries?.some((d) => d.kind === 'moonveil')))
   if (b.tablets !== undefined)
     check(
       Array.isArray(b.tablets) &&

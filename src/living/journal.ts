@@ -1,3 +1,5 @@
+import { advance, growingConditions, planter, validMoonveil, type Moonveil } from './moonveil.ts'
+import type { Structures } from '../build/structures.ts'
 import { isDesign, type Design } from './discoveries.ts'
 import { tablets, type TabletId } from './tablets.ts'
 import { saving } from '../worlds/writes.ts'
@@ -9,6 +11,7 @@ import { validPlaces, type Place } from '../worlds/places.ts'
 export type Pin = { place?: string; x: number; z: number; label: string; altitude?: number }
 export type Cargo = { id: string; name: string; box?: string }
 export type RecordBook = {
+  moonveil?: Moonveil
   discoveries?: { kind: Design; taken: boolean }[]
   tablets?: TabletId[]
   visited: string[]
@@ -27,6 +30,34 @@ export function bearing(from: { x: number; z: number }, to: { x: number; z: numb
 export const distanceText = (n: number) => (n >= 1000 ? (n / 1000).toFixed(2) + ' km' : Math.round(n) + ' m')
 export const degreesText = (n: number) => String(n).padStart(3, '0') + '°'
 export class Journal {
+  moonveil?: Moonveil
+  recoverSeeds() {
+    if (this.moonveil) return
+    this.moonveil = { growth: 0, flowered: false }
+    this.record()
+  }
+  sow(s: Structures, id: string) {
+    const m = this.moonveil
+    if (
+      !m ||
+      !this.discoveries.has('moonveil') ||
+      planter(m, s) ||
+      s.entries.get(id)?.part.kind !== 'moonveil'
+    )
+      return
+    m.pot = id
+    this.record()
+    return true
+  }
+  grow(s: Structures, hour: number, seconds: number) {
+    const m = this.moonveil
+    if (!m || m.flowered || seconds <= 0) return
+    const pot = planter(m, s)
+    if (!pot) return
+    const checkpoint = Math.floor(m.growth / 5)
+    advance(m, growingConditions(s, pot, hour), seconds)
+    if (m.flowered || Math.floor(m.growth / 5) !== checkpoint) this.record()
+  }
   readonly discoveries = new Map<Design, boolean>()
   readonly tablets = new Set<TabletId>()
   readonly visited = new Set<string>()
@@ -39,6 +70,7 @@ export class Journal {
   storage = 'Saved locally'
   save: (value: RecordBook) => void
   constructor(sites: Site[], save: (s: RecordBook) => void = () => {}, data?: Partial<RecordBook>) {
+    if (data?.moonveil && validMoonveil(data.moonveil)) this.moonveil = { ...data.moonveil }
     if (Array.isArray(data?.tablets))
       for (const id of data.tablets) if (tablets.some((note) => note.id === id)) this.tablets.add(id)
     if (Array.isArray(data?.discoveries))
@@ -128,6 +160,7 @@ export class Journal {
   private record() {
     this.save({
       visited: [...this.visited],
+      ...(this.moonveil ? { moonveil: { ...this.moonveil } } : {}),
       ...(this.discoveries.size
         ? { discoveries: Array.from(this.discoveries, ([kind, taken]) => ({ kind, taken })) }
         : {}),

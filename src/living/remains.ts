@@ -301,6 +301,8 @@ function remains(t: Trace, h: Float32Array) {
         tube([a + s * 0.56, 1.27, c], [a + s * 0.36, 1.27, c], 0.04, rust)
         if (i % 4 === 1) continue
         const u = a + 0.17 * (rng() - 0.5)
+        // Keep the seeded random stream stable for the rest of the benches.
+        if (s === -1 && i === 7) continue
         const pot = i % 3 === 0 ? 0xb5683d : 0xce8550
         g.tube([u, 0.85, c], [u, 1.16, c], 0.174, pot, 0.704, 0.27, 16)
         tube([u, 1.12, c], [u, 1.2, c], 0.294, pot, 16)

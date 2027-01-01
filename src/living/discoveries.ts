@@ -1,3 +1,4 @@
+import { seeds } from './moonveil.ts'
 import type { Structures } from '../build/structures.ts'
 import type { Explorer } from '../sim/explorer.ts'
 import type { Journal } from './journal.ts'
@@ -86,7 +87,7 @@ export function nearbyFind(p: Explorer, book: Journal) {
   if (p.airborne || !mine) return
   const site = digSites.find((s) => Math.abs(p.x - s.x) < s.back + 3 && Math.abs(p.z - s.z) < s.back + 3)
   if (!site) return
-  type Find = { note?: Tablet; design?: Design }
+  type Find = { note?: Tablet; design?: Design; seeds?: boolean }
   let best: Find | undefined,
     score = -Infinity
   const consider = (a: number, y: number, c: number, find: Find) => {
@@ -109,6 +110,7 @@ export function nearbyFind(p: Explorer, book: Journal) {
     best = find
     score = rank
   }
+  if (site.kind === 'glasshouse' && !book.moonveil) consider(seeds.a, seeds.y, seeds.c, { seeds: true })
   for (const note of tablets) if (note.site === site.kind) consider(note.a, note.y, note.c, { note })
   for (const design of designs) {
     const item = discoveries[design]

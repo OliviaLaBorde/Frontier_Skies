@@ -1,7 +1,9 @@
+import { fieldJournal } from './fieldJournal'
+import { nearbyPot, care, planter } from './moonveil'
 import { discoveries, designs, locationOf, nearbyFind, type Design } from './discoveries'
 import { stock } from '../build/furniture/inventory'
 import { thumbnail } from '../build/thumbnails'
-import { tablets } from './tablets'
+import { tablets, type Tablet } from './tablets'
 import { contactSheet } from './contactSheet'
 import { railwayChart } from './railwayChart'
 import { favorites } from './favorites'
@@ -134,6 +136,54 @@ export function navigation(
     if (kind === 'routeMap' && region.formation) card.append(railwayChart(region.formation))
     return card
   }
+  function locate(x: number, z: number, label: string, y?: number) {
+    journal.close()
+    book.mark({ x, z, altitude: Math.round(y ?? ground(region.heights, x, z)), label })
+    map.locate(x, z)
+    refresh()
+  }
+  function noteCard(note: Tablet) {
+    const card = document.createElement('article')
+    card.className = 'entry transcript'
+    card.dataset.tablet = note.id
+    card.innerHTML =
+      '<small>' +
+      note.id +
+      '　/　' +
+      note.author +
+      '</small><strong>' +
+      note.title +
+      '</strong><p>' +
+      note.text +
+      '</p>'
+    if ('attachment' in note) {
+      const attachment = document.createElement('small')
+      attachment.textContent = note.attachment
+      card.append(attachment)
+    }
+    if (note.id === 'PV-B') card.querySelector('p')!.before(contactSheet())
+    const lead = region.formation?.traces?.find((t) => t.kind === note.lead)
+    if (lead && note.label) {
+      const btn = document.createElement('button')
+      btn.className = 'mineral'
+      btn.textContent = '↗　Set course · ' + note.label
+      btn.onclick = () => {
+        locate(lead.x, lead.z, note.label, lead.y)
+      }
+      card.append(btn)
+    }
+    return card
+  }
+  const journal = fieldJournal(
+    atlas,
+    book,
+    p.structures,
+    climate,
+    region.formation,
+    noteCard,
+    designCard,
+    locate,
+  )
   function refresh() {
     places.draw()
     map.draw()
@@ -313,45 +363,16 @@ export function navigation(
     for (const id of book.tablets) {
       const note = tablets.find((t) => t.id === id)
       if (!note) continue
-      const card = document.createElement('article')
-      card.className = 'entry transcript'
-      card.dataset.tablet = note.id
-      card.innerHTML =
-        '<small>' +
-        note.id +
-        '　/　' +
-        note.author +
-        '</small><strong>' +
-        note.title +
-        '</strong><p>' +
-        note.text +
-        '</p>'
-      if ('attachment' in note) {
-        const attachment = document.createElement('small')
-        attachment.textContent = note.attachment
-        card.append(attachment)
-      }
-      if (note.id === 'PV-B') card.querySelector('p')!.before(contactSheet())
-      const lead = region.formation?.traces?.find((t) => t.kind === note.lead)
-      if (lead && note.label) {
-        const btn = document.createElement('button')
-        btn.className = 'mineral'
-        btn.textContent = '↗　Set course · ' + note.label
-        btn.onclick = () => {
-          book.mark({ x: lead.x, z: lead.z, altitude: Math.round(lead.y), label: note.label })
-          map.locate(lead.x, lead.z)
-          refresh()
-        }
-        card.append(btn)
-      }
-      list.prepend(card)
+      list.prepend(noteCard(note))
     }
     for (const kind of designs)
       if (book.discoveries.has(kind) && inspecting !== kind) list.prepend(designCard(kind))
     if (inspecting) list.prepend(designCard(inspecting))
     list.scrollTop = top
+    journal.draw()
   }
   function show(open: boolean, design?: Design) {
+    journal.close()
     inspecting = design
     input.clear()
     atlas.hidden = !open
@@ -372,14 +393,46 @@ export function navigation(
   function key(e: KeyboardEvent) {
     if (classes.contains('settings') || classes.contains('palette') || e.metaKey || e.ctrlKey || e.altKey)
       return false
+    if (e.code === 'Escape' && journal.visible) {
+      journal.close()
+      return true
+    }
     if (e.code === 'KeyU' || (!atlas.hidden && e.code === 'Escape')) {
       if (!e.repeat) show(!!atlas.hidden)
       return true
     }
     if (!atlas.hidden) return true
-    if (e.code === 'KeyQ' && !aircraft.occupied && !p.airborne && !classes.contains('building')) {
+    if (
+      e.code === 'KeyQ' &&
+      !classes.contains('terraform') &&
+      !aircraft.occupied &&
+      !p.airborne &&
+      !classes.contains('building')
+    ) {
       if (!e.repeat) {
-        const { design, note } = nearbyFind(p, book) ?? {}
+        const { design, note, seeds } = nearbyFind(p, book) ?? {}
+        if (seeds) {
+          book.recoverSeeds()
+          flash(
+            'SEEDS RECOVERED',
+            'Moonveil',
+            book.discoveries.has('moonveil')
+              ? 'Place your planter and press Q beside it.'
+              : 'Look for the same flower on a planter here.',
+          )
+          return true
+        }
+        const m = book.moonveil
+        const pot = m && nearbyPot(p, m)
+        if (pot && m) {
+          const planted = book.sow(p.structures, pot.id)
+          flash(
+            planted ? 'MOONVEIL PLANTED' : 'MOONVEIL',
+            care(m, p.structures, climate.hour),
+            'U  →  Journal  →  Collection',
+          )
+          return true
+        }
         if (design) {
           show(true, design)
           el('notes-tab').click()
@@ -441,12 +494,17 @@ export function navigation(
       }
     }
     const vein = aircraft.occupied || p.airborne ? undefined : book.nearby(p)
-    const { note, design } =
-      aircraft.occupied || classes.contains('terraform') || classes.contains('building')
-        ? {}
-        : (nearbyFind(p, book) ?? {})
-    sample.hidden = !vein && !note && !design
-    if (design) sample.textContent = 'Q　Inspect ' + stock[design].name
+    const tools = aircraft.occupied || classes.contains('terraform') || classes.contains('building')
+    const { note, design, seeds } = tools ? {} : (nearbyFind(p, book) ?? {})
+    const m = book.moonveil
+    const pot = m && !tools && nearbyPot(p, m)
+    sample.hidden = !vein && !note && !design && !seeds && !pot
+    if (seeds) sample.textContent = 'Q　Recover Moonveil seeds'
+    else if (pot && m)
+      sample.textContent = planter(m, p.structures)
+        ? 'Q　Check Moonveil'
+        : 'Q　' + (m.pot ? 'Replant Moonveil' : 'Sow Moonveil seeds')
+    else if (design) sample.textContent = 'Q　Inspect ' + stock[design].name
     else if (note?.id === 'PV-A') sample.textContent = 'Q　Read folded letter　·　PV-A'
     else if (note?.id === 'PV-B') sample.textContent = 'Q　Inspect contact sheet　·　PV-B'
     else if (note?.id === '02-C') sample.textContent = 'Q　Inspect unused tickets　·　02-C'

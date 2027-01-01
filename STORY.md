@@ -99,6 +99,8 @@ Sheltered lakeshore, 1–5 m. Follow broken glazing and drainage channels into s
 
 **Evidence in the greenhouse.** A specimen beside 03-A has pale roots branching out of the soil. A fragment of the regional monitoring chart attached to 03-B identifies North Ridge Observatory. The growing instructions in 03-C explain why the flower in Mira’s house took so long to bloom. These clues can be found in any order.
 
+**What the player can bring home.** A sealed tin on the bench bears an eight-petalled flower. The same motif circles a planter in the next row. Let the player discover why the potter chose those colours when their own flower opens. The first bloom leaves a sketch in the journal. Much later, a familiar shape in Aren’s room can bring back that first night.
+
 > **03-A · M. Solen, growth anomaly**
 >
 > Root orientation has changed in twelve of the eighteen specimens received from the eastern nursery. Several have begun growing vertically upward through the soil. Light exposure, moisture and nutrient composition remain unchanged. I have requested access to the regional environmental monitoring data.

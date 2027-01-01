@@ -143,6 +143,27 @@ At the photographer’s house, check the bench beneath the drying prints. Nera�
 
 **Repeat a dig.** Open **H → My Worlds → Reset world…** on the current world and type **RESET**. The game makes and checks a local backup, then restarts the same seed with all sites buried. This resets the whole world, including terrain, builds, discoveries, field notes, favorite places and the return point. Other saves, settings and blueprints stay intact. Use **My Worlds → Backups → Restore as new world** to recover the prior build and journal as a separate copy.
 
+#### Discovery journal and Moonveil
+
+Open **U → Journal** beside the region name. Locations gathers your finds by dig and can set a return course. People groups letters, records and belongings by the names you’ve encountered. Archive sorts the records by ID. Collection shows where the originals are and lets you check on a plant. Timeline follows your order of discovery. A **Compare** link appears when you have both pieces of evidence. **Esc** returns to the atlas and **U** resumes play.
+
+The journal uses your current world. If you’ve already cleared the greenhouse, you can go straight back to **Broken frames**. No reset is needed.
+
+<details>
+<summary>Growing the first flower</summary>
+
+1. Face into the greenhouse from its entrance. Check the back half of the left bench for a sealed green tin with a flower on it. Stand close with tools put away and press **Q**. Read 03-C for Mira’s growing notes.
+2. Inspect the matching planter near the entrance on the opposite bench. Either **Record design** or **Collect original** works. If you already have the design, use any Moonveil planter you placed in this world.
+3. Place the planter above ground under a roof using **B → Tab → Discoveries**. Leave build mode and approach on foot. Aim at the pot and press **Q** to sow. Press **Q** again to check conditions.
+4. Shade or night gives the seed the darkness it needs for about 15 seconds of play. The shoot needs another 30 seconds of sheltered daylight. You can explore while it grows. Open air in direct sun pauses growth. A fully underground room is too dark for the shoot.
+5. When the bud is ready, watch at night. **N** switches between daylight and night if you want to try it immediately. The first bloom adds a sketch to **Journal → Collection**. The petals close in daylight and reopen each night.
+
+There’s one living specimen per world. Moving the planted pot keeps the plant with it. Removing the pot lets you replant with **Q** at another one. The plant keeps its progress. Copies of the planter start empty.
+
+[See the journal and growth stages](screenshots/moonveil/README.md)
+
+</details>
+
 ### V2 terrain types
 
 **H → World → Aether Rift · V2** opens the terrain picker. Choose a type and seed and press **Open terrain**. Wait for any edits to finish saving before you switch. **Copy link** shares the generator version, terrain type and seed. Your buildings, edits and survey journal stay local to the browser and origin. A loopback link only works where the development server is running.

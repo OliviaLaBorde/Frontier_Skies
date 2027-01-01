@@ -45,8 +45,8 @@
 | [6A · Veyra terrain](#6a--planetary-terrain) | Opt-in V3 world, lowlands, range, fracture faces and detached land | Approved |
 | [6B · Historical geography](#6b--historical-geography-and-surface-evidence) | District placement, surface clues and a road across a fracture | First pass ready for review |
 | [6C · Buried structures](#6c--buried-structures-and-protection) | Greenhouse, Gardener’s Residence, Veyra Transit Station, photographer’s house, ten records, seven collectible designs and world reset | Playable |
-| [6D–6G · Archaeology](#6--the-meridian-archives) | Sediment, precision tools, survey and archives | Planned |
-| [6H–6J · The Meridian Archives](STORY.md#the-twelve-sites-and-their-tablets) | [Collectible decorations](#collectible-decorations), horticulture, the remaining sites and ATLAS | First finds playable · full arc planned for Godot |
+| [6D–6G · Archaeology](#6--the-meridian-archives) | Sediment, precision tools, survey and archives | Discovery journal playable · precision tools and survey planned |
+| [6H–6J · The Meridian Archives](STORY.md#the-twelve-sites-and-their-tablets) | [Collectible decorations](#collectible-decorations), horticulture, the remaining sites and ATLAS | Collectibles and Moonveil playable · full arc planned for Godot |
 
 Free camera supports everyday exploration and an optional pass-through mode for inspection. Keep a separate authorization checkpoint after every stage.
 
@@ -71,7 +71,7 @@ Both homes, the greenhouse and the railway station are playable. Ten records, se
 | 1 · Greenhouse tablets · playable | Find [03-A through 03-C](STORY.md#03--the-botanical-institute) in either aisle direction. Follow the monitoring reference to the observatory. | Do the upward roots and floating leaf make a player curious about gravity? |
 | 2 · [Veyra Transit Station](screenshots/station/README.md) · playable | Follow the tracks through a wider dig, read 02-A and 02-B, compare the regional map with the landscape and inspect two tickets (02-C). | Does a long, shallow excavation feel different from entering a house? Does anyone remember the binoculars? |
 | 3 · [The photographer’s house](screenshots/photographer/README.md) · playable | Follow the tiled path between two buried doorways. Compare the paper swallows with Lina’s letter and the contact sheet with Mira’s account. | Can a room introduce a person before the player reads their name? |
-| 4 · Journal and Moonveil | Revisit evidence under Locations, People, Archive, Collection and Timeline. Grow one recovered Moonveil in the decorated planter and see it flower after dark. | Do players connect records on their own and bring something home because it matters to them? |
+| 4 · [Journal and Moonveil](screenshots/moonveil/README.md) · playable | Revisit evidence under Locations, People, Archive, Collection and Timeline. Grow one recovered Moonveil in the decorated planter and see it flower after dark. | Do players connect records on their own and bring something home because it matters to them? |
 | 5 · Listen in Luminous Marsh | Try the tuned pods against the creator’s first music and an early playable flute sound. Give the other biomes their own sparse responses using the same synthesis tools. | Does it feel good to stay and listen? Can the player hear a place change with their eyes closed? |
 | 6 · North Ridge Observatory | Uncover the child’s flute, play along with the world, restore the telescope, glimpse HELIOS and recover the next fragment’s coordinates. | Does the player want to linger at the summit and also know what lies beyond it? |
 
@@ -479,7 +479,9 @@ Use faint aircraft anomalies, directional handheld estimates and visible evidenc
 
 **Playable.** Read the gold-edged tablets, letters, tickets and prints on foot with **Q**. The prompt uses distance, view direction and line of sight to choose between nearby finds. Each record persists once per world in Field notes. An attached reference can point to a trace on the current seed. Keep the ten playable records in sync with [STORY](STORY.md#the-twelve-sites-and-their-tablets).
 
-**Later.** Clean and activate weathered ceramic, dark glass and metal tablets. Let the workstation recover damaged records. Also include photographs, letters, recordings, children's drawings, illustrated manuals, ordinary books, recipes, maps and marginal notes. Give the atlas locations, archives, people, botany, fossils, personal annotations, unresolved references and a timeline built only from recovered evidence. Ensure multiple paths to key facts. Support out-of-order discovery and no permanently missable evidence.
+**Discovery journal.** Open **U → Journal** on Veyra. Locations can set a course back to an excavated site. People links names on the records and objects you’ve recovered. Archive preserves the text and attachments. Collection tracks originals and the living specimen. Timeline follows recovery order because these records have no reliable dates. A comparison appears only once the player has both records. The indexes work on existing saves.
+
+**Later.** Clean and activate weathered ceramic, dark glass and metal tablets. Let the workstation recover damaged records. Also include photographs, letters, recordings, children's drawings, illustrated manuals, ordinary books, recipes, maps and marginal notes. Expand the journal with fossils, personal annotations, unresolved references and a historical timeline when dated evidence is available. Ensure multiple paths to key facts. Support out-of-order discovery and no permanently missable evidence.
 
 ### 6H · First complete excavation
 
@@ -491,7 +493,7 @@ Test a rolling valley, one range, severed infrastructure, a shallow residence, a
 
 **Current playtest.** The Moonveil planter sits among plain pots on the near greenhouse bench. The tool rack hangs below the rear irrigation pipe. At the residence, Lina’s toy engine lies beside the bed. At the station, check the canopy clock, the regional map beside the office door and the lantern on the desk. Nera’s folding field camera sits beside the contact sheet. Inspect any exposed find with **Q** on foot. All seven work in existing excavations. **H → My Worlds → Reset world…** backs up the current world before restarting the seed for repeat digs.
 
-**Later.** Try a partly collapsed bench if the planter is too easy to spot. Keep tablet 03-C independent of both greenhouse finds. In 6I, let players grow Moonveil in the planters.
+**Later.** Try a partly collapsed bench if the planter is too easy to spot. Keep the tablet, seed tin and decorations independent.
 
 **Collection rules**
 
@@ -504,7 +506,9 @@ See [site finds and their connections to residents](STORY.md#objects-and-places)
 
 ### 6I · The Preservation Initiative
 
-For the browser, recover Moonveil seeds and use the instructions in 03-C to raise a flower in the decorated planter. Let the first bloom after nightfall reward the player for following Mira’s research home.
+**Playable.** The seed tin at the Botanical Institute carries the same flower as the decorated planter. Recover it on foot with **Q**. Sow in an original or replica at home and use Mira’s instructions in 03-C. The prototype treats an overhead roof as shade and above-ground daylight beneath it as indirect light. Darkness or shade starts germination. Sheltered daylight brings the shoot to bud. The petals open after dusk and the journal adds a field sketch. One specimen per world keeps its progress through moves and replanting. Poor conditions pause growth.
+
+Run `npm.cmd run smoke:generation -- --journal` for the five sections and cross-references. Run `npm.cmd run smoke:generation -- --garden` to excavate the greenhouse, recover the seeds, place a planter, grow a flower, reload the world and verify reset and backup recovery.
 
 In Godot, explore two more species, terrain planting, three growth stages and luminous pollinators. Test cave sky access, shelter, moisture and artificial light. Advance growth on return without simulating every plant while away. No withering penalty. Try skylights, dark germination chambers, an underside garden, propagation and a restored greenhouse. Consider living variants from preserved samples, independently displayed fossil casts and exhibits with provenance. Keep restoration voluntary and available before reaching ATLAS.
 

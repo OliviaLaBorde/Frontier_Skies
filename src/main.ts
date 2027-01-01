@@ -1,3 +1,4 @@
+import { moonveilModel } from './living/moonveilModel'
 import { installDiscoveries } from './living/remains'
 import { resolveWorld, type Recipe } from './world/recipe'
 import { remember, resume } from './worlds/places'
@@ -177,6 +178,8 @@ async function start() {
   const controls = graphicsPanel(preferences, !!region.keel, (next) => {
     pendingGraphics = next
   })
+  moonveilModel(scene, player.structures, build, book, climate)
+  let gardenTime = climate.seconds
   const atlas = navigation(region, book, player, aircraft, climate, () => audio.construction('switch'))
   build.connect(book, climate, atlas)
   const earthworks = terraform(
@@ -310,6 +313,10 @@ async function start() {
       }
       current.set(player.x, player.eyeY, player.z)
       if (Vector3.DistanceSquared(previous, current) > 36) previous.copyFrom(current)
+    }
+    if (climate.seconds - gardenTime >= 0.5) {
+      book.grow(player.structures, climate.hour, climate.seconds - gardenTime)
+      gardenTime = climate.seconds
     }
     trace?.mark('sim')
     Vector3.LerpToRef(previous, current, clock.alpha, camera.position)
